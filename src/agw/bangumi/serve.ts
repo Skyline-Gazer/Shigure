@@ -11,12 +11,35 @@ import { cachedJsonResponse } from "../cache-layer";
 
 const SNAPSHOT_L1_TTL = 300;
 
+const snapshotInflight = new Map<
+	string,
+	Promise<UserSubjectCollection[] | null>
+>();
+
 function collectionUsesGatewayCdn(items: UserSubjectCollection[]): boolean {
 	const sample = items[0]?.subject?.images?.small;
 	return typeof sample === "string" && sample.startsWith("/agw/cdn/");
 }
 
 async function readSnapshotItems(
+	bucket: R2Bucket,
+	username: string,
+	subjectType: number,
+): Promise<UserSubjectCollection[] | null> {
+	const inflightKey = `${username}:${subjectType}`;
+	const existing = snapshotInflight.get(inflightKey);
+	if (existing) return existing;
+
+	const work = readSnapshotItemsOnce(bucket, username, subjectType).finally(
+		() => {
+			snapshotInflight.delete(inflightKey);
+		},
+	);
+	snapshotInflight.set(inflightKey, work);
+	return work;
+}
+
+async function readSnapshotItemsOnce(
 	bucket: R2Bucket,
 	username: string,
 	subjectType: number,

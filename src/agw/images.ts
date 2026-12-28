@@ -100,6 +100,34 @@ export async function fetchImageWithRedirects(
 	throw new Error("Too many redirects");
 }
 
+/** Index-only row so `/agw/cdn` can lazy-fetch from `sourceUrl` on first hit. */
+export async function ensureImageIndexStub(
+	bucket: R2Bucket,
+	provider: ImageProvider,
+	sourceUrl: string,
+): Promise<void> {
+	if (!isAllowedImageUrl(sourceUrl)) return;
+	const imageId = await imageIdFromUrl(sourceUrl);
+	const indexKey = imageIndexKey(provider, imageId);
+	const existing = await r2GetJson<ImageIndexEntry>(bucket, indexKey);
+	if (existing?.sourceUrl) return;
+	await r2PutJson(bucket, indexKey, {
+		sourceUrl,
+		objectKey: "",
+		contentType: "image/jpeg",
+	});
+}
+
+export async function ensureImageIndexStubsForJson(
+	bucket: R2Bucket,
+	provider: ImageProvider,
+	value: unknown,
+): Promise<void> {
+	for (const url of collectUrls(value)) {
+		await ensureImageIndexStub(bucket, provider, url);
+	}
+}
+
 export async function storeImageFromUpstream(
 	bucket: R2Bucket,
 	provider: ImageProvider,
@@ -178,42 +206,63 @@ export async function serveCdnImage(
 	}
 
 	return cachedImageResponse(request, `${provider}:${imageId}`, async () => {
-		const index = await r2GetJson<ImageIndexEntry>(
-			bucket,
-			imageIndexKey(provider, imageId),
-		);
-		if (!index) {
-			return new Response("Not found", { status: 404 });
-		}
-
-		let obj = index.objectKey
-			? await bucket.get(index.objectKey)
-			: null;
-		if (!obj?.body && index.sourceUrl) {
-			await storeImageFromUpstream(bucket, provider, index.sourceUrl);
-			const refreshed = await r2GetJson<ImageIndexEntry>(
+		try {
+			const index = await r2GetJson<ImageIndexEntry>(
 				bucket,
 				imageIndexKey(provider, imageId),
 			);
-			if (refreshed?.objectKey) {
-				obj = await bucket.get(refreshed.objectKey);
+			if (!index) {
+				const direct = await bucket.get(
+					imageObjectKey(provider, imageId, "jpg"),
+				);
+				if (direct?.body) {
+					const headers = new Headers();
+					headers.set(
+						"Content-Type",
+						direct.httpMetadata?.contentType || "image/jpeg",
+					);
+					headers.set(
+						"Cache-Control",
+						"public, max-age=86400, s-maxage=604800",
+					);
+					headers.set("X-Cache", "MISS-R2");
+					return new Response(direct.body, { status: 200, headers });
+				}
+				return new Response("Not found", { status: 404 });
 			}
-		}
 
-		if (!obj?.body) {
-			if (isAllowedImageUrl(index.sourceUrl)) {
-				return Response.redirect(index.sourceUrl, 302);
+			let obj = index.objectKey
+				? await bucket.get(index.objectKey)
+				: null;
+			if (!obj?.body && index.sourceUrl) {
+				await storeImageFromUpstream(bucket, provider, index.sourceUrl);
+				const refreshed = await r2GetJson<ImageIndexEntry>(
+					bucket,
+					imageIndexKey(provider, imageId),
+				);
+				if (refreshed?.objectKey) {
+					obj = await bucket.get(refreshed.objectKey);
+				}
 			}
-			return new Response("Not found", { status: 404 });
-		}
 
-		const headers = new Headers();
-		headers.set(
-			"Content-Type",
-			obj.httpMetadata?.contentType || index.contentType || "image/jpeg",
-		);
-		headers.set("Cache-Control", "public, max-age=86400, s-maxage=604800");
-		headers.set("X-Cache", "MISS-R2");
-		return new Response(obj.body, { status: 200, headers });
+			if (!obj?.body) {
+				if (isAllowedImageUrl(index.sourceUrl)) {
+					return Response.redirect(index.sourceUrl, 302);
+				}
+				return new Response("Not found", { status: 404 });
+			}
+
+			const headers = new Headers();
+			headers.set(
+				"Content-Type",
+				obj.httpMetadata?.contentType || index.contentType || "image/jpeg",
+			);
+			headers.set("Cache-Control", "public, max-age=86400, s-maxage=604800");
+			headers.set("X-Cache", "MISS-R2");
+			return new Response(obj.body, { status: 200, headers });
+		} catch (err) {
+			console.error("[agw/cdn] serve error", err);
+			return new Response("Image unavailable", { status: 502 });
+		}
 	});
 }
