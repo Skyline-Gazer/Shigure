@@ -1,24 +1,65 @@
 import type { UserSubjectCollection } from "../../types/bangumi";
 import type { AgwBindings } from "../types";
-import {
-	bgmActivePointerKey,
-	publishSnapshot,
-	readActiveSnapshot,
-} from "../r2-store";
+import { bgmActivePointerKey, readActiveSnapshot } from "../r2-store";
 import type { BangumiCollectionsRoute } from "../router";
-import { jsonOk } from "../response";
+import { jsonError, jsonOk } from "../response";
 import { rewriteLazyCdnUrls } from "../images";
-import { fetchBangumiCollectionsAll } from "./upstream";
-import { cachedJsonResponse } from "../cache-layer";
 import {
-	backfillLockKey,
-	releaseBackfillLock,
-	releaseSyncLock,
-	tryAcquireBackfillLock,
-	tryAcquireSyncLock,
-} from "../sync/lock";
+	fetchBangumiCollectionsPageWithTotal,
+} from "./upstream";
+import { cachedJsonResponse } from "../cache-layer";
 
-const BGM_SNAPSHOT_PREFIX = "bgm/snapshots/";
+function bangumiUpstreamBase(env: AgwBindings): string {
+	return env.AGW_UPSTREAM_BGM?.replace(/\/$/, "") || "https://api.bgm.tv";
+}
+
+function filterByRouteType(
+	items: UserSubjectCollection[],
+	typeFilter: number | undefined,
+): UserSubjectCollection[] {
+	if (typeFilter === undefined) return items;
+	return items.filter((item) => item.type === typeFilter);
+}
+
+async function pageFromSnapshot(
+	snapshot: UserSubjectCollection[],
+	route: BangumiCollectionsRoute,
+): Promise<Response> {
+	let items = filterByRouteType(snapshot, route.type);
+	const total = items.length;
+	const page = items.slice(route.offset, route.offset + route.limit);
+	const rewritten = await rewriteLazyCdnUrls(page, "bgm");
+	return jsonOk({
+		data: rewritten,
+		total,
+		limit: route.limit,
+		offset: route.offset,
+	});
+}
+
+async function pageFromUpstream(
+	env: AgwBindings,
+	route: BangumiCollectionsRoute,
+	subjectType: number,
+): Promise<Response> {
+	const upstream = bangumiUpstreamBase(env);
+	const { data, total } = await fetchBangumiCollectionsPageWithTotal(
+		upstream,
+		route.username,
+		subjectType,
+		route.limit,
+		route.offset,
+		env.BANGUMI_ACCESS_TOKEN,
+	);
+	let items = filterByRouteType(data, route.type);
+	const rewritten = await rewriteLazyCdnUrls(items, "bgm");
+	return jsonOk({
+		data: rewritten,
+		total,
+		limit: route.limit,
+		offset: route.offset,
+	});
+}
 
 export async function handleBangumiCollections(
 	request: Request,
@@ -29,76 +70,29 @@ export async function handleBangumiCollections(
 	const cacheKey = `bgm:${route.username}:${subjectType}:${route.limit}:${route.offset}:${route.type ?? "all"}`;
 
 	return cachedJsonResponse(request, cacheKey, async () => {
-		const bucket = env.ANIME_CACHE;
-		const pointerKey = bgmActivePointerKey(route.username, subjectType);
-		let snapshot = await readActiveSnapshot<UserSubjectCollection[]>(
-			bucket,
-			pointerKey,
-		);
-
-		if (!snapshot && bucket) {
-			const lockKey = backfillLockKey(
-				"bgm",
-				route.username,
-				`subject_${subjectType}`,
-			);
-			if (await tryAcquireBackfillLock(bucket, lockKey)) {
-				try {
-					if (await tryAcquireSyncLock(bucket, "backfill")) {
-						try {
-							const upstream =
-								env.AGW_UPSTREAM_BGM?.replace(/\/$/, "") ||
-								"https://api.bgm.tv";
-							const data = await fetchBangumiCollectionsAll(
-								upstream,
-								route.username,
-								subjectType,
-								env.BANGUMI_ACCESS_TOKEN,
-							);
-							const objectKey = `${BGM_SNAPSHOT_PREFIX}${encodeURIComponent(route.username)}/subject_${subjectType}/latest.json`;
-							await publishSnapshot(
-								bucket,
-								pointerKey,
-								objectKey,
-								data,
-								data.length,
-							);
-							snapshot = await readActiveSnapshot<UserSubjectCollection[]>(
-								bucket,
-								pointerKey,
-							);
-						} finally {
-							await releaseSyncLock(bucket);
-						}
-					}
-				} finally {
-					await releaseBackfillLock(bucket, lockKey);
-				}
+		try {
+			const bucket = env.ANIME_CACHE;
+			if (!bucket) {
+				return jsonError(
+					503,
+					"Anime cache binding not configured.",
+				);
 			}
-		}
 
-		if (!snapshot) {
-			return new Response(
-				JSON.stringify({ error: "Anime cache binding not configured." }),
-				{ status: 503, headers: { "Content-Type": "application/json" } },
+			const pointerKey = bgmActivePointerKey(route.username, subjectType);
+			const snapshot = await readActiveSnapshot<UserSubjectCollection[]>(
+				bucket,
+				pointerKey,
 			);
+
+			if (snapshot) {
+				return pageFromSnapshot(snapshot.data, route);
+			}
+
+			return pageFromUpstream(env, route, subjectType);
+		} catch (err) {
+			console.error("[agw/bgm] collections error", err);
+			return jsonError(502, "Bangumi collections unavailable.");
 		}
-
-		let items = snapshot.data;
-		if (route.type !== undefined) {
-			items = items.filter((item) => item.type === route.type);
-		}
-
-		const total = items.length;
-		const page = items.slice(route.offset, route.offset + route.limit);
-		const rewritten = await rewriteLazyCdnUrls(page, "bgm");
-
-		const body = {
-			data: rewritten,
-			total,
-			limit: route.limit,
-			offset: route.offset,
-		};
-		return jsonOk(body);
 	});
 }

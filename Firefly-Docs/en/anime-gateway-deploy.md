@@ -41,6 +41,8 @@ Secrets / vars (dashboard):
 
 Build: `pnpm build` → deploy `dist/` with `worker/index.ts` (same pattern as `/ghc`).
 
+After changing Worker **secrets** in the dashboard or via `wrangler secret put`, run a full **`wrangler deploy`** (with `wrangler.jsonc` including `r2_buckets` and `assets`) so the live version keeps **R2 bindings** and static assets. Secret-only uploads can create a Worker version without redeploying bindings.
+
 ## Cloudflare Pages
 
 - `functions/agw/[[path]].ts` handles `/agw/*` at runtime.

@@ -2,14 +2,19 @@ import type { UserSubjectCollection } from "../../types/bangumi";
 
 const DEFAULT_BGM = "https://api.bgm.tv";
 
-export async function fetchBangumiCollectionsPage(
+export type BangumiCollectionsPage = {
+	data: UserSubjectCollection[];
+	total: number;
+};
+
+export async function fetchBangumiCollectionsPageWithTotal(
 	upstreamBase: string,
 	username: string,
 	subjectType: number,
 	limit: number,
 	offset: number,
 	token?: string,
-): Promise<UserSubjectCollection[]> {
+): Promise<BangumiCollectionsPage> {
 	const base = upstreamBase.replace(/\/$/, "") || DEFAULT_BGM;
 	const url = `${base}/v0/users/${encodeURIComponent(username)}/collections?subject_type=${subjectType}&limit=${limit}&offset=${offset}`;
 	const headers: Record<string, string> = {
@@ -21,8 +26,35 @@ export async function fetchBangumiCollectionsPage(
 	if (!resp.ok) {
 		throw new Error(`Bangumi upstream ${resp.status}`);
 	}
-	const payload = (await resp.json()) as { data?: UserSubjectCollection[] };
-	return payload.data ?? [];
+	const payload = (await resp.json()) as {
+		data?: UserSubjectCollection[];
+		total?: number;
+	};
+	const data = payload.data ?? [];
+	const total =
+		typeof payload.total === "number"
+			? payload.total
+			: offset + data.length;
+	return { data, total };
+}
+
+export async function fetchBangumiCollectionsPage(
+	upstreamBase: string,
+	username: string,
+	subjectType: number,
+	limit: number,
+	offset: number,
+	token?: string,
+): Promise<UserSubjectCollection[]> {
+	const page = await fetchBangumiCollectionsPageWithTotal(
+		upstreamBase,
+		username,
+		subjectType,
+		limit,
+		offset,
+		token,
+	);
+	return page.data;
 }
 
 /** Full pagination until upstream returns a short page. */
