@@ -33,25 +33,16 @@ export const siteConfig: SiteConfig = {
 	title: "Shigure",
 
 	// 站点副标题
-	subtitle: "Demo site",
+	subtitle: "",
 
-	// 站点 URL — override via SITE_URL at build time (canonical, RSS, sitemap, OG).
+	// 站点 URL — resolveSiteUrl reads SITE_URL at build/deploy; production origin set in WP05 (*.workers.dev).
 	site_url: resolveSiteUrl("https://example.com"),
 
 	// 站点描述
-	description:
-		"Firefly 是一款基于 Astro 框架和 Fuwari 模板开发的清新美观且现代化个人博客主题模板，专为技术爱好者和内容创作者设计。该主题融合了现代 Web 技术栈，提供了丰富的功能模块和高度可定制的界面，让您能够轻松打造出专业且美观的个人博客网站。",
+	description: "Shigure — 个人博客",
 
 	// 站点关键词
-	keywords: [
-		"Firefly",
-		"Fuwari",
-		"Astro",
-		"ACGN",
-		"博客",
-		"技术博客",
-		"静态博客",
-	],
+	keywords: ["Shigure", "Astro", "博客", "技术博客", "静态博客"],
 
 	// 主题色
 	themeColor: {
@@ -105,7 +96,7 @@ export const siteConfig: SiteConfig = {
 			alt: "🍀",
 		},
 		// 导航栏标题
-		title: "Firefly Blog",
+		title: "Shigure",
 		// 全宽导航栏，导航栏是否占满屏幕宽度
 		widthFull: false,
 		// 导航菜单对齐方式，left：左对齐，center：居中
