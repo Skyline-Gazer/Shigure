@@ -15,6 +15,12 @@ export type BgmPublicChunkRoute = {
 	hash: string;
 };
 
+export type BgmPublicFirstPageRoute = {
+	provider: "bgm";
+	kind: "public-firstpage";
+	hash: string;
+};
+
 export type BangumiCollectionsRoute = {
 	provider: "bgm";
 	kind: "collections";
@@ -45,6 +51,7 @@ export type AgwRoute =
 	| BgmPublicManifestRoute
 	| BgmPublicIndexRoute
 	| BgmPublicChunkRoute
+	| BgmPublicFirstPageRoute
 	| MalListRoute
 	| CdnRoute
 	| { provider: "internal"; kind: "sync" };
@@ -90,6 +97,14 @@ export function parseAgwRequest(url: URL): ParseResult {
 	if (parts[1] === "bgm" && parts[2] === "chunks" && parts.length === 4) {
 		const hash = parts[3]!.replace(/\.json$/i, "");
 		return { ok: true, route: { provider: "bgm", kind: "public-chunk", hash } };
+	}
+
+	if (parts[1] === "bgm" && parts[2] === "firstpages" && parts.length === 4) {
+		const hash = parts[3]!.replace(/\.json$/i, "");
+		return {
+			ok: true,
+			route: { provider: "bgm", kind: "public-firstpage", hash },
+		};
 	}
 
 	if (parts[1] === "bgm" && parts[2] === "v0") {

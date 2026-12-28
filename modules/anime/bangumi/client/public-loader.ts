@@ -2,12 +2,16 @@ import type { UserSubjectCollection } from "@/types/bangumi";
 import type { NsfwMode } from "@/types/nsfw";
 import { filterBangumiNsfw } from "@/utils/nsfw-utils";
 
+type BgmPublicCategoryRef = {
+	indexHash: string;
+	total: number;
+	visible: number;
+	firstPageHash?: string;
+};
+
 type BgmPublicManifest = {
 	revision: string;
-	categories: Record<
-		string,
-		{ indexHash: string; total: number; visible: number }
-	>;
+	categories: Record<string, BgmPublicCategoryRef>;
 };
 
 type BgmPublicIndex = {
@@ -16,6 +20,10 @@ type BgmPublicIndex = {
 
 type BgmPublicChunk = {
 	cards: Record<string, UserSubjectCollection>;
+};
+
+type BgmPublicFirstPage = {
+	cards: UserSubjectCollection[];
 };
 
 const categoryKeyBySubjectType: Record<number, string> = {
@@ -37,6 +45,7 @@ const subjectTypeByCategoryKey: Record<string, number> = {
 const manifestCache = new Map<string, { rev: string; data: BgmPublicManifest }>();
 const indexCache = new Map<string, BgmPublicIndex>();
 const chunkCache = new Map<string, BgmPublicChunk>();
+const firstPageCache = new Map<string, BgmPublicFirstPage>();
 
 async function fetchJson<T>(url: string, signal?: AbortSignal): Promise<T> {
 	const resp = await fetch(url, {
@@ -72,17 +81,48 @@ export async function loadManifest(
 	const base = normalizeBase(apiBase);
 	const url = `${base}/manifest.json`;
 	const cached = manifestCache.get(base);
-	if (cached) {
-		const data = await fetchJson<BgmPublicManifest>(url, signal);
-		if (cached.rev === data.revision) {
-			return cached.data;
-		}
-		manifestCache.set(base, { rev: data.revision, data });
-		return data;
-	}
 	const data = await fetchJson<BgmPublicManifest>(url, signal);
+	if (cached?.rev === data.revision) {
+		return cached.data;
+	}
 	manifestCache.set(base, { rev: data.revision, data });
 	return data;
+}
+
+export async function loadBangumiFirstPagePublic(
+	apiBase: string,
+	firstPageHash: string,
+	signal?: AbortSignal,
+): Promise<UserSubjectCollection[]> {
+	const base = normalizeBase(apiBase);
+	const ck = `${base}:${firstPageHash}`;
+	let page = firstPageCache.get(ck);
+	if (!page) {
+		page = await fetchJson<BgmPublicFirstPage>(
+			`${base}/firstpages/${firstPageHash}.json`,
+			signal,
+		);
+		firstPageCache.set(ck, page);
+	}
+	return page.cards;
+}
+
+/** Cold start for anime + hide: manifest (cached) + first page snapshot. */
+export async function loadAnimeHideColdStartPublic(
+	apiBase: string,
+	signal?: AbortSignal,
+): Promise<{ manifest: BgmPublicManifest; items: UserSubjectCollection[] }> {
+	const manifest = await loadManifest(apiBase, signal);
+	const ref = manifest.categories.anime;
+	if (!ref?.firstPageHash) {
+		throw new Error("FIRST_PAGE_UNAVAILABLE");
+	}
+	const items = await loadBangumiFirstPagePublic(
+		apiBase,
+		ref.firstPageHash,
+		signal,
+	);
+	return { manifest, items };
 }
 
 export async function loadBangumiCategoryPublic(
@@ -139,19 +179,32 @@ export async function loadBangumiCategoryPublic(
 	return filterBangumiNsfw(ordered, nsfwMode);
 }
 
-/** First paint: manifest + index + minimal chunks (typ. 2–4 HTTP calls). */
-export async function loadCategoryBootstrapPublic(
+export async function loadCategoryColdStartPublic(
 	apiBase: string,
 	catKey: string,
 	nsfwMode: NsfwMode,
-	options?: { firstEntries?: number; signal?: AbortSignal },
+	options?: { signal?: AbortSignal },
 ): Promise<UserSubjectCollection[]> {
+	if (catKey === "anime" && nsfwMode === "hide") {
+		try {
+			const { items } = await loadAnimeHideColdStartPublic(
+				apiBase,
+				options?.signal,
+			);
+			return items;
+		} catch (err) {
+			if (
+				!(err instanceof Error && err.message === "FIRST_PAGE_UNAVAILABLE")
+			) {
+				throw err;
+			}
+		}
+	}
 	const subjectType = subjectTypeByCategoryKey[catKey];
 	if (subjectType === undefined) return [];
-	const firstEntries = options?.firstEntries ?? 72;
 	return loadBangumiCategoryPublic(apiBase, subjectType, nsfwMode, {
 		offset: 0,
-		limit: firstEntries,
+		limit: 72,
 		signal: options?.signal,
 	});
 }
@@ -195,4 +248,5 @@ export function clearPublicLoaderSessionCache(): void {
 	manifestCache.clear();
 	indexCache.clear();
 	chunkCache.clear();
+	firstPageCache.clear();
 }

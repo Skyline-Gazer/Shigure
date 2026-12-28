@@ -83,6 +83,13 @@ export async function handleAgwRequest(
 				"chunk",
 				parsed.route.hash,
 			);
+		} else if (parsed.route.kind === "public-firstpage") {
+			response = await handleBgmPublicHead(
+				request,
+				env,
+				"firstpage",
+				parsed.route.hash,
+			);
 		} else {
 			response = await handleBangumiCollections(request, env, parsed.route);
 		}

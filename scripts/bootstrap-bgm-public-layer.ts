@@ -54,7 +54,7 @@ class WranglerR2Bucket {
 			return {
 				text: async () => cached,
 				json: async () => JSON.parse(cached) as unknown,
-			} as R2ObjectBody;
+			} as unknown as R2ObjectBody;
 		}
 		const out = join(this.#dir, `get-${key.replace(/[/\\]/g, "_")}.json`);
 		try {
@@ -72,7 +72,7 @@ class WranglerR2Bucket {
 			return {
 				text: async () => text,
 				json: async () => JSON.parse(text) as unknown,
-			} as R2ObjectBody;
+			} as unknown as R2ObjectBody;
 		} catch {
 			return null;
 		}

@@ -1,7 +1,7 @@
 <script lang="ts">
 import {
 	categoryCountFromManifest,
-	loadCategoryBootstrapPublic,
+	loadCategoryColdStartPublic,
 	loadFullCategoryByKeyPublic,
 	loadManifest,
 } from "@anime/bangumi/client/public-loader";
@@ -68,6 +68,7 @@ let dynamicTabs = $state<Array<{ id: string; name: string; count: number }>>(
 	[],
 );
 let dynamicData = $state<Record<string, UserSubjectCollection[]>>({});
+let partialCategories = $state<Record<string, boolean>>({});
 
 const tabs = $derived(staticTabs || dynamicTabs);
 const bangumiData = $derived(staticData || dynamicData);
@@ -79,6 +80,27 @@ const categoryMap: Record<string, { name: string; subjectType: number }> = {
 	game: { name: i18n(I18nKey.bangumiCategoryGame), subjectType: 4 },
 	real: { name: i18n(I18nKey.bangumiCategoryReal), subjectType: 6 },
 };
+
+async function ensureCategoryFull(catKey: string) {
+	if (!fetchConfig?.usePublicLayer || !partialCategories[catKey]) return;
+	fetchLoading = true;
+	try {
+		const full = await loadFullCategoryByKeyPublic(
+			fetchConfig.apiUrl,
+			catKey,
+			nsfwMode,
+		);
+		dynamicData = { ...dynamicData, [catKey]: full };
+		partialCategories = { ...partialCategories, [catKey]: false };
+	} catch (err) {
+		categoryErrors = {
+			...categoryErrors,
+			[catKey]: err instanceof Error ? err.message : String(err),
+		};
+	} finally {
+		fetchLoading = false;
+	}
+}
 
 async function handleTabChange(tabId: string) {
 	activeTab = tabId;
@@ -92,6 +114,7 @@ async function handleTabChange(tabId: string) {
 			nsfwMode,
 		);
 		dynamicData = { ...dynamicData, [tabId]: full };
+		partialCategories[tabId] = false;
 		const tab = dynamicTabs.find((t) => t.id === tabId);
 		if (tab) tab.count = full.length;
 	} catch (err) {
@@ -194,10 +217,25 @@ async function loadDynamicData() {
 		const info = categoryMap[catKey];
 		if (!info) return { catKey, skipped: true as const };
 		if (fetchConfig.usePublicLayer) {
-			const filtered = bootstrapOnly
-				? await loadCategoryBootstrapPublic(apiUrl, catKey, nsfwMode)
-				: await loadFullCategoryByKeyPublic(apiUrl, catKey, nsfwMode);
-			return { catKey, name: info.name, filtered, bootstrapOnly };
+			if (bootstrapOnly) {
+				const filtered = await loadCategoryColdStartPublic(
+					apiUrl,
+					catKey,
+					nsfwMode,
+				);
+				return {
+					catKey,
+					name: info.name,
+					filtered,
+					bootstrapOnly: true,
+				};
+			}
+			const filtered = await loadFullCategoryByKeyPublic(
+				apiUrl,
+				catKey,
+				nsfwMode,
+			);
+			return { catKey, name: info.name, filtered };
 		}
 		const data = await fetchCategory(
 			apiUrl,
@@ -270,24 +308,18 @@ async function loadDynamicData() {
 			if (!("skipped" in primary) && primaryKey === "anime") {
 				dynamicTabs = manifest ? [...newTabs] : [...newTabs];
 				dynamicData = { ...newData };
+				if (
+					fetchConfig.usePublicLayer &&
+					"bootstrapOnly" in primary &&
+					primary.bootstrapOnly
+				) {
+					partialCategories = {
+						...partialCategories,
+						[primaryKey]: true,
+					};
+				}
 				activeTab = "anime";
 				fetchLoading = false;
-			}
-			if (
-				fetchConfig.usePublicLayer &&
-				!("skipped" in primary) &&
-				"bootstrapOnly" in primary &&
-				primary.bootstrapOnly
-			) {
-				void loadFullCategoryByKeyPublic(apiUrl, primaryKey, nsfwMode)
-					.then((full) => {
-						dynamicData = { ...dynamicData, [primaryKey]: full };
-						const tab = dynamicTabs.find((t) => t.id === primaryKey);
-						if (tab) tab.count = full.length;
-					})
-					.catch((err) => {
-						console.error(`[Bangumi] Background full load ${primaryKey}:`, err);
-					});
 			}
 		} catch (err) {
 			errors[primaryKey] = err instanceof Error ? err.message : String(err);
@@ -387,6 +419,8 @@ onMount(async () => {
       itemsPerPage={24}
       {subjectBaseUrl}
       nsfw={nsfwMode}
+      partialData={!!partialCategories[tab.id]}
+      onNeedFullData={() => ensureCategoryFull(tab.id)}
     />
   {/each}
 {/if}

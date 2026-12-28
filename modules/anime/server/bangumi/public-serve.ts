@@ -2,9 +2,11 @@ import type { AgwBindings } from "@anime/types";
 import { loadAgwManifest } from "../manifest";
 import {
 	type BgmPublicChunk,
+	type BgmPublicFirstPage,
 	type BgmPublicIndex,
 	type BgmPublicManifest,
 	chunkObjectKey,
+	firstPageObjectKey,
 	indexObjectKey,
 	manifestKey,
 } from "../publish/bgm-public";
@@ -116,10 +118,40 @@ export async function serveBgmPublicChunk(
 	});
 }
 
+export async function serveBgmPublicFirstPage(
+	request: Request,
+	env: AgwBindings,
+	hash: string,
+): Promise<Response> {
+	if (!HASH_RE.test(hash)) return jsonError(400, "Invalid first-page hash.");
+	const manifest = loadAgwManifest();
+	const userId = manifest.bangumi?.userId;
+	const bucket = env.ANIME_CACHE;
+	if (!userId || !bucket) {
+		return jsonError(503, "Bangumi public data unavailable.");
+	}
+	const etag = contentHashEtag(hash);
+	if (!etag) return jsonError(400, "Invalid first-page hash.");
+	const notModified = maybeNotModified(request, etag);
+	if (notModified) return notModified;
+	const key = firstPageObjectKey(userId, hash);
+	const data = await r2GetJson<BgmPublicFirstPage>(bucket, key);
+	if (!data) return jsonError(404, "First page not found.");
+	const body = JSON.stringify(data);
+	return new Response(body, {
+		status: 200,
+		headers: {
+			"Content-Type": "application/json; charset=utf-8",
+			"Cache-Control": `public, max-age=${IMMUTABLE_MAX_AGE}, immutable`,
+			ETag: etag,
+		},
+	});
+}
+
 export async function handleBgmPublicHead(
 	request: Request,
 	env: AgwBindings,
-	kind: "manifest" | "index" | "chunk",
+	kind: "manifest" | "index" | "chunk" | "firstpage",
 	hash?: string,
 ): Promise<Response> {
 	let resp: Response;
@@ -129,6 +161,8 @@ export async function handleBgmPublicHead(
 		resp = jsonError(400, "Hash required.");
 	} else if (kind === "index") {
 		resp = await serveBgmPublicIndex(request, env, hash);
+	} else if (kind === "firstpage") {
+		resp = await serveBgmPublicFirstPage(request, env, hash);
 	} else {
 		resp = await serveBgmPublicChunk(request, env, hash);
 	}
