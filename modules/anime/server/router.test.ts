@@ -67,6 +67,15 @@ describe("parseAgwRequest", () => {
 		expect(c.ok).toBe(true);
 		if (!c.ok) return;
 		expect(c.route).toMatchObject({ kind: "public-chunk" });
+
+		const fp = parseAgwRequest(
+			new URL(
+				"https://site.test/agw/bgm/firstpages/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.json",
+			),
+		);
+		expect(fp.ok).toBe(true);
+		if (!fp.ok) return;
+		expect(fp.route).toMatchObject({ kind: "public-firstpage" });
 	});
 
 	it("rejects unknown paths", () => {

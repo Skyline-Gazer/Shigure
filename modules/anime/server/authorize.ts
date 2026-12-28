@@ -18,7 +18,8 @@ export function authorizeRoute(
 		if (
 			route.kind === "public-manifest" ||
 			route.kind === "public-index" ||
-			route.kind === "public-chunk"
+			route.kind === "public-chunk" ||
+			route.kind === "public-firstpage"
 		) {
 			return { ok: true };
 		}

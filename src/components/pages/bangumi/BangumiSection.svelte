@@ -15,6 +15,8 @@ interface Props {
 	itemsPerPage?: number;
 	subjectBaseUrl?: string;
 	nsfw?: NsfwMode; // NSFW 处理："off" | "blur" | "hide"
+	onNeedFullData?: () => void | Promise<void>;
+	partialData?: boolean;
 }
 
 const {
@@ -24,6 +26,8 @@ const {
 	itemsPerPage = 24,
 	subjectBaseUrl,
 	nsfw = "off",
+	onNeedFullData,
+	partialData = false,
 }: Props = $props();
 
 const STATUS_MAP: Record<number, string> = {
@@ -151,11 +155,17 @@ const pagedItems = $derived(
 function handleFilterChange(filter: string) {
 	activeFilter = filter;
 	currentPage = 1;
+	if (partialData && filter !== "all") {
+		void onNeedFullData?.();
+	}
 }
 
 function goToPage(page: number) {
 	if (page >= 1 && page <= totalPages) {
 		currentPage = page;
+		if (partialData && page > 1) {
+			void onNeedFullData?.();
+		}
 	}
 }
 </script>
