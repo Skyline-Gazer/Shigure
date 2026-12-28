@@ -2,6 +2,7 @@ import type { AgwBindings, AgwExecutionContext, AgwManifest } from "../types";
 import {
 	bgmActivePointerKey,
 	malActivePointerKey,
+	META_PREFIX,
 	publishSnapshot,
 	readSyncCursor,
 	r2GetJson,
@@ -76,6 +77,9 @@ async function runSyncInner(
 			: DEFAULT_SYNC_BUDGET;
 
 	try {
+		if (manifest.bangumi && budget > 0) {
+			budget = await drainBangumiStubBackfill(bucket, env, manifest, budget);
+		}
 		if (manifest.bangumi && (!cursor || cursor.provider === "bgm")) {
 			const result = await syncBangumiIncremental(
 				bucket,
@@ -117,6 +121,82 @@ async function runSyncInner(
 
 function partialKeyBgm(userId: string, subjectType: number): string {
 	return `bgm/snapshots/${encodeURIComponent(userId)}/subject_${subjectType}/partial.json`;
+}
+
+function bgmStubBackfillKey(userId: string, subjectType: number): string {
+	return `${META_PREFIX}bgm/users/${encodeURIComponent(userId)}/subject_${subjectType}/stub_backfill.json`;
+}
+
+/** Gradually write image index stubs from upstream (for snapshots already storing CDN paths). */
+async function backfillBangumiImageStubsPage(
+	bucket: R2Bucket,
+	env: AgwBindings,
+	userId: string,
+	subjectType: number,
+	upstream: string,
+): Promise<void> {
+	const key = bgmStubBackfillKey(userId, subjectType);
+	const state =
+		(await r2GetJson<{ offset: number; done?: boolean }>(bucket, key)) ?? {
+			offset: 0,
+		};
+	if (state.done) return;
+
+	const batch = await fetchBangumiCollectionsPage(
+		upstream,
+		userId,
+		subjectType,
+		50,
+		state.offset,
+		env.BANGUMI_ACCESS_TOKEN,
+	);
+	if (batch.length === 0) {
+		await r2PutJson(bucket, key, { offset: state.offset, done: true });
+		return;
+	}
+	await ensureImageIndexStubsForJson(bucket, "bgm", batch);
+	const done = batch.length < 50;
+	await r2PutJson(bucket, key, {
+		offset: state.offset + 50,
+		done,
+	});
+}
+
+async function drainBangumiStubBackfill(
+	bucket: R2Bucket,
+	env: AgwBindings,
+	manifest: AgwManifest,
+	budget: number,
+): Promise<number> {
+	const cfg = manifest.bangumi;
+	if (!cfg || budget <= 0) return budget;
+	const upstream =
+		env.AGW_UPSTREAM_BGM?.replace(/\/$/, "") || "https://api.bgm.tv";
+
+	for (const subjectType of cfg.subjectTypes) {
+		const key = bgmStubBackfillKey(cfg.userId, subjectType);
+		const state = await r2GetJson<{ done?: boolean }>(bucket, key);
+		if (state?.done) continue;
+
+		// Spend extra budget on anime covers (subject 2) during backfill.
+		const maxPages = subjectType === 2 ? Math.min(12, budget) : 1;
+		for (let page = 0; page < maxPages && budget > 0; page++) {
+			const before = await r2GetJson<{ done?: boolean }>(bucket, key);
+			if (before?.done) break;
+			await backfillBangumiImageStubsPage(
+				bucket,
+				env,
+				cfg.userId,
+				subjectType,
+				upstream,
+			);
+			budget -= 1;
+			const after = await r2GetJson<{ done?: boolean }>(bucket, key);
+			if (after?.done) break;
+		}
+		if (budget <= 0) break;
+	}
+	return budget;
 }
 
 function partialKeyMal(username: string, kind: string): string {
