@@ -123,6 +123,10 @@ async function pageFromUpstream(
 		env.BANGUMI_ACCESS_TOKEN,
 	);
 	let items = filterByRouteType(data, route.type);
+	const bucket = env.ANIME_CACHE;
+	if (bucket) {
+		await mergeBgmNsfwFromCache(bucket, items);
+	}
 	const rewritten = await rewriteLazyCdnUrls(items, "bgm");
 	return jsonOk({
 		data: rewritten,
