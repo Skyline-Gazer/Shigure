@@ -60,28 +60,32 @@ async function main() {
 	}
 	console.log(`Found ja joint category page: ${path.relative(root, jaJoint)}`);
 
-	const jaPage2 = await findHtmlWithMarker(
-		path.join(root, "dist/ja/categories"),
-		"Joint C (ja)",
-	);
-	// If only one page, path won't include /2/ — require paginated path when 3 posts @ page size 2
-	const jaPage1 = await fs.readFile(jaJoint, "utf8");
-	if (!jaPage1.includes('rel="canonical"') || !jaPage1.includes("hreflang")) {
+	const jointHtml = await fs.readFile(jaJoint, "utf8");
+	if (
+		!jointHtml.includes('rel="canonical"') ||
+		!jointHtml.includes("hreflang")
+	) {
 		throw new Error("ja joint category page missing canonical or hreflang");
 	}
 
-	const jaPaginated = jaJoint.replace(/\/index\.html$/, "/2/index.html");
-	try {
-		const page2 = await fs.readFile(jaPaginated, "utf8");
+	const jaPage2Path = jaJoint.includes("/2/index.html")
+		? jaJoint
+		: jaJoint.replace(/\/index\.html$/, "/2/index.html");
+	if (jaPage2Path.includes("/2/index.html")) {
+		const page2 = await fs.readFile(jaPage2Path, "utf8");
 		if (!page2.includes('rel="canonical"') || !page2.includes("hreflang")) {
 			throw new Error("ja category page 2 missing canonical or hreflang");
 		}
-		console.log(`Validated paginated page: ${path.relative(root, jaPaginated)}`);
-	} catch {
-		console.warn(
-			"WARN: no ja category page 2 with joint fixtures (taxonomy slug split across terms). Pagination fallback covered by unit tests.",
+		console.log(
+			`Validated paginated page: ${path.relative(root, jaPage2Path)}`,
+		);
+	} else {
+		throw new Error(
+			"Expected ja category page 2 for joint fixtures (3 posts, page size 2)",
 		);
 	}
+
+	await assertExists("dist/categories/network/index.html");
 
 	const sitemap = await readText("dist/sitemap-0.xml");
 	if (!sitemap.includes("/categories/")) {

@@ -12,7 +12,7 @@
 | 修补 | #110 | CMS taxonomy 字段、Swup 回退 |
 | 补充 | （待 PR） | joint preview、spec 诊断、文档 |
 
-**dev HEAD：** 见最新 `origin/dev`。Pages CMS OAuth：**PENDING**（`docs/issue-92-pages-cms.md`）。
+**dev HEAD：** 见最新 `origin/dev`。Pages CMS：**可选**（`docs/issue-92-pages-cms.md`）。
 
 ---
 
@@ -24,7 +24,7 @@
 4. **分类、标签与系列** — 单级分类，词表可选，隐式收录；term ID + slug；系列独立。
 5. **配置** — 用户 YAML，`config/`；逻辑与 Zod 在 TypeScript。
 6. **资源** — Bundle 相对路径；根 `assets/`；禁止整目录公开。
-7. **Pages CMS** — 实际接入验证（OAuth **PENDING**）。
+7. **Pages CMS（可选）** — 保留 `.pages.yml` 作轻量编辑入口；**不**改变内容架构；删除 `.pages.yml` 后须能独立构建；OAuth 在线验证为**可选项**，不阻塞收尾。
 8. **内容诊断** — 复用构建；冲突阻断；未知 FM / 坏链警告。
 
 > 写入脚本安全序列化、taxonomy 去重等补充要求仍有效。
@@ -38,7 +38,7 @@
 - [x] **WP01 · 内容目录与 Page Bundle** — 验收：既有 URL、Bundle 资源、构建通过。
 - [x] **WP02 · Taxonomy** — 验收：词表/隐式/分页/Scheme C 聚合。
 - [x] **WP03 · 文章身份、i18n 与 SEO** — 验收：URL/RSS/sitemap/翻译组稳定。
-- [x] **WP04 · 配置与 Pages CMS** — 验收：本地 YAML+构建 **PASS**；OAuth **PENDING**。
+- [x] **WP04 · 配置与 Pages CMS** — 验收：`config/`/`data/` + Zod + `pnpm build` **PASS**；`pnpm verify:no-pages-yml` **PASS**；Pages CMS OAuth **可选，未验证**。
 - [x] **WP05 · 内容诊断** — 验收：阻断/警告、new-post 安全。
 
 ## Taxonomy × i18n 联合验收

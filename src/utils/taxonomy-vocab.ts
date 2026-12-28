@@ -1,22 +1,18 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
 import type { TaxonomyKind, VocabTerm } from "@/types/taxonomy";
 import { languageKey } from "@/i18n/ui";
 import { normalizeTaxonomyString } from "@/utils/taxonomy-normalize";
-
-const projectRoot = path.resolve(
-	path.dirname(fileURLToPath(import.meta.url)),
-	"../..",
-);
+import { resolveRepoRoot } from "@/utils/repo-root";
 
 export type TaxonomyVocabFile = {
 	terms?: VocabTerm[];
 };
 
 function vocabPath(kind: TaxonomyKind): string {
-	return path.join(projectRoot, "data", "taxonomy", `${kind}s.yaml`);
+	const file = kind === "category" ? "categories.yaml" : "tags.yaml";
+	return path.join(resolveRepoRoot(), "data", "taxonomy", file);
 }
 
 function normalizeNamesRecord(
