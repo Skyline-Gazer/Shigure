@@ -1,128 +1,39 @@
 import { defineCollection } from "astro:content";
 import type { CollectionConfig } from "astro/content/config";
 import { glob } from "astro/loaders";
-import { type ZodType, z } from "astro/zod";
-
-type PostData = {
-	title: string;
-	published: Date;
-	updated?: Date;
-	draft: boolean;
-	description: string;
-	image: string;
-	tags: string[];
-	category: string | null;
-	lang: string;
-	translationKey?: string;
-	pinned: boolean;
-	author: string;
-	sourceLink: string;
-	licenseName: string;
-	licenseUrl: string;
-	comment: boolean;
-	series: string;
-	seriesOrder?: number;
-	slug?: string;
-	aliases?: string[];
-	prevTitle: string;
-	prevSlug: string;
-	nextTitle: string;
-	nextSlug: string;
-};
-
-type ProjectLink = {
-	label: string;
-	icon: string;
-	value: string;
-};
-
-type ProjectData = {
-	title: string;
-	published: Date;
-	draft: boolean;
-	order?: number;
-	description: string;
-	image: string;
-	tags: string[];
-	link: ProjectLink[];
-	status: string;
-	lang: string;
-	slug?: string;
-	aliases?: string[];
-};
+import type { ZodType } from "astro/zod";
+import {
+	type PostFrontmatter,
+	type ProjectFrontmatter,
+	postFrontmatterSchema,
+	projectFrontmatterSchema,
+	specFrontmatterSchema,
+	type SpecFrontmatter,
+} from "./content-schemas";
 
 type ContentCollection<T> = CollectionConfig<
 	ZodType<T>,
 	ReturnType<typeof glob>
 >;
 
-const postsCollection: ContentCollection<PostData> = defineCollection({
-	loader: glob({ pattern: "**/*.{md,mdx}", base: "./content/posts" }),
-	schema: z.object({
-		title: z.string(),
-		published: z.date(),
-		updated: z.date().optional(),
-		draft: z.boolean().optional().default(false),
-		description: z.string().optional().default(""),
-		image: z.string().optional().default(""),
-		tags: z.array(z.string()).optional().default([]),
-		category: z.string().optional().nullable().default(""),
-		lang: z.string().optional().default(""),
-		translationKey: z.string().trim().optional(),
-		pinned: z.boolean().optional().default(false),
-		author: z.string().optional().default(""),
-		sourceLink: z.string().optional().default(""),
-		licenseName: z.string().optional().default(""),
-		licenseUrl: z.string().optional().default(""),
-		comment: z.boolean().optional().default(true),
-		// Reject legacy protected posts before they can reach HTML, search or feeds.
-		password: z.never().optional(),
-		passwordHint: z.never().optional(),
-		series: z.string().optional().default(""),
-		seriesOrder: z.number().optional(),
-		slug: z.string().trim().optional(),
-		aliases: z.array(z.string()).optional().default([]),
-
-		/* For internal use */
-		prevTitle: z.string().default(""),
-		prevSlug: z.string().default(""),
-		nextTitle: z.string().default(""),
-		nextSlug: z.string().default(""),
+const postsCollection: ContentCollection<PostFrontmatter> = defineCollection({
+	loader: glob({
+		pattern: ["**/*.{md,mdx}", "!**/_samples/wp05-fixtures/**"],
+		base: "./content/posts",
 	}),
+	schema: postFrontmatterSchema,
 });
 
-const specCollection: ContentCollection<Record<string, never>> =
+const specCollection: ContentCollection<SpecFrontmatter> = defineCollection({
+	loader: glob({ pattern: "**/*.{md,mdx}", base: "./content/spec" }),
+	schema: specFrontmatterSchema,
+});
+
+const projectsCollection: ContentCollection<ProjectFrontmatter> =
 	defineCollection({
-		loader: glob({ pattern: "**/*.{md,mdx}", base: "./content/spec" }),
-		schema: z.object({}),
+		loader: glob({ pattern: "**/*.{md,mdx}", base: "./content/projects" }),
+		schema: projectFrontmatterSchema,
 	});
-
-const projectsCollection: ContentCollection<ProjectData> = defineCollection({
-	loader: glob({ pattern: "**/*.{md,mdx}", base: "./content/projects" }),
-	schema: z.object({
-		title: z.string(),
-		published: z.date(),
-		draft: z.boolean().optional().default(false),
-		order: z.number().optional(),
-		description: z.string().optional().default(""),
-		image: z.string().optional().default(""),
-		tags: z.array(z.string()).optional().default([]),
-		link: z
-			.array(
-				z.object({
-					label: z.string(),
-					icon: z.string().optional().default(""),
-					value: z.string(),
-				}),
-			)
-			.optional()
-			.default([]),
-		status: z.string().optional().default(""),
-		lang: z.string().optional().default(""),
-		slug: z.string().trim().optional(),
-		aliases: z.array(z.string()).optional().default([]),
-	}),
-});
 
 export const collections: {
 	posts: typeof postsCollection;
