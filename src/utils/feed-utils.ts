@@ -3,7 +3,8 @@ import type { CollectionEntry } from "astro:content";
 import { render } from "astro:content";
 import { getContainerRenderer as getMDXRenderer } from "@astrojs/mdx/container-renderer";
 import { getContainerRenderer as getSvelteRenderer } from "@astrojs/svelte/container-renderer";
-import { url } from "@utils/url-utils";
+import { getPostPermalinkSlug } from "@/utils/content-permalink";
+import { getPostUrlBySlug } from "@utils/url-utils";
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import sanitizeHtml from "sanitize-html";
 
@@ -71,7 +72,9 @@ export async function renderFeedEntries(
 	const container = await AstroContainer.create({ renderers });
 	const entries: FeedEntry[] = [];
 	for (const post of posts) {
-		const link = url(`/posts/${post.id}/`);
+		const link = getPostUrlBySlug(
+			getPostPermalinkSlug(post.id, post.data.slug),
+		);
 		const updated = post.data.updated ?? post.data.published;
 		const base: Omit<FeedEntry, "content"> = {
 			post,

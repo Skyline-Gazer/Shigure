@@ -5,18 +5,41 @@ import PostCard from "@/components/layout/PostCard.astro";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import MainGridLayout from "@/layouts/MainGridLayout.astro";
+import { siteConfig } from "@/config";
 import { postPermalinkSlug } from "@/utils/content-utils";
+import {
+	buildTaxonomyTermHreflangAlternates,
+	buildTaxonomyTermLocaleMaxPages,
+} from "@/utils/taxonomy-i18n";
 import { getPostUrlBySlug } from "@/utils/url-utils";
 export type Props = TaxonomyTermPageProps;
 
-const { page, kind, termTitle } = Astro.props as Props;
+const { page, kind, termTitle, termSlug } = Astro.props as Props;
+const localeMaxPages = await buildTaxonomyTermLocaleMaxPages(kind, termSlug);
+const hreflangAlternates = buildTaxonomyTermHreflangAlternates(
+	kind,
+	termSlug,
+	page.currentPage,
+	localeMaxPages,
+	Astro.site ?? siteConfig.site_url,
+);
 const label =
 	kind === "category" ? i18n(I18nKey.categories) : i18n(I18nKey.tags);
 const heading = `${label} · ${termTitle}`;
 const len = page.data.length;
 ---
 
-<MainGridLayout title={heading} heading={heading}>
+<MainGridLayout
+	title={heading}
+	heading={heading}
+	hreflangAlternates={hreflangAlternates}
+	taxonomyNavContext={{
+		kind,
+		slug: termSlug,
+		page: page.currentPage,
+		localeMaxPages,
+	}}
+>
   <div class="card-base px-8 py-6 mb-4">
     <p class="text-sm text-30">
       {label} / <span class="text-(--primary) font-semibold">{termTitle}</span>

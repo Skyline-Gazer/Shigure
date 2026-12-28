@@ -40,6 +40,34 @@ describe("resolveUiLanguageNavigation", () => {
 		expect(nav).toEqual({ kind: "assign", href: "/ja/search/?q=a" });
 	});
 
+	it("navigates taxonomy term pages using embedded locale page counts", () => {
+		vi.stubGlobal("document", {
+			getElementById: (id: string) => {
+				if (id !== "swup-container") return null;
+				return {
+					dataset: {
+						taxonomyLocaleMaxPages: JSON.stringify({
+							"zh-cn": 2,
+							en: 1,
+						}),
+					},
+				};
+			},
+		});
+		const store = new Map<string, string>();
+		vi.stubGlobal("localStorage", {
+			setItem: (key: string, value: string) => store.set(key, value),
+			getItem: (key: string) => store.get(key) ?? null,
+		});
+		const nav = resolveUiLanguageNavigation(
+			"en",
+			{ pathname: "/categories/demo/2/", search: "", hash: "" },
+			"",
+		);
+		expect(nav).toEqual({ kind: "assign", href: "/en/categories/demo/" });
+		vi.unstubAllGlobals();
+	});
+
 	it("reloads post pages instead of sending readers to home", () => {
 		const store = new Map<string, string>();
 		vi.stubGlobal("localStorage", {

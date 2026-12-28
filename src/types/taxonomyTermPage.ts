@@ -7,5 +7,6 @@ export type TaxonomyTermPageProps = {
 	kind: TaxonomyKind;
 	termTitle: string;
 	termSlug: string;
+	termId: string;
 	uiLocale?: string;
 };

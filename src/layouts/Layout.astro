@@ -65,6 +65,8 @@ interface Props {
 	ogImageHeight?: number;
 	ogImageAlt?: string;
 	hasWallpaper?: boolean;
+	/** When set, replaces default UI-route hreflang (taxonomy term pages use real locale equivalents only). */
+	hreflangAlternates?: { tag: string; href: string }[];
 }
 
 let {
@@ -78,6 +80,7 @@ let {
 	ogImageHeight: propsOgImageHeight,
 	ogImageAlt: propsOgImageAlt,
 	hasWallpaper = false,
+	hreflangAlternates: hreflangAlternatesOverride,
 } = Astro.props;
 
 // apply a class to the body element to decide the height of the banner, only used for initial page load
@@ -136,19 +139,23 @@ const uiSegment = uiSegmentFromPath(uiRoute.path);
 const hreflangEnabled =
 	uiPath(uiRoute.path) &&
 	(!uiSegment || isUiRouteSegmentEnabled(uiSegment as never));
-const equivalents = hreflangEnabled
-	? Object.keys(languages).map((key) => {
-			const original = key === languageKey(siteConfig.lang);
-			return {
-				tag: new Intl.Locale(original ? siteConfig.lang.replace("_", "-") : key)
-					.baseName,
-				href: new URL(
-					root + (original ? "" : `/${key}`) + uiRoute.path,
-					Astro.site,
-				).href,
-			};
-		})
-	: [];
+const equivalents =
+	hreflangAlternatesOverride !== undefined
+		? hreflangAlternatesOverride
+		: hreflangEnabled
+			? Object.keys(languages).map((key) => {
+					const original = key === languageKey(siteConfig.lang);
+					return {
+						tag: new Intl.Locale(
+							original ? siteConfig.lang.replace("_", "-") : key,
+						).baseName,
+						href: new URL(
+							root + (original ? "" : `/${key}`) + uiRoute.path,
+							Astro.site,
+						).href,
+					};
+				})
+			: [];
 
 // 首页站点级结构化数据用的作者头像 URL（Person.image），经 toAbsoluteImageUrl 三分解析
 const avatarUrl = await getAuthorAvatarUrl();
