@@ -15,15 +15,63 @@ export function isValidPublicContentHash(hash: string): boolean {
 	return PUBLIC_CONTENT_HASH_RE.test(hash);
 }
 
+/** Pre–padStart(2) SHA-256 hex blobs: hex only, shorter than 64 chars, single segment. */
+export const LEGACY_UNPADDED_CONTENT_HASH_RE: RegExp = /^[a-f0-9]{1,63}$/;
+
+export function isLegacyUnpaddedContentHash(hash: string): boolean {
+	return (
+		hash.length > 0 &&
+		hash.length < 64 &&
+		LEGACY_UNPADDED_CONTENT_HASH_RE.test(hash)
+	);
+}
+
+export type PublicObjectGcClass =
+	| { kind: "content"; hash: string }
+	| { kind: "legacy_unpadded"; hash: string }
+	| { kind: "skip" };
+
+export function classifyPublicObjectForGc(
+	prefix: string,
+	segment: "indexes" | "chunks" | "firstpages",
+	fullKey: string,
+): PublicObjectGcClass {
+	const base = `${prefix}${segment}/`;
+	if (!fullKey.startsWith(base) || !fullKey.endsWith(".json")) {
+		return { kind: "skip" };
+	}
+	const rest = fullKey.slice(base.length);
+	if (rest.includes("/") || !rest.endsWith(".json")) {
+		return { kind: "skip" };
+	}
+	const name = rest.slice(0, -".json".length);
+	if (name.length === 0) return { kind: "skip" };
+	if (isValidPublicContentHash(name)) return { kind: "content", hash: name };
+	if (isLegacyUnpaddedContentHash(name)) {
+		return { kind: "legacy_unpadded", hash: name };
+	}
+	return { kind: "skip" };
+}
+
 export function hashFromPublicObjectPath(
 	prefix: string,
 	segment: "indexes" | "chunks" | "firstpages",
 	fullKey: string,
 ): string | null {
-	const base = `${prefix}${segment}/`;
-	if (!fullKey.startsWith(base) || !fullKey.endsWith(".json")) return null;
-	const name = fullKey.slice(base.length, -5);
-	return isValidPublicContentHash(name) ? name : null;
+	const c = classifyPublicObjectForGc(prefix, segment, fullKey);
+	return c.kind === "skip" ? null : c.hash;
+}
+
+export function isGcCollectiblePublicObjectKey(
+	prefix: string,
+	fullKey: string,
+): boolean {
+	if (!fullKey.startsWith(prefix)) return false;
+	for (const segment of ["indexes", "chunks", "firstpages"] as const) {
+		const c = classifyPublicObjectForGc(prefix, segment, fullKey);
+		if (c.kind !== "skip") return true;
+	}
+	return false;
 }
 
 export type ProtectedPublicKeys = {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { META_PREFIX } from "../r2-store";
 import {
 	type BgmPublicManifest,
 	chunkObjectKey,
@@ -106,5 +107,72 @@ describe("runBgmPublicGc", () => {
 		expect(afterGrace.deleted).toBeGreaterThan(0);
 		expect(data[orphan]?.deleted).toBe(true);
 		expect(data[protectedChunk]?.deleted).toBeFalsy();
+		expect(data[invalid]?.deleted).toBeFalsy();
+	});
+
+	it("never deletes unknown-format orphans even after grace and purges stale state", async () => {
+		const prefix = publicPrefix(USER);
+		const invalid = `${prefix}chunks/${HASH_BAD}.json`;
+		const nested = `${prefix}chunks/nested/${HASH_B}.json`;
+		const wrongExt = `${prefix}chunks/${HASH_B}.bin`;
+		const orphan = `${prefix}chunks/${HASH_B}.json`;
+		const indexKey = indexObjectKey(USER, HASH_A);
+		const protectedChunk = chunkObjectKey(USER, HASH_A);
+		const gcStateKey = `${META_PREFIX}bgm/users/${encodeURIComponent(USER)}/public_gc_state.json`;
+		const staleSeen = "2019-01-01T00:00:00Z";
+		const { bucket, data } = createStore({
+			[manifestKey(USER)]: { body: JSON.stringify(manifestForUser()) },
+			[indexKey]: {
+				body: JSON.stringify({
+					schemaVersion: 1,
+					subjectType: 2,
+					entries: [{ id: 1, o: 0, t: 2, ch: HASH_A }],
+				}),
+			},
+			[protectedChunk]: {
+				body: JSON.stringify({ schemaVersion: 1, cards: {} }),
+			},
+			[orphan]: { body: "{}" },
+			[invalid]: { body: "{}" },
+			[nested]: { body: "{}" },
+			[wrongExt]: { body: "{}" },
+			[gcStateKey]: {
+				body: JSON.stringify({
+					candidates: {
+						[invalid]: staleSeen,
+						[nested]: staleSeen,
+						[wrongExt]: staleSeen,
+						[orphan]: "not-an-iso-timestamp",
+					},
+				}),
+			},
+		});
+
+		const afterGrace =
+			Date.parse("2026-01-01T00:00:00Z") + BGM_PUBLIC_GC_GRACE_MS + 1000;
+		const result = await runBgmPublicGc(
+			bucket,
+			USER,
+			{ BGM_PUBLIC_GC_DRY_RUN: "0" },
+			afterGrace,
+		);
+		expect(result.ok).toBe(true);
+		expect(data[invalid]?.deleted).toBeFalsy();
+		expect(data[nested]?.deleted).toBeFalsy();
+		expect(data[wrongExt]?.deleted).toBeFalsy();
+		expect(result.reported.some((r) => r.startsWith("skip_shape:"))).toBe(true);
+		expect(result.reported.some((r) => r.startsWith("purge_state:"))).toBe(
+			true,
+		);
+
+		const stateRaw = data[gcStateKey]?.body;
+		expect(stateRaw).toBeTruthy();
+		const state = JSON.parse(stateRaw!) as {
+			candidates: Record<string, string>;
+		};
+		expect(state.candidates[invalid]).toBeUndefined();
+		expect(state.candidates[nested]).toBeUndefined();
+		expect(state.candidates[wrongExt]).toBeUndefined();
+		expect(orphan in state.candidates).toBe(true);
 	});
 });

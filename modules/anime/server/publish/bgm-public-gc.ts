@@ -6,8 +6,9 @@ import {
 	publicPrefix,
 } from "./bgm-public";
 import {
+	classifyPublicObjectForGc,
 	collectProtectedPublicKeys,
-	hashFromPublicObjectPath,
+	isGcCollectiblePublicObjectKey,
 } from "./bgm-public-ref";
 
 export const BGM_PUBLIC_GC_GRACE_MS: number = 7 * 24 * 60 * 60 * 1000;
@@ -40,6 +41,32 @@ function isDryRun(env: { BGM_PUBLIC_GC_DRY_RUN?: string }): boolean {
 	const raw = env.BGM_PUBLIC_GC_DRY_RUN?.trim();
 	if (raw === "0" || raw === "false") return false;
 	return true;
+}
+
+function candidateAgeMs(now: number, seenAt: string): number | null {
+	const t = Date.parse(seenAt);
+	if (!Number.isFinite(t)) return null;
+	return now - t;
+}
+
+function sanitizeGcState(
+	prefix: string,
+	candidates: Record<string, string>,
+	reported: string[],
+): Record<string, string> {
+	const next: Record<string, string> = {};
+	for (const [key, seenAt] of Object.entries(candidates)) {
+		if (!isGcCollectiblePublicObjectKey(prefix, key)) {
+			reported.push(`purge_state:${key}`);
+			continue;
+		}
+		if (candidateAgeMs(Number.MAX_SAFE_INTEGER, seenAt) === null) {
+			reported.push(`purge_state_bad_ts:${key}`);
+			continue;
+		}
+		next[key] = seenAt;
+	}
+	return next;
 }
 
 export async function runBgmPublicGc(
@@ -87,17 +114,20 @@ export async function runBgmPublicGc(
 	}
 
 	const prefix = publicPrefix(userId);
-	const state = (await r2GetJson<BgmPublicGcState>(
+	const reported: string[] = [];
+	const rawState = (await r2GetJson<BgmPublicGcState>(
 		bucket,
 		gcStateKey(userId),
 	)) ?? {
 		candidates: {},
 	};
+	const state = {
+		candidates: sanitizeGcState(prefix, rawState.candidates, reported),
+	};
 	const nextCandidates: Record<string, string> = {};
 	let scanned = 0;
 	let eligible = 0;
 	let deleted = 0;
-	const reported: string[] = [];
 
 	for (const segment of GC_SEGMENTS) {
 		let cursor: string | undefined;
@@ -113,18 +143,33 @@ export async function runBgmPublicGc(
 				if (protectedKeys.has(key)) {
 					continue;
 				}
-				const hash = hashFromPublicObjectPath(prefix, segment, key);
-				const invalidFormat = hash === null;
+				const classified = classifyPublicObjectForGc(prefix, segment, key);
+				if (classified.kind === "skip") {
+					if (rawState.candidates[key]) {
+						reported.push(`purge_state:${key}`);
+					}
+					reported.push(`skip_shape:${key}`);
+					continue;
+				}
+
 				const seenAt = state.candidates[key];
 				if (!seenAt) {
 					nextCandidates[key] = new Date(now).toISOString();
-					reported.push(
-						invalidFormat ? `orphan_invalid:${key}` : `orphan_new:${key}`,
-					);
+					const tag =
+						classified.kind === "legacy_unpadded"
+							? "orphan_legacy"
+							: "orphan_new";
+					reported.push(`${tag}:${key}`);
+					continue;
+				}
+
+				const age = candidateAgeMs(now, seenAt);
+				if (age === null) {
+					reported.push(`bad_ts:${key}`);
+					nextCandidates[key] = new Date(now).toISOString();
 					continue;
 				}
 				nextCandidates[key] = seenAt;
-				const age = now - Date.parse(seenAt);
 				if (age < BGM_PUBLIC_GC_GRACE_MS) {
 					reported.push(`grace:${key}`);
 					continue;
@@ -146,7 +191,6 @@ export async function runBgmPublicGc(
 		} while (cursor);
 	}
 
-	// Re-protect: drop candidates that are protected again
 	for (const key of Object.keys(nextCandidates)) {
 		if (protectedKeys.has(key)) {
 			delete nextCandidates[key];
