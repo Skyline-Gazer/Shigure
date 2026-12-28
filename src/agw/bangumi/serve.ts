@@ -142,7 +142,7 @@ export async function handleBangumiCollections(
 	route: BangumiCollectionsRoute,
 ): Promise<Response> {
 	const subjectType = route.subjectType ?? 2;
-	const cacheKey = `bgm:${route.username}:${subjectType}:${route.limit}:${route.offset}:${route.type ?? "all"}`;
+	const cacheKey = `bgm:nsfw1:${route.username}:${subjectType}:${route.limit}:${route.offset}:${route.type ?? "all"}`;
 
 	return cachedJsonResponse(request, cacheKey, async () => {
 		try {

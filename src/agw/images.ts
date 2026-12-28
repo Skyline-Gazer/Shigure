@@ -52,10 +52,17 @@ export async function rewriteLazyCdnUrls<T>(
 	provider: ImageProvider,
 ): Promise<T> {
 	const ids = new Map<string, string>();
-	for (const url of collectUrls(value)) {
-		if (!isAllowedImageUrl(url)) continue;
-		ids.set(url, await imageIdFromUrl(url));
+	const urls = [...collectUrls(value)].filter((url) => isAllowedImageUrl(url));
+	const HASH_CONCURRENCY = 8;
+	let hashCursor = 0;
+	async function hashOne(): Promise<void> {
+		while (hashCursor < urls.length) {
+			const url = urls[hashCursor++];
+			ids.set(url, await imageIdFromUrl(url));
+		}
 	}
+	const hashWorkers = Math.min(HASH_CONCURRENCY, Math.max(1, urls.length));
+	await Promise.all(Array.from({ length: hashWorkers }, () => hashOne()));
 	return rewriteImageUrlsInJson(value, (url) => {
 		const id = ids.get(url);
 		return id ? cdnImageUrl(provider, id) : null;
