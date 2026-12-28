@@ -15,20 +15,27 @@ export function isValidPublicContentHash(hash: string): boolean {
 	return PUBLIC_CONTENT_HASH_RE.test(hash);
 }
 
-/** Pre–padStart(2) SHA-256 hex blobs: hex only, shorter than 64 chars, single segment. */
-export const LEGACY_UNPADDED_CONTENT_HASH_RE: RegExp = /^[a-f0-9]{1,63}$/;
+/** Pairs emitted by the historical `b.toString(16).padStart(2, "hex")` bug (e49b3741). */
+export const LEGACY_PADSTART_HEX_BYTE_PAIRS: ReadonlySet<string> = new Set(
+	Array.from({ length: 256 }, (_, b) => b.toString(16).padStart(2, "hex")),
+);
 
-export function isLegacyUnpaddedContentHash(hash: string): boolean {
-	return (
-		hash.length > 0 &&
-		hash.length < 64 &&
-		LEGACY_UNPADDED_CONTENT_HASH_RE.test(hash)
-	);
+/**
+ * 64-char names that are valid buggy padStart digests but not real content hashes.
+ * @see e49b3741 — padding used `"hex"` as fill, inserting `h` (and rarely `x`) into the digest.
+ */
+export function isLegacyPadStartHexBugHash(name: string): boolean {
+	if (name.length !== 64 || isValidPublicContentHash(name)) return false;
+	for (let i = 0; i < 32; i++) {
+		const pair = name.slice(i * 2, i * 2 + 2);
+		if (!LEGACY_PADSTART_HEX_BYTE_PAIRS.has(pair)) return false;
+	}
+	return true;
 }
 
 export type PublicObjectGcClass =
 	| { kind: "content"; hash: string }
-	| { kind: "legacy_unpadded"; hash: string }
+	| { kind: "legacy_padstart_hex"; hash: string }
 	| { kind: "skip" };
 
 export function classifyPublicObjectForGc(
@@ -47,8 +54,8 @@ export function classifyPublicObjectForGc(
 	const name = rest.slice(0, -".json".length);
 	if (name.length === 0) return { kind: "skip" };
 	if (isValidPublicContentHash(name)) return { kind: "content", hash: name };
-	if (isLegacyUnpaddedContentHash(name)) {
-		return { kind: "legacy_unpadded", hash: name };
+	if (isLegacyPadStartHexBugHash(name)) {
+		return { kind: "legacy_padstart_hex", hash: name };
 	}
 	return { kind: "skip" };
 }
