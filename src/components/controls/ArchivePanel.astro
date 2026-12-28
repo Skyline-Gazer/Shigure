@@ -4,6 +4,7 @@ import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import { getSortedPostsList } from "@/utils/content-utils";
 import { isDateOnly } from "@/utils/date-utils";
+import { postPermalinkSlug } from "@/utils/content-utils";
 import { getPostUrlBySlug, url } from "@/utils/url-utils";
 
 // 归档列表：全量按年分组，服务端渲染。筛选（?tag=/?category=/?uncategorized）
@@ -126,7 +127,7 @@ const foldOnFilter = collapseAllButFirst;
         <div class="archive-year-content" hidden={collapsed}>
           {group.posts.map((post) => (
             <a
-              href={getPostUrlBySlug(post.id)}
+              href={getPostUrlBySlug(postPermalinkSlug(post))}
               aria-label={post.data.title}
               class="archive-post group btn-plain block! h-10 w-full rounded-lg hover:text-[initial]"
               data-tags={JSON.stringify(post.data.tags || [])}

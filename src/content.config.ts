@@ -22,6 +22,8 @@ type PostData = {
 	comment: boolean;
 	series: string;
 	seriesOrder?: number;
+	slug?: string;
+	aliases?: string[];
 	prevTitle: string;
 	prevSlug: string;
 	nextTitle: string;
@@ -45,6 +47,8 @@ type ProjectData = {
 	link: ProjectLink[];
 	status: string;
 	lang: string;
+	slug?: string;
+	aliases?: string[];
 };
 
 type ContentCollection<T> = CollectionConfig<
@@ -53,7 +57,7 @@ type ContentCollection<T> = CollectionConfig<
 >;
 
 const postsCollection: ContentCollection<PostData> = defineCollection({
-	loader: glob({ pattern: "**/*.{md,mdx}", base: "./src/content/posts" }),
+	loader: glob({ pattern: "**/*.{md,mdx}", base: "./content/posts" }),
 	schema: z.object({
 		title: z.string(),
 		published: z.date(),
@@ -76,6 +80,8 @@ const postsCollection: ContentCollection<PostData> = defineCollection({
 		passwordHint: z.never().optional(),
 		series: z.string().optional().default(""),
 		seriesOrder: z.number().optional(),
+		slug: z.string().trim().optional(),
+		aliases: z.array(z.string()).optional().default([]),
 
 		/* For internal use */
 		prevTitle: z.string().default(""),
@@ -87,12 +93,12 @@ const postsCollection: ContentCollection<PostData> = defineCollection({
 
 const specCollection: ContentCollection<Record<string, never>> =
 	defineCollection({
-		loader: glob({ pattern: "**/*.{md,mdx}", base: "./src/content/spec" }),
+		loader: glob({ pattern: "**/*.{md,mdx}", base: "./content/spec" }),
 		schema: z.object({}),
 	});
 
 const projectsCollection: ContentCollection<ProjectData> = defineCollection({
-	loader: glob({ pattern: "**/*.{md,mdx}", base: "./src/content/projects" }),
+	loader: glob({ pattern: "**/*.{md,mdx}", base: "./content/projects" }),
 	schema: z.object({
 		title: z.string(),
 		published: z.date(),
@@ -113,6 +119,8 @@ const projectsCollection: ContentCollection<ProjectData> = defineCollection({
 			.default([]),
 		status: z.string().optional().default(""),
 		lang: z.string().optional().default(""),
+		slug: z.string().trim().optional(),
+		aliases: z.array(z.string()).optional().default([]),
 	}),
 });
 

@@ -14,12 +14,13 @@ import {
 	getPublishedPostEntriesForRouting,
 	getRelatedPosts,
 	getSeriesPosts,
+	postPermalinkSlug,
 } from "@utils/content-utils";
+import { getPostRouteSlugCandidates } from "@/utils/content-permalink";
 import {
 	getCategoryUrl,
 	getFileDirFromPath,
 	getPostUrlBySlug,
-	removeFileExtension,
 } from "@utils/url-utils";
 import { Icon } from "astro-icon/components";
 import dayjs from "dayjs";
@@ -57,20 +58,34 @@ const showPostActionCard = siteConfig.post.share || showSponsorButton;
 export async function getStaticPaths() {
 	const blogEntries = await getPublishedPostEntriesForRouting();
 	const groups = groupTranslations(blogEntries, siteConfig.lang);
-	return blogEntries.map((entry) => {
-		// 将 id 转换为 slug（移除扩展名）以匹配路由参数
-		const slug = removeFileExtension(entry.id);
-		return {
-			params: { slug },
-			props: { entry, translations: groups.get(entry.id) ?? [] },
-		};
-	});
+	const permalinkById: Record<string, string> = Object.fromEntries(
+		blogEntries.map((post) => [post.id, postPermalinkSlug(post)]),
+	);
+
+	const paths = [];
+	for (const entry of blogEntries) {
+		const slugs = getPostRouteSlugCandidates(
+			entry.id,
+			entry.data.slug,
+			entry.data.aliases,
+		);
+		const translations = groups.get(entry.id) ?? [];
+		for (const slug of slugs) {
+			paths.push({
+				params: { slug },
+				props: { entry, translations, permalinkById },
+			});
+		}
+	}
+	return paths;
 }
 
-const { entry, translations } = Astro.props;
+const { entry, translations, permalinkById } = Astro.props;
 const languageLinks = translations.map(
 	({ id, locale, label }: { id: string; locale: string; label: string }) => ({
-		href: getPostUrlBySlug(id),
+		href: getPostUrlBySlug(
+			permalinkById[id] ?? postPermalinkSlug(entry),
+		),
 		locale,
 		label,
 		current: id === entry.id,

@@ -7,6 +7,7 @@ import { glob } from "glob";
 import sharp from "sharp";
 
 const SRC_DIR = "src";
+const CONTENT_DIR = "content";
 const PUBLIC_DIR = "public";
 const OUTPUT_FILE = "src/constants/lqips.json";
 // 需要忽略的目录（相对于项目根目录）
@@ -60,6 +61,9 @@ function filePathToKey(filePath: string): string {
 	if (filePath.startsWith(PUBLIC_DIR)) {
 		return `public:${path.relative(PUBLIC_DIR, filePath).replace(/\\/g, "/")}`;
 	}
+	if (filePath.startsWith(CONTENT_DIR)) {
+		return `content:${path.relative(CONTENT_DIR, filePath).replace(/\\/g, "/")}`;
+	}
 	return `src:${path.relative(SRC_DIR, filePath).replace(/\\/g, "/")}`;
 }
 
@@ -74,7 +78,7 @@ async function main() {
 		// 首次运行或缓存损坏时重建。
 	}
 
-	const files = await glob("{src,public}/**/*.{png,jpg,jpeg,webp,avif}", {
+	const files = await glob("{src,content,public}/**/*.{png,jpg,jpeg,webp,avif}", {
 		ignore: IGNORE_DIRS,
 		nodir: true,
 	});

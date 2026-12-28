@@ -9,6 +9,10 @@ import {
 	resolvePostsForUiLocale,
 } from "@/utils/locale-content-resolver";
 import {
+	getPostPermalinkSlug,
+	getProjectPermalinkSlug,
+} from "@/utils/content-permalink";
+import {
 	effectiveUiLocale,
 	getTranslationGroupKey,
 } from "@/utils/post-translation-identity";
@@ -56,13 +60,31 @@ function sortPosts(a: CollectionEntry<"posts">, b: CollectionEntry<"posts">) {
 
 function attachPrevNext(posts: CollectionEntry<"posts">[]) {
 	for (let i = 1; i < posts.length; i++) {
-		posts[i].data.nextSlug = posts[i - 1].id;
+		posts[i].data.nextSlug = getPostPermalinkSlug(
+			posts[i - 1].id,
+			posts[i - 1].data.slug,
+		);
 		posts[i].data.nextTitle = posts[i - 1].data.title;
 	}
 	for (let i = 0; i < posts.length - 1; i++) {
-		posts[i].data.prevSlug = posts[i + 1].id;
+		posts[i].data.prevSlug = getPostPermalinkSlug(
+			posts[i + 1].id,
+			posts[i + 1].data.slug,
+		);
 		posts[i].data.prevTitle = posts[i + 1].data.title;
 	}
+}
+
+export function postPermalinkSlug(
+	entry: CollectionEntry<"posts">,
+): string {
+	return getPostPermalinkSlug(entry.id, entry.data.slug);
+}
+
+export function projectPermalinkSlug(
+	entry: CollectionEntry<"projects">,
+): string {
+	return getProjectPermalinkSlug(entry.id, entry.data.slug);
 }
 
 function activeUiLocale(override?: string): string {

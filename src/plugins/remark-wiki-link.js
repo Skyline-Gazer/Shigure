@@ -8,9 +8,12 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { slug } from "github-slugger";
 import matter from "gray-matter";
+import { getPostPermalinkSlug } from "../utils/content-permalink.ts";
 import { getApiUrlList, processCoverImageSync } from "../utils/image-utils";
 
-const POSTS_DIR = fileURLToPath(new URL("../content/posts/", import.meta.url));
+const POSTS_DIR = fileURLToPath(
+	new URL("../../content/posts/", import.meta.url),
+);
 const MARKDOWN_EXTENSION = /\.(?:md|mdx|markdown)$/i;
 const WIKI_LINK = /!?\[\[([^[\]\n]+)\]\]/g;
 const STANDALONE_WIKI_LINK = /^\[\[([^[\]\n]+)\]\]$/;
@@ -68,17 +71,12 @@ function toContentPath(filePath) {
 		.replace(MARKDOWN_EXTENSION, "");
 }
 
-/**
- * 还原 Astro glob loader 生成的 entry.id——也就是文章 URL 的唯一来源。
- * loader 在 schema 校验前先读原始 frontmatter，`slug` 存在时直接作为 id，
- * 否则回退到文件路径。注意 `slug` 不在 posts 的 zod schema 里，
- * 所以它只在这里（直接读 frontmatter）可见，`entry.data` 上取不到。
- */
+/** Public permalink segment used in /posts/<slug>/ URLs. */
 function toPostId(meta) {
+	const contentPath = toContentPath(meta.filePath);
 	const declaredSlug =
 		typeof meta.data.slug === "string" ? meta.data.slug.trim() : "";
-
-	return declaredSlug || toContentPath(meta.filePath);
+	return getPostPermalinkSlug(contentPath, declaredSlug);
 }
 
 function readMetaFile(filePath) {

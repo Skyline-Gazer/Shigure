@@ -8,6 +8,7 @@ import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import MainGridLayout from "@/layouts/MainGridLayout.astro";
 import { getSortedProjects } from "@/utils/content-utils";
+import { getProjectRouteSlugCandidates } from "@/utils/content-permalink";
 import { formatDateToYYYYMMDD } from "@/utils/date-utils";
 import {
 	getProjectStatusMeta,
@@ -15,11 +16,7 @@ import {
 	resolveProjectImage,
 	resolveProjectImageAbsolute,
 } from "@/utils/projects-utils";
-import {
-	getFileDirFromPath,
-	removeFileExtension,
-	url,
-} from "@/utils/url-utils";
+import { getFileDirFromPath, url } from "@/utils/url-utils";
 
 // 检查页面是否启用
 if (!siteConfig.pages.projects) {
@@ -28,10 +25,18 @@ if (!siteConfig.pages.projects) {
 
 export async function getStaticPaths() {
 	const projects = await getSortedProjects();
-	return projects.map((entry) => ({
-		params: { slug: removeFileExtension(entry.id) },
-		props: { entry },
-	}));
+	const paths = [];
+	for (const entry of projects) {
+		const slugs = getProjectRouteSlugCandidates(
+			entry.id,
+			entry.data.slug,
+			entry.data.aliases,
+		);
+		for (const slug of slugs) {
+			paths.push({ params: { slug }, props: { entry } });
+		}
+	}
+	return paths;
 }
 
 const { entry } = Astro.props;

@@ -34,10 +34,26 @@ function joinUrl(...parts: string[]): string {
 	return joined.replace(/\/+/g, "/");
 }
 
-export function getPostUrlBySlug(slug: string): string {
-	// 移除文件扩展名（如 .md, .mdx 等）
-	const slugWithoutExt = removeFileExtension(slug);
-	return url(`/posts/${slugWithoutExt}/`);
+export function getPostUrlBySlug(permalinkSlug: string): string {
+	const normalized = permalinkSlug
+		.trim()
+		.replace(/^\/+|\/+$/g, "")
+		.split("/")
+		.filter(Boolean)
+		.map((segment) => encodeURIComponent(segment))
+		.join("/");
+	return url(`/posts/${normalized ? `${normalized}/` : ""}`);
+}
+
+export function getProjectUrlBySlug(permalinkSlug: string): string {
+	const normalized = permalinkSlug
+		.trim()
+		.replace(/^\/+|\/+$/g, "")
+		.split("/")
+		.filter(Boolean)
+		.map((segment) => encodeURIComponent(segment))
+		.join("/");
+	return url(`/projects/${normalized ? `${normalized}/` : ""}`);
 }
 
 export function getTagUrl(tag: string): string {
