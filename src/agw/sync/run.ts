@@ -9,10 +9,14 @@ import {
 	r2PutJson,
 	writeSyncCursor,
 } from "../r2-store";
-import { fetchBangumiCollectionsPage } from "../bangumi/upstream";
+import {
+	fetchBangumiCollectionsPage,
+	fetchBangumiCollectionsPageWithTotal,
+} from "../bangumi/upstream";
 import { fetchMalListPage } from "../mal/upstream";
 import {
 	ensureImageIndexStubsForJson,
+	mergeBgmImageSourcesMap,
 	rewriteLazyCdnUrls,
 	storeImageFromUpstream,
 } from "../images";
@@ -136,13 +140,21 @@ async function backfillBangumiImageStubsPage(
 	upstream: string,
 ): Promise<void> {
 	const key = bgmStubBackfillKey(userId, subjectType);
+	const pointer = await r2GetJson<{
+		itemCount?: number;
+		complete?: boolean;
+	}>(bucket, bgmActivePointerKey(userId, subjectType));
+	const expectedTotal = pointer?.itemCount ?? 0;
+
 	const state =
 		(await r2GetJson<{ offset: number; done?: boolean }>(bucket, key)) ?? {
 			offset: 0,
 		};
-	if (state.done) return;
+	if (state.done && expectedTotal > 0 && state.offset >= expectedTotal) {
+		return;
+	}
 
-	const batch = await fetchBangumiCollectionsPage(
+	const { data: batch, total } = await fetchBangumiCollectionsPageWithTotal(
 		upstream,
 		userId,
 		subjectType,
@@ -150,14 +162,23 @@ async function backfillBangumiImageStubsPage(
 		state.offset,
 		env.BANGUMI_ACCESS_TOKEN,
 	);
+
 	if (batch.length === 0) {
-		await r2PutJson(bucket, key, { offset: state.offset, done: true });
+		if (expectedTotal === 0 || state.offset === 0) {
+			await r2PutJson(bucket, key, { offset: 0, done: true });
+		}
 		return;
 	}
+
 	await ensureImageIndexStubsForJson(bucket, "bgm", batch);
-	const done = batch.length < 50;
+	await mergeBgmImageSourcesMap(bucket, batch);
+
+	const nextOffset = state.offset + 50;
+	const targetTotal = Math.max(total, expectedTotal);
+	const done =
+		batch.length < 50 || (targetTotal > 0 && nextOffset >= targetTotal);
 	await r2PutJson(bucket, key, {
-		offset: state.offset + 50,
+		offset: nextOffset,
 		done,
 	});
 }
@@ -173,16 +194,39 @@ async function drainBangumiStubBackfill(
 	const upstream =
 		env.AGW_UPSTREAM_BGM?.replace(/\/$/, "") || "https://api.bgm.tv";
 
+	const syncCursor = await readSyncCursor(bucket);
+	if (syncCursor?.phase === "fetch") {
+		return budget;
+	}
+
 	for (const subjectType of cfg.subjectTypes) {
 		const key = bgmStubBackfillKey(cfg.userId, subjectType);
-		const state = await r2GetJson<{ done?: boolean }>(bucket, key);
-		if (state?.done) continue;
+		const pointer = await r2GetJson<{ itemCount?: number }>(
+			bucket,
+			bgmActivePointerKey(cfg.userId, subjectType),
+		);
+		const state = await r2GetJson<{ offset: number; done?: boolean }>(
+			bucket,
+			key,
+		);
+		const expected = pointer?.itemCount ?? 0;
+		if (state?.done && expected > 0 && state.offset >= expected) {
+			continue;
+		}
 
-		// Spend extra budget on anime covers (subject 2) during backfill.
-		const maxPages = subjectType === 2 ? Math.min(12, budget) : 1;
+		const maxPages = subjectType === 2 ? budget : Math.min(1, budget);
 		for (let page = 0; page < maxPages && budget > 0; page++) {
-			const before = await r2GetJson<{ done?: boolean }>(bucket, key);
-			if (before?.done) break;
+			const before = await r2GetJson<{ done?: boolean; offset: number }>(
+				bucket,
+				key,
+			);
+			if (
+				before?.done &&
+				expected > 0 &&
+				before.offset >= expected
+			) {
+				break;
+			}
 			await backfillBangumiImageStubsPage(
 				bucket,
 				env,
@@ -191,8 +235,6 @@ async function drainBangumiStubBackfill(
 				upstream,
 			);
 			budget -= 1;
-			const after = await r2GetJson<{ done?: boolean }>(bucket, key);
-			if (after?.done) break;
 		}
 		if (budget <= 0) break;
 	}
@@ -253,6 +295,7 @@ async function syncBangumiIncremental(
 
 			if (batch.length < 50) {
 				await ensureImageIndexStubsForJson(bucket, "bgm", items);
+				await mergeBgmImageSourcesMap(bucket, items);
 				const stored = await rewriteLazyCdnUrls(items, "bgm");
 				const published = await publishSnapshot(
 					bucket,

@@ -1,6 +1,7 @@
 import {
 	BGM_IMAGE_PREFIX,
 	MAL_IMAGE_PREFIX,
+	bgmImageSourcesKey,
 	r2GetJson,
 	r2PutJson,
 } from "./r2-store";
@@ -128,6 +129,40 @@ export async function ensureImageIndexStubsForJson(
 	}
 }
 
+/** Merge https image URLs from snapshot JSON into the global BGM source map. */
+export async function mergeBgmImageSourcesMap(
+	bucket: R2Bucket,
+	value: unknown,
+): Promise<void> {
+	const map =
+		(await r2GetJson<Record<string, string>>(bucket, bgmImageSourcesKey())) ??
+		{};
+	let changed = false;
+	for (const url of collectUrls(value)) {
+		if (!isAllowedImageUrl(url)) continue;
+		const id = await imageIdFromUrl(url);
+		if (map[id] === url) continue;
+		map[id] = url;
+		changed = true;
+	}
+	if (changed) {
+		await r2PutJson(bucket, bgmImageSourcesKey(), map);
+	}
+}
+
+async function resolveBgmSourceUrl(
+	bucket: R2Bucket,
+	imageId: string,
+): Promise<string | null> {
+	const map = await r2GetJson<Record<string, string>>(
+		bucket,
+		bgmImageSourcesKey(),
+	);
+	const fromMap = map?.[imageId];
+	if (fromMap && isAllowedImageUrl(fromMap)) return fromMap;
+	return null;
+}
+
 export async function storeImageFromUpstream(
 	bucket: R2Bucket,
 	provider: ImageProvider,
@@ -207,10 +242,20 @@ export async function serveCdnImage(
 
 	return cachedImageResponse(request, `${provider}:${imageId}`, async () => {
 		try {
-			const index = await r2GetJson<ImageIndexEntry>(
+			let index = await r2GetJson<ImageIndexEntry>(
 				bucket,
 				imageIndexKey(provider, imageId),
 			);
+			if (!index && provider === "bgm") {
+				const sourceUrl = await resolveBgmSourceUrl(bucket, imageId);
+				if (sourceUrl) {
+					await ensureImageIndexStub(bucket, "bgm", sourceUrl);
+					index = await r2GetJson<ImageIndexEntry>(
+						bucket,
+						imageIndexKey(provider, imageId),
+					);
+				}
+			}
 			if (!index) {
 				const direct = await bucket.get(
 					imageObjectKey(provider, imageId, "jpg"),
@@ -234,21 +279,12 @@ export async function serveCdnImage(
 			let obj = index.objectKey
 				? await bucket.get(index.objectKey)
 				: null;
-			if (!obj?.body && index.sourceUrl) {
-				await storeImageFromUpstream(bucket, provider, index.sourceUrl);
-				const refreshed = await r2GetJson<ImageIndexEntry>(
-					bucket,
-					imageIndexKey(provider, imageId),
-				);
-				if (refreshed?.objectKey) {
-					obj = await bucket.get(refreshed.objectKey);
-				}
+			if (!obj?.body && index.sourceUrl && isAllowedImageUrl(index.sourceUrl)) {
+				// Cold path: redirect first (avoids CPU spikes); cache fill is sync/cron.
+				return Response.redirect(index.sourceUrl, 302);
 			}
 
 			if (!obj?.body) {
-				if (isAllowedImageUrl(index.sourceUrl)) {
-					return Response.redirect(index.sourceUrl, 302);
-				}
 				return new Response("Not found", { status: 404 });
 			}
 
