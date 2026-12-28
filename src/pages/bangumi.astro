@@ -283,6 +283,7 @@ const activeTab = tabs[0]?.id || "anime";
                 categoryOrder: siteConfig.bangumi?.categoryOrder || [],
                 pagination: bangumiConfig.pagination,
                 nsfw: bangumiConfig.nsfw,
+                usePublicLayer: isAnimeGatewayEnabled(),
               }}
             />
           )}

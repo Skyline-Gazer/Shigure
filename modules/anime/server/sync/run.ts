@@ -28,6 +28,7 @@ import {
 	mergeBgmNsfwFromCache,
 	refreshBgmNsfwBudgeted,
 } from "../bangumi/nsfw";
+import { publishBgmPublicCategory } from "../publish/bgm-public";
 import {
 	releaseSyncLock,
 	tryAcquireSyncLock,
@@ -119,6 +120,9 @@ async function runSyncInner(
 			budget = result.budget;
 			cursor = result.cursor;
 		}
+		if (manifest.bangumi) {
+			await refreshBgmPublicFromActiveSnapshots(bucket, manifest);
+		}
 		if (budget > 0 && !cursor) {
 			await writeSyncCursor(bucket, null);
 		} else if (cursor) {
@@ -129,6 +133,28 @@ async function runSyncInner(
 			await writeSyncCursor(bucket, { ...cursor, budgetRemaining: budget });
 		}
 		throw err;
+	}
+}
+
+async function refreshBgmPublicFromActiveSnapshots(
+	bucket: R2Bucket,
+	manifest: AgwManifest,
+): Promise<void> {
+	const cfg = manifest.bangumi;
+	if (!cfg) return;
+	for (const subjectType of cfg.subjectTypes) {
+		const snap = await readActiveSnapshot<UserSubjectCollection[]>(
+			bucket,
+			bgmActivePointerKey(cfg.userId, subjectType),
+		);
+		if (!snap?.data) continue;
+		await mergeBgmNsfwFromCache(bucket, snap.data);
+		await publishBgmPublicCategory(
+			bucket,
+			cfg.userId,
+			subjectType,
+			snap.data,
+		);
 	}
 }
 

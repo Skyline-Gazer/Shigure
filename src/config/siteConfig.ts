@@ -242,7 +242,7 @@ export const siteConfig: SiteConfig = {
 	animeGateway: {
 		// 启用后：动态 Bangumi 页走同源 /agw/bgm；定时同步写入 ANIME_CACHE（见 Firefly-Docs）
 		enabled: true,
-		syncIntervalHours: 6,
+		syncIntervalHours: 24,
 	},
 
 	// ── 番组计划bangumi配置 ──────────────────────────────────

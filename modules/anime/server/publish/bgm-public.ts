@@ -1,0 +1,290 @@
+import type { CollectionType, UserSubjectCollection } from "@/types/bangumi";
+import { r2GetJson, r2PutJson } from "../r2-store";
+import { sha256Hex, stableStringify } from "./hash";
+
+export const BGM_PUBLIC_SCHEMA_VERSION = 1;
+export const BGM_CHUNK_SLOTS = 6;
+
+const categoryKeyBySubjectType: Record<number, string> = {
+	1: "book",
+	2: "anime",
+	3: "music",
+	4: "game",
+	6: "real",
+};
+
+export type BgmPublicIndexEntry = {
+	id: number;
+	o: number;
+	t: CollectionType;
+	ch: string;
+};
+
+export type BgmPublicIndex = {
+	schemaVersion: typeof BGM_PUBLIC_SCHEMA_VERSION;
+	subjectType: number;
+	entries: BgmPublicIndexEntry[];
+};
+
+export type BgmPublicChunkCard = UserSubjectCollection;
+
+export type BgmPublicChunk = {
+	schemaVersion: typeof BGM_PUBLIC_SCHEMA_VERSION;
+	cards: Record<string, BgmPublicChunkCard>;
+};
+
+export type BgmPublicCategoryRef = {
+	subjectType: number;
+	indexHash: string;
+	total: number;
+	visible: number;
+	stats: Record<string, number>;
+};
+
+export type BgmPublicManifest = {
+	schemaVersion: typeof BGM_PUBLIC_SCHEMA_VERSION;
+	revision: string;
+	userId: string;
+	updatedAt: string;
+	categories: Record<string, BgmPublicCategoryRef>;
+	previousRevision?: string;
+};
+
+export function publicPrefix(userId: string): string {
+	return `public/bgm/${encodeURIComponent(userId)}/`;
+}
+
+export function manifestKey(userId: string): string {
+	return `${publicPrefix(userId)}manifest.json`;
+}
+
+export function manifestPrevKey(userId: string): string {
+	return `${publicPrefix(userId)}manifest.prev.json`;
+}
+
+export function indexObjectKey(userId: string, hash: string): string {
+	return `${publicPrefix(userId)}indexes/${hash}.json`;
+}
+
+export function chunkObjectKey(userId: string, hash: string): string {
+	return `${publicPrefix(userId)}chunks/${hash}.json`;
+}
+
+function chunkSlot(subjectId: number): number {
+	return Math.abs(subjectId) % BGM_CHUNK_SLOTS;
+}
+
+function isVisible(item: UserSubjectCollection): boolean {
+	return item.subject?.nsfw === false;
+}
+
+function collectionStats(items: UserSubjectCollection[]): Record<string, number> {
+	const stats: Record<string, number> = {
+		"1": 0,
+		"2": 0,
+		"3": 0,
+		"4": 0,
+		"5": 0,
+	};
+	for (const item of items) {
+		const k = String(item.type);
+		if (k in stats) stats[k] += 1;
+	}
+	return stats;
+}
+
+function slimCard(item: UserSubjectCollection): BgmPublicChunkCard {
+	const sub = item.subject;
+	return {
+		subject_id: item.subject_id,
+		subject_type: item.subject_type,
+		type: item.type,
+		rate: item.rate,
+		tags: item.tags,
+		ep_status: item.ep_status,
+		vol_status: item.vol_status,
+		updated_at: item.updated_at,
+		private: item.private,
+		comment: item.comment ?? null,
+		subject: sub
+			? {
+					id: sub.id,
+					type: sub.type,
+					name: sub.name,
+					name_cn: sub.name_cn,
+					short_summary: sub.short_summary,
+					date: sub.date,
+					images: sub.images,
+					volumes: sub.volumes,
+					eps: sub.eps,
+					collection_total: sub.collection_total,
+					score: sub.score,
+					rank: sub.rank,
+					tags: sub.tags,
+					nsfw: sub.nsfw,
+				}
+			: (sub as never),
+	};
+}
+
+export async function buildPublicCategory(
+	items: UserSubjectCollection[],
+	subjectType: number,
+): Promise<{
+	index: BgmPublicIndex;
+	chunks: Map<string, BgmPublicChunk>;
+	indexHash: string;
+}> {
+	const slots: BgmPublicChunkCard[][] = Array.from(
+		{ length: BGM_CHUNK_SLOTS },
+		() => [],
+	);
+	for (const item of items) {
+		slots[chunkSlot(item.subject_id)]!.push(slimCard(item));
+	}
+
+	const chunks = new Map<string, BgmPublicChunk>();
+	const idToChunkHash = new Map<number, string>();
+
+	for (const slotItems of slots) {
+		if (slotItems.length === 0) continue;
+		const cards: Record<string, BgmPublicChunkCard> = {};
+		for (const card of slotItems) {
+			cards[String(card.subject_id)] = card;
+		}
+		const chunkBody: BgmPublicChunk = {
+			schemaVersion: BGM_PUBLIC_SCHEMA_VERSION,
+			cards,
+		};
+		const hash = await sha256Hex(stableStringify(chunkBody));
+		chunks.set(hash, chunkBody);
+		for (const card of slotItems) {
+			idToChunkHash.set(card.subject_id, hash);
+		}
+	}
+
+	const entries: BgmPublicIndexEntry[] = items.map((item, o) => ({
+		id: item.subject_id,
+		o,
+		t: item.type,
+		ch: idToChunkHash.get(item.subject_id) ?? "",
+	}));
+
+	const index: BgmPublicIndex = {
+		schemaVersion: BGM_PUBLIC_SCHEMA_VERSION,
+		subjectType,
+		entries,
+	};
+	const indexHash = await sha256Hex(stableStringify(index));
+
+	return { index, chunks, indexHash };
+}
+
+export type PublishBgmPublicResult = {
+	wroteManifest: boolean;
+	wroteIndexes: number;
+	wroteChunks: number;
+	reusedChunks: number;
+	reusedIndex: boolean;
+};
+
+export async function publishBgmPublicCategory(
+	bucket: R2Bucket,
+	userId: string,
+	subjectType: number,
+	items: UserSubjectCollection[],
+): Promise<PublishBgmPublicResult> {
+	const catKey = categoryKeyBySubjectType[subjectType];
+	if (!catKey) {
+		return {
+			wroteManifest: false,
+			wroteIndexes: 0,
+			wroteChunks: 0,
+			reusedChunks: 0,
+			reusedIndex: false,
+		};
+	}
+
+	const { index, chunks, indexHash } = await buildPublicCategory(
+		items,
+		subjectType,
+	);
+	const visible = items.filter(isVisible).length;
+	const categoryRef: BgmPublicCategoryRef = {
+		subjectType,
+		indexHash,
+		total: items.length,
+		visible,
+		stats: collectionStats(items),
+	};
+
+	const prevManifest =
+		await r2GetJson<BgmPublicManifest>(bucket, manifestKey(userId));
+	const nextCategories = { ...(prevManifest?.categories ?? {}) };
+	const prevRef = nextCategories[catKey];
+	const indexUnchanged = prevRef?.indexHash === indexHash;
+
+	let wroteChunks = 0;
+	let reusedChunks = 0;
+	for (const [hash, chunk] of chunks) {
+		const key = chunkObjectKey(userId, hash);
+		const existing = await bucket.head(key);
+		if (existing) {
+			reusedChunks += 1;
+			continue;
+		}
+		await r2PutJson(bucket, key, chunk);
+		wroteChunks += 1;
+	}
+
+	let wroteIndexes = 0;
+	if (!indexUnchanged) {
+		await r2PutJson(bucket, indexObjectKey(userId, indexHash), index);
+		wroteIndexes = 1;
+	}
+
+	nextCategories[catKey] = categoryRef;
+
+	const revisionPayload = {
+		schemaVersion: BGM_PUBLIC_SCHEMA_VERSION,
+		userId,
+		categories: nextCategories,
+	};
+	const revision = await sha256Hex(stableStringify(revisionPayload));
+	const manifestUnchanged = prevManifest?.revision === revision;
+
+	const nextManifest: BgmPublicManifest = {
+		schemaVersion: BGM_PUBLIC_SCHEMA_VERSION,
+		userId,
+		updatedAt: manifestUnchanged
+			? (prevManifest?.updatedAt ?? new Date().toISOString())
+			: new Date().toISOString(),
+		categories: nextCategories,
+		previousRevision: manifestUnchanged
+			? prevManifest?.previousRevision
+			: prevManifest?.revision,
+		revision,
+	};
+	if (manifestUnchanged) {
+		return {
+			wroteManifest: false,
+			wroteIndexes,
+			wroteChunks,
+			reusedChunks,
+			reusedIndex: indexUnchanged,
+		};
+	}
+
+	if (prevManifest) {
+		await r2PutJson(bucket, manifestPrevKey(userId), prevManifest);
+	}
+	await r2PutJson(bucket, manifestKey(userId), nextManifest);
+
+	return {
+		wroteManifest: true,
+		wroteIndexes,
+		wroteChunks,
+		reusedChunks,
+		reusedIndex: indexUnchanged,
+	};
+}

@@ -12,6 +12,7 @@ describe("parseAgwRequest", () => {
 		if (!parsed.ok) return;
 		expect(parsed.route).toMatchObject({
 			provider: "bgm",
+			kind: "collections",
 			username: "alice",
 			subjectType: 2,
 			limit: 30,
@@ -48,6 +49,24 @@ describe("parseAgwRequest", () => {
 			providerKey: "bgm",
 			imageId: "deadbeef",
 		});
+	});
+
+	it("parses public manifest and chunk paths", () => {
+		const m = parseAgwRequest(
+			new URL("https://site.test/agw/bgm/manifest.json"),
+		);
+		expect(m.ok).toBe(true);
+		if (!m.ok) return;
+		expect(m.route).toEqual({ provider: "bgm", kind: "public-manifest" });
+
+		const c = parseAgwRequest(
+			new URL(
+				"https://site.test/agw/bgm/chunks/abababababababababababababababababababababababababababababababab.json",
+			),
+		);
+		expect(c.ok).toBe(true);
+		if (!c.ok) return;
+		expect(c.route).toMatchObject({ kind: "public-chunk" });
 	});
 
 	it("rejects unknown paths", () => {

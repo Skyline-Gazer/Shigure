@@ -1,5 +1,6 @@
 import { evaluateSameOriginAccess, withSameOriginHeaders } from "./access";
 import { authorizeRoute } from "./authorize";
+import { handleBgmPublicHead } from "./bangumi/public-serve";
 import { handleBangumiCollections } from "./bangumi/serve";
 import { serveCdnImage } from "./images";
 import { loadAgwManifest } from "./manifest";
@@ -66,7 +67,25 @@ export async function handleAgwRequest(
 			parsed.route.imageId,
 		);
 	} else if (parsed.route.provider === "bgm") {
-		response = await handleBangumiCollections(request, env, parsed.route);
+		if (parsed.route.kind === "public-manifest") {
+			response = await handleBgmPublicHead(request, env, "manifest");
+		} else if (parsed.route.kind === "public-index") {
+			response = await handleBgmPublicHead(
+				request,
+				env,
+				"index",
+				parsed.route.hash,
+			);
+		} else if (parsed.route.kind === "public-chunk") {
+			response = await handleBgmPublicHead(
+				request,
+				env,
+				"chunk",
+				parsed.route.hash,
+			);
+		} else {
+			response = await handleBangumiCollections(request, env, parsed.route);
+		}
 	} else {
 		response = await handleMalList(request, env, parsed.route, url.origin);
 	}

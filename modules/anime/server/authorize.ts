@@ -15,6 +15,13 @@ export function authorizeRoute(
 		if (!manifest.bangumi) {
 			return { ok: false, status: 403, message: "Bangumi gateway disabled." };
 		}
+		if (
+			route.kind === "public-manifest" ||
+			route.kind === "public-index" ||
+			route.kind === "public-chunk"
+		) {
+			return { ok: true };
+		}
 		if (route.username !== manifest.bangumi.userId) {
 			return { ok: false, status: 403, message: "User not allowed." };
 		}

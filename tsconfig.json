@@ -28,6 +28,9 @@
       "@anime/types": [
         "./modules/anime/types"
       ],
+      "@anime/bangumi/client/*": [
+        "./modules/anime/bangumi/client/*"
+      ],
       "@components/*": [
         "./src/components/*"
       ],

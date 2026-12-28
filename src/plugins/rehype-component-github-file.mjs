@@ -3,8 +3,8 @@ import { h } from "hastscript";
 import fileSnapshots from "../constants/github-file-snapshots.json" with {
 	type: "json",
 };
-import { isValidRef, validateRepoPath } from "../ghc/path-validation.ts";
-import { fileSnapshotKey } from "../ghc/snapshot-keys.ts";
+import { isValidRef, validateRepoPath } from "../../modules/github-card/server/path-validation.ts";
+import { fileSnapshotKey } from "../../modules/github-card/server/snapshot-keys.ts";
 import { isValidGithubRepository } from "../utils/github-card-utils.ts";
 import { fileRouteIds } from "../utils/github-ghc-lookup.ts";
 
