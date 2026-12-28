@@ -31,9 +31,10 @@ export function getLqipGradient(
 		return `linear-gradient(135deg, ${c1} 0%, ${c2} 50%, ${c3} 100%)`;
 	}
 
-	// src 图片：key 格式为 src:xxx
 	const fullPath = basePath ? normalizePath(`${basePath}/${src}`) : src;
 	const compact =
+		lqips[`content:${fullPath}`] ||
+		lqips[`src:content/${fullPath}`] ||
 		lqips[`src:${fullPath}`] ||
 		lqips[`src:${src}`] ||
 		lqips[fullPath] ||

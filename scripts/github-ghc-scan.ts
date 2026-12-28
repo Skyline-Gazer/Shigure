@@ -8,7 +8,7 @@ import { isValidRef, validateRepoPath } from "@ghc/server/path-validation";
 import type { GhcManifest, GhcRoute } from "@ghc/server/types";
 import { isValidGithubRepository } from "../src/utils/github-card-utils";
 
-const CONTENT_GLOB = "src/content/**/*.{md,mdx}";
+const CONTENT_GLOB = "content/**/*.{md,mdx}";
 
 type ParsedContentFile =
 	| { ok: true; data: Record<string, unknown>; body: string }
