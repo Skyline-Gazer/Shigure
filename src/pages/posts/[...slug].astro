@@ -36,6 +36,7 @@ import { profileConfig } from "@/config/profileConfig";
 import { siteConfig } from "@/config/siteConfig";
 import { sponsorConfig } from "@/config/sponsorConfig";
 import { formatDateToYYYYMMDD } from "@/utils/date-utils";
+import { isCommentFeatureActive } from "@/utils/optional-features";
 import { getApiUrlList, processCoverImageSync } from "@/utils/image-utils";
 import {
 	getAuthorAvatarUrl,
@@ -650,5 +651,5 @@ const seriesData = await getSeriesPosts(entry);
   }
 
   <!-- 评论 -->
-  {entry.data.comment && <Comment post={entry} />}
+  {entry.data.comment && isCommentFeatureActive() && <Comment post={entry} />}
 </MainGridLayout>

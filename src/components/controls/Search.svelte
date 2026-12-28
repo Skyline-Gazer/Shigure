@@ -6,7 +6,7 @@ import { onMount } from "svelte";
 import Icon from "@/components/common/Icon.svelte";
 import type { SearchResult } from "@/global";
 import { FLOATING_PANEL_CLOSE_EVENT } from "@/utils/floating-panel-utils";
-import { ensurePagefindLoaded } from "@/utils/pagefind-client";
+import { ensurePagefindLoaded, reloadPagefind } from "@/utils/pagefind-client";
 import { url as formatUrl, getSearchUrl } from "@/utils/url-utils";
 
 // --- State ---
@@ -72,6 +72,16 @@ const setPanelVisibility = (show: boolean, isDesktop: boolean): void => {
 	show
 		? panel.classList.remove("float-panel-closed")
 		: panel.classList.add("float-panel-closed");
+};
+
+const retryPagefindLoad = async (): Promise<void> => {
+	const loadState = await reloadPagefind();
+	searchUnavailable = loadState === "failed";
+	if (loadState === "ready") {
+		initialized = true;
+		if (keywordDesktop) await search(keywordDesktop, true);
+		if (keywordMobile) await search(keywordMobile, false);
+	}
 };
 
 const closeSearchPanel = (): void => {
@@ -266,6 +276,9 @@ top-20 left-4 md:left-[unset] right-4 shadow-2xl rounded-2xl p-2"
     {:else if searchUnavailable}
         <div class="transition first-of-type:mt-2 lg:first-of-type:mt-0 block rounded-xl text-lg px-3 py-2 text-50">
             {i18n(I18nKey.searchUnavailable)}
+            <button type="button" class="ml-2 text-(--primary) underline" on:click={retryPagefindLoad}>
+                {i18n(I18nKey.searchRetry)}
+            </button>
         </div>
     {:else if result.length === 0}
         <div class="transition first-of-type:mt-2 lg:first-of-type:mt-0 block rounded-xl text-lg px-3 py-2 text-50">

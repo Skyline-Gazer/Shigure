@@ -1,0 +1,136 @@
+import {
+	readClientJsonCache,
+	removeClientJsonCache,
+	writeClientJsonCache,
+} from "@/utils/client-json-cache";
+import { fetchGhcResource } from "@/utils/ghc-fetch";
+import {
+	planFileCardRefresh,
+	REVOKED_FILE_TEXT,
+	type ContentsPayload,
+	type FileCardTextSnapshot,
+} from "@/utils/github-file-card-client";
+
+const CACHE_TTL = 30 * 60 * 1000;
+const PREFIX = "firefly-ghc-file:";
+
+let booted = false;
+
+function formatCommitDate(iso: string): string {
+	const date = new Date(iso);
+	if (Number.isNaN(date.getTime())) return iso;
+	return date.toISOString().slice(0, 10);
+}
+
+function codeEl(card: HTMLElement): Element | null {
+	return card.querySelector(".gfc-code, .gfc-pre code, .expressive-code code");
+}
+
+function captureStatic(card: HTMLElement): FileCardTextSnapshot {
+	const code = codeEl(card);
+	const msg = card.querySelector(".gfc-commit-msg");
+	const dateEl = card.querySelector(".gfc-commit-date");
+	const pathLink = card.querySelector<HTMLAnchorElement>(".gfc-path");
+	return {
+		content: code?.textContent ?? "",
+		message: msg?.textContent ?? "",
+		date: dateEl?.textContent ?? "",
+		href:
+			pathLink?.getAttribute("href") ??
+			card.getAttribute("data-github-url") ??
+			"",
+	};
+}
+
+function applySnapshot(card: HTMLElement, snapshot: FileCardTextSnapshot): void {
+	const code = codeEl(card);
+	const msg = card.querySelector(".gfc-commit-msg");
+	const dateEl = card.querySelector(".gfc-commit-date");
+	const pathLink = card.querySelector<HTMLAnchorElement>(".gfc-path");
+
+	if (code) code.textContent = snapshot.content;
+	if (msg) msg.textContent = snapshot.message;
+	if (dateEl) {
+		dateEl.textContent = snapshot.date;
+		dateEl.classList.toggle("hidden", !snapshot.date);
+	}
+	if (pathLink) pathLink.href = snapshot.href;
+}
+
+function applyContents(card: HTMLElement, contents: ContentsPayload): void {
+	applySnapshot(card, {
+		content: contents.content,
+		message: contents.commitMessage.split("\n")[0],
+		date: contents.commitDate ? formatCommitDate(contents.commitDate) : "",
+		href: contents.blobUrl,
+	});
+	const dateEl = card.querySelector(".gfc-commit-date");
+	if (dateEl instanceof HTMLTimeElement && contents.commitDate) {
+		dateEl.dateTime = contents.commitDate;
+	}
+	card.classList.remove("fetch-waiting", "fetch-error", "fetch-revoked", "fetch-stale");
+}
+
+function applyRevoked(card: HTMLElement): void {
+	applySnapshot(card, REVOKED_FILE_TEXT);
+	card.classList.add("fetch-revoked", "fetch-error");
+	card.classList.remove("fetch-waiting", "fetch-stale");
+}
+
+function applyStatic(card: HTMLElement, snapshot: FileCardTextSnapshot): void {
+	applySnapshot(card, snapshot);
+	card.classList.remove("fetch-waiting", "fetch-revoked", "fetch-stale");
+	card.classList.add("fetch-error");
+}
+
+function enhanceCard(card: HTMLElement): void {
+	const contentsId = card.getAttribute("data-ghc-contents");
+	if (!contentsId) return;
+
+	const staticFallback = captureStatic(card);
+	const cached = readClientJsonCache<ContentsPayload>(
+		PREFIX,
+		contentsId,
+		CACHE_TTL,
+	);
+	if (cached.fresh) applyContents(card, cached.fresh);
+
+	if (!cached.fresh) card.classList.add("fetch-waiting");
+	fetchGhcResource<ContentsPayload>(`/ghc/i/${contentsId}`).then((result) => {
+		const plan = planFileCardRefresh(result);
+		if (plan.action === "apply") {
+			writeClientJsonCache(PREFIX, contentsId, plan.data);
+			applyContents(card, plan.data);
+			card.classList.remove("fetch-waiting");
+			return;
+		}
+		if (plan.action === "revoked") {
+			removeClientJsonCache(PREFIX, contentsId);
+			applyRevoked(card);
+			return;
+		}
+		if (plan.action === "static") {
+			if (cached.stale) {
+				applyContents(card, cached.stale.data);
+				card.classList.add("fetch-stale");
+				return;
+			}
+			removeClientJsonCache(PREFIX, contentsId);
+			applyStatic(card, staticFallback);
+			return;
+		}
+		card.classList.remove("fetch-waiting");
+	});
+}
+
+function enhanceAll(): void {
+	document
+		.querySelectorAll<HTMLElement>(".card-github-file[data-ghc-contents]")
+		.forEach((card) => enhanceCard(card));
+}
+
+export function bootGithubFileCards(): void {
+	enhanceAll();
+	if (booted) return;
+	booted = true;
+}

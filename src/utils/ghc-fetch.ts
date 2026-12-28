@@ -1,3 +1,5 @@
+import { fetchWithOneRetry } from "./network-fetch";
+
 export type GhcClientResult<T> =
 	| { outcome: "ok"; data: T }
 	| { outcome: "denied"; status: number }
@@ -7,12 +9,18 @@ export type GhcClientResult<T> =
 
 export async function fetchGhcResource<T>(
 	resourcePath: string,
-	init?: { timeoutMs?: number },
+	init?: { timeoutMs?: number; signal?: AbortSignal },
 ): Promise<GhcClientResult<T>> {
+	const timeoutMs = init?.timeoutMs ?? 8000;
+	const signal =
+		init?.signal ??
+		(typeof AbortSignal.timeout === "function"
+			? AbortSignal.timeout(timeoutMs)
+			: undefined);
 	try {
-		const response = await fetch(resourcePath, {
+		const response = await fetchWithOneRetry(resourcePath, {
 			credentials: "same-origin",
-			signal: AbortSignal.timeout(init?.timeoutMs ?? 8000),
+			signal,
 		});
 		const contentType = response.headers.get("Content-Type") ?? "";
 

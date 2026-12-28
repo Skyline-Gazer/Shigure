@@ -1,5 +1,6 @@
 # build output
 dist/
+.optional-pages-staging/
 playwright-report/
 test-results/
 
