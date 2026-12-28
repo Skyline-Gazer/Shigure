@@ -1,4 +1,4 @@
-**状态 · 2026-12-28：** Owner 已接受代码交付；补充验收进行中。HOLD 已解除。
+**状态 · 2026-12-28：** Owner 已接受代码交付；**补充验收完成**（#116）。HOLD 已解除。Pages CMS OAuth 为可选项，未阻塞收尾。
 
 ## 交付摘要（勿覆盖上文 SPEC — 进度请追加 Issue 评论）
 
@@ -10,7 +10,7 @@
 | WP04 | #108 | `config/`、`data/`、`.pages.yml` |
 | WP05 | #109 | `validate-content`、new-post |
 | 修补 | #110 | CMS taxonomy 字段、Swup 回退 |
-| 补充 | （待 PR） | joint preview、spec 诊断、文档 |
+| 补充 | #116+ | joint preview、vocab 路径、CMS 可选化 |
 
 **dev HEAD：** 见最新 `origin/dev`。Pages CMS：**可选**（`docs/issue-92-pages-cms.md`）。
 
