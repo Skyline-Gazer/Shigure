@@ -164,6 +164,56 @@ content:
     label: Data
     type: group
     items:
+      - name: taxonomy-categories
+        label: Taxonomy — categories
+        type: file
+        path: data/taxonomy/categories.yaml
+        icon: FolderLibrary
+        format: yaml
+        fields:
+          - name: terms
+            type: object
+            list: true
+            fields:
+              - { name: id, type: string, required: true }
+              - { name: slug, type: string, required: true }
+              - name: names
+                type: object
+                fields:
+                  - { name: zh-cn, type: string }
+                  - { name: en, type: string }
+                  - { name: ja, type: string }
+              - name: strings
+                type: object
+                fields:
+                  - { name: ja, type: string }
+              - { name: aliases, type: string, list: true }
+
+      - name: taxonomy-tags
+        label: Taxonomy — tags
+        type: file
+        path: data/taxonomy/tags.yaml
+        icon: Tag
+        format: yaml
+        fields:
+          - name: terms
+            type: object
+            list: true
+            fields:
+              - { name: id, type: string, required: true }
+              - { name: slug, type: string, required: true }
+              - name: names
+                type: object
+                fields:
+                  - { name: zh-cn, type: string }
+                  - { name: en, type: string }
+                  - { name: ja, type: string }
+              - name: strings
+                type: object
+                fields:
+                  - { name: ja, type: string }
+              - { name: aliases, type: string, list: true }
+
       - name: friends
         label: Friends
         type: file
