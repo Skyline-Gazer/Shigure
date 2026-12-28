@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { UserSubjectCollection } from "@/types/bangumi";
-import {
-	filterBangumiNsfw,
-	isBangumiNsfw,
-	isMalNsfw,
-} from "./nsfw-utils";
+import { filterBangumiNsfw, isBangumiNsfw, isMalNsfw } from "./nsfw-utils";
 
 function bgmItem(nsfw: boolean | null | undefined): UserSubjectCollection {
 	return {
