@@ -9,8 +9,10 @@ import {
 	publicPrefix,
 } from "./bgm-public";
 import {
+	classifyPublicObjectForGc,
 	collectProtectedPublicKeys,
 	hashFromPublicObjectPath,
+	isLegacyUnpaddedContentHash,
 	isValidPublicContentHash,
 } from "./bgm-public-ref";
 
@@ -50,6 +52,22 @@ describe("bgm-public-ref", () => {
 				`${prefix}chunks/invalid.json`,
 			),
 		).toBeNull();
+		const legacy = "a".repeat(62);
+		expect(isLegacyUnpaddedContentHash(legacy)).toBe(true);
+		expect(
+			classifyPublicObjectForGc(
+				prefix,
+				"chunks",
+				`${prefix}chunks/${legacy}.json`,
+			).kind,
+		).toBe("legacy_unpadded");
+		expect(
+			classifyPublicObjectForGc(
+				prefix,
+				"chunks",
+				`${prefix}chunks/nested/${HASH_A}.json`,
+			).kind,
+		).toBe("skip");
 	});
 
 	it("collects protected keys from manifests and index entries", async () => {
