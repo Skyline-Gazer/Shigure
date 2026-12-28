@@ -21,7 +21,7 @@ import {
 	isAnimeGatewayEnabled,
 	resolveBangumiApiBase,
 } from "@/utils/anime-gateway-url";
-import { filterNsfw, isBangumiNsfw } from "@/utils/nsfw-utils";
+import { filterBangumiNsfw } from "@/utils/nsfw-utils";
 
 //参考：霞葉 https://kasuha.com/posts/fuwari-enhance-ep2/
 
@@ -191,10 +191,9 @@ if (!isDynamic) {
 					categoryInfo.subjectType,
 				);
 				// NSFW 拦截：hide 模式下过滤掉 NSFW 条目，保持标签页计数一致
-				const filteredData = filterNsfw(
+				const filteredData = filterBangumiNsfw(
 					data,
 					bangumiConfig.nsfw,
-					isBangumiNsfw,
 				);
 				bangumiData[categoryKey] = filteredData;
 				tabs.push({

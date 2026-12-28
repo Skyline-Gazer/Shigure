@@ -7,6 +7,7 @@ import { rewriteLazyCdnUrls } from "../images";
 import {
 	fetchBangumiCollectionsPageWithTotal,
 } from "./upstream";
+import { mergeBgmNsfwFromCache } from "./nsfw";
 import { cachedJsonResponse } from "../cache-layer";
 
 const SNAPSHOT_L1_TTL = 300;
@@ -88,12 +89,14 @@ function filterByRouteType(
 }
 
 async function pageFromSnapshot(
+	bucket: R2Bucket,
 	snapshot: UserSubjectCollection[],
 	route: BangumiCollectionsRoute,
 ): Promise<Response> {
 	const items = filterByRouteType(snapshot, route.type);
 	const total = items.length;
 	const page = items.slice(route.offset, route.offset + route.limit);
+	await mergeBgmNsfwFromCache(bucket, page);
 	const out = collectionUsesGatewayCdn(page)
 		? page
 		: await rewriteLazyCdnUrls(page, "bgm");
@@ -154,7 +157,7 @@ export async function handleBangumiCollections(
 			);
 
 			if (snapshotItems) {
-				return pageFromSnapshot(snapshotItems, route);
+				return pageFromSnapshot(bucket, snapshotItems, route);
 			}
 
 			return pageFromUpstream(env, route, subjectType);

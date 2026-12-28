@@ -4,6 +4,7 @@ import {
 	malActivePointerKey,
 	META_PREFIX,
 	publishSnapshot,
+	readActiveSnapshot,
 	readSyncCursor,
 	r2GetJson,
 	r2PutJson,
@@ -22,6 +23,11 @@ import {
 } from "../images";
 import type { UserSubjectCollection } from "../../types/bangumi";
 import type { MalListItem } from "../../types/mal";
+import {
+	collectSubjectIdsWithUnknownNsfw,
+	mergeBgmNsfwFromCache,
+	refreshBgmNsfwBudgeted,
+} from "../bangumi/nsfw";
 import {
 	releaseSyncLock,
 	tryAcquireSyncLock,
@@ -83,6 +89,9 @@ async function runSyncInner(
 	try {
 		if (manifest.bangumi && budget > 0) {
 			budget = await drainBangumiStubBackfill(bucket, env, manifest, budget);
+		}
+		if (manifest.bangumi && budget > 0) {
+			budget = await drainBangumiNsfwRefresh(bucket, env, manifest, budget);
 		}
 		if (manifest.bangumi && (!cursor || cursor.provider === "bgm")) {
 			const result = await syncBangumiIncremental(
@@ -241,6 +250,43 @@ async function drainBangumiStubBackfill(
 	return budget;
 }
 
+async function drainBangumiNsfwRefresh(
+	bucket: R2Bucket,
+	env: AgwBindings,
+	manifest: AgwManifest,
+	budget: number,
+): Promise<number> {
+	const cfg = manifest.bangumi;
+	if (!cfg || budget <= 0) return budget;
+	const upstream =
+		env.AGW_UPSTREAM_BGM?.replace(/\/$/, "") || "https://api.bgm.tv";
+	const items: UserSubjectCollection[] = [];
+
+	for (const subjectType of cfg.subjectTypes) {
+		const snap = await readActiveSnapshot<UserSubjectCollection[]>(
+			bucket,
+			bgmActivePointerKey(cfg.userId, subjectType),
+		);
+		if (snap?.data) items.push(...snap.data);
+		const partial = await r2GetJson<UserSubjectCollection[]>(
+			bucket,
+			partialKeyBgm(cfg.userId, subjectType),
+		);
+		if (partial) items.push(...partial);
+	}
+
+	const ids = collectSubjectIdsWithUnknownNsfw(items);
+	if (ids.length === 0) return budget;
+
+	return refreshBgmNsfwBudgeted(
+		bucket,
+		upstream,
+		ids,
+		budget,
+		env.BANGUMI_ACCESS_TOKEN,
+	);
+}
+
 function partialKeyMal(username: string, kind: string): string {
 	return `mal/snapshots/${encodeURIComponent(username)}/${kind}/partial.json`;
 }
@@ -296,6 +342,7 @@ async function syncBangumiIncremental(
 			if (batch.length < 50) {
 				await ensureImageIndexStubsForJson(bucket, "bgm", items);
 				await mergeBgmImageSourcesMap(bucket, items);
+				await mergeBgmNsfwFromCache(bucket, items);
 				const stored = await rewriteLazyCdnUrls(items, "bgm");
 				const published = await publishSnapshot(
 					bucket,
