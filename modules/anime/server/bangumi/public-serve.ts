@@ -122,12 +122,16 @@ export async function handleBgmPublicHead(
 	kind: "manifest" | "index" | "chunk",
 	hash?: string,
 ): Promise<Response> {
-	const resp =
-		kind === "manifest"
-			? await serveBgmPublicManifest(request, env)
-			: kind === "index"
-				? await serveBgmPublicIndex(request, env, hash!)
-				: await serveBgmPublicChunk(request, env, hash!);
+	let resp: Response;
+	if (kind === "manifest") {
+		resp = await serveBgmPublicManifest(request, env);
+	} else if (!hash) {
+		resp = jsonError(400, "Hash required.");
+	} else if (kind === "index") {
+		resp = await serveBgmPublicIndex(request, env, hash);
+	} else {
+		resp = await serveBgmPublicChunk(request, env, hash);
+	}
 	if (request.method === "HEAD" && resp.status !== 304) {
 		return new Response(null, {
 			status: resp.status,

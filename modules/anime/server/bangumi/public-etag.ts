@@ -37,7 +37,8 @@ export function splitIfNoneMatch(header: string): string[] {
 	let current = "";
 	let inQuotes = false;
 	for (let i = 0; i < header.length; i++) {
-		const ch = header[i]!;
+		const ch = header[i];
+		if (ch === undefined) break;
 		if (ch === '"') inQuotes = !inQuotes;
 		if (ch === "," && !inQuotes) {
 			if (current.trim()) parts.push(current.trim());

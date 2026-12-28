@@ -41,21 +41,27 @@ describe("public-etag", () => {
 	});
 
 	it("matches strong If-None-Match to resource etag", () => {
-		const etag = strongEtagFromOpaque(HASH)!;
+		const etag = contentHashEtag(HASH);
+		expect(etag).not.toBeNull();
+		if (!etag) return;
 		expect(ifNoneMatchSatisfied(`"${HASH}"`, etag)).toBe(true);
 		expect(ifNoneMatchSatisfied(`W/"${HASH}"`, etag)).toBe(true);
 		expect(ifNoneMatchSatisfied(`"${REV}"`, etag)).toBe(false);
 	});
 
 	it("matches wildcard and multiple tags", () => {
-		const etag = manifestEtag(REV)!;
+		const etag = manifestEtag(REV);
+		expect(etag).not.toBeNull();
+		if (!etag) return;
 		expect(ifNoneMatchSatisfied("*", etag)).toBe(true);
 		expect(ifNoneMatchSatisfied(`"x", "${REV}"`, etag)).toBe(true);
 	});
 
 	it("rejects broken legacy body-slice etags with embedded quotes", () => {
 		expect(parseEntityTag('159-{"schema1fdb5f"}"')).toBeNull();
-		const good = manifestEtag(REV)!;
+		const good = manifestEtag(REV);
+		expect(good).not.toBeNull();
+		if (!good) return;
 		expect(ifNoneMatchSatisfied('159-{"schema1fdb5f"}"', good)).toBe(false);
 	});
 });
