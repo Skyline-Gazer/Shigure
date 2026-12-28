@@ -7,12 +7,11 @@ import { i18n } from "@/i18n/translation";
 import MainGridLayout from "@/layouts/MainGridLayout.astro";
 import "@/styles/pages/common.css";
 import "@/styles/pages/media-grid.css";
+import { rewriteToGatewayCdnUrls } from "@anime/server/image-core";
 import type {
 	UserSubjectCollection,
 	UserSubjectCollectionResponse,
 } from "@/types/bangumi";
-import { formatDateI18n } from "@/utils/date-utils";
-import { rewriteToGatewayCdnUrls } from "@anime/server/image-core";
 import {
 	bangumiCollectionsUrls,
 	fetchJsonWithGatewayBootstrap,
@@ -21,6 +20,7 @@ import {
 	isAnimeGatewayEnabled,
 	resolveBangumiApiBase,
 } from "@/utils/anime-gateway-url";
+import { formatDateI18n } from "@/utils/date-utils";
 import { filterBangumiNsfw } from "@/utils/nsfw-utils";
 
 //参考：霞葉 https://kasuha.com/posts/fuwari-enhance-ep2/
@@ -120,16 +120,17 @@ async function fetchBangumiData(username: string, subjectType: number) {
 			`[Bangumi] Fetching data: ${gateway} (fetched: ${allData.length})`,
 		);
 
-		const { data } = await fetchJsonWithGatewayBootstrap<UserSubjectCollectionResponse>(
-			gateway,
-			upstream,
-			{
-				headers: {
-					"User-Agent": "YuuOuRou Blog",
-					Accept: "application/json",
+		const { data } =
+			await fetchJsonWithGatewayBootstrap<UserSubjectCollectionResponse>(
+				gateway,
+				upstream,
+				{
+					headers: {
+						"User-Agent": "YuuOuRou Blog",
+						Accept: "application/json",
+					},
 				},
-			},
-		);
+			);
 		const currentBatch = data.data || [];
 
 		if (currentBatch.length > 0) {
@@ -191,10 +192,7 @@ if (!isDynamic) {
 					categoryInfo.subjectType,
 				);
 				// NSFW 拦截：hide 模式下过滤掉 NSFW 条目，保持标签页计数一致
-				const filteredData = filterBangumiNsfw(
-					data,
-					bangumiConfig.nsfw,
-				);
+				const filteredData = filterBangumiNsfw(data, bangumiConfig.nsfw);
 				bangumiData[categoryKey] = filteredData;
 				tabs.push({
 					id: categoryKey,
