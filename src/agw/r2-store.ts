@@ -45,6 +45,10 @@ export function bgmActivePointerKey(userId: string, subjectType: number): string
 	return `${META_PREFIX}bgm/users/${encodeURIComponent(userId)}/subject_${subjectType}/active.json`;
 }
 
+export function bgmImageSourcesKey(): string {
+	return `${META_PREFIX}bgm/image_sources.json`;
+}
+
 export function malActivePointerKey(
 	username: string,
 	kind: "anime" | "manga",
