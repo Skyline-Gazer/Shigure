@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ensurePagefindLoaded } from "./pagefind-client";
+import { ensurePagefindLoaded, reloadPagefind } from "./pagefind-client";
 
 describe("ensurePagefindLoaded", () => {
 	beforeEach(() => {
@@ -24,6 +24,14 @@ describe("ensurePagefindLoaded", () => {
 	it("reports failed when load flag is set", async () => {
 		window.__pagefindLoadFailed = true;
 		expect(await ensurePagefindLoaded()).toBe("failed");
+	});
+
+	it("reloadPagefind clears failure flag and reuses loader", async () => {
+		const load = vi.fn(() => Promise.resolve());
+		window.__pagefindLoadFailed = true;
+		window.__loadPagefind = load;
+		expect(await reloadPagefind()).toBe("failed");
+		expect(load).toHaveBeenCalledOnce();
 	});
 
 	it("awaits the shared loader promise", async () => {

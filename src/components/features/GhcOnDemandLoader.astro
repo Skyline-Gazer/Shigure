@@ -1,0 +1,50 @@
+---
+// Load GitHub card runtimes only when the current page includes card markup.
+---
+<script>
+  const REPO_SELECTOR = ".card-github[data-ghc-repo]";
+  const FILE_SELECTOR = ".card-github-file[data-ghc-contents]";
+  let listenersBound = false;
+
+  async function boot(): Promise<void> {
+    const hasRepo = document.querySelector(REPO_SELECTOR);
+    const hasFile = document.querySelector(FILE_SELECTOR);
+    if (!hasRepo && !hasFile) return;
+
+    const tasks: Promise<void>[] = [];
+    if (hasRepo) {
+      tasks.push(
+        import("@/utils/github-repo-card-runtime").then((m) => m.bootGithubRepoCards()),
+      );
+    }
+    if (hasFile) {
+      tasks.push(
+        import("@/utils/github-file-card-runtime").then((m) =>
+          m.bootGithubFileCards(),
+        ),
+      );
+    }
+    await Promise.all(tasks);
+  }
+
+  function bindNavigation(): void {
+    if (listenersBound) return;
+    listenersBound = true;
+    document.addEventListener("swup:content:replace", () => {
+      requestAnimationFrame(() => {
+        void boot();
+      });
+    });
+  }
+
+  function start(): void {
+    bindNavigation();
+    void boot();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", start, { once: true });
+  } else {
+    start();
+  }
+</script>

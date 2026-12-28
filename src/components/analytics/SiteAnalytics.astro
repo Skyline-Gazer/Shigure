@@ -1,0 +1,34 @@
+---
+import GoogleAnalytics from "@components/analytics/GoogleAnalytics.astro";
+import La51Analytics from "@components/analytics/La51Analytics.astro";
+import MicrosoftClarity from "@components/analytics/MicrosoftClarity.astro";
+import UmamiAnalytics from "@components/analytics/UmamiAnalytics.astro";
+import { analyticsConfig } from "@/config";
+---
+
+{analyticsConfig?.googleAnalyticsId && (
+	<GoogleAnalytics analyticsId={analyticsConfig.googleAnalyticsId} />
+)}
+{analyticsConfig?.microsoftClarityId && (
+	<MicrosoftClarity clarityId={analyticsConfig.microsoftClarityId} />
+)}
+{analyticsConfig?.umamiAnalytics?.websiteId && (
+	<UmamiAnalytics
+		websiteId={analyticsConfig.umamiAnalytics.websiteId}
+		scriptUrl={analyticsConfig.umamiAnalytics.scriptUrl}
+		replaysScriptUrl={analyticsConfig.umamiAnalytics.replaysScriptUrl}
+		trackOutboundLinks={analyticsConfig.umamiAnalytics.trackOutboundLinks}
+		collectWebVitals={analyticsConfig.umamiAnalytics.collectWebVitals}
+		replays={analyticsConfig.umamiAnalytics.replays}
+	/>
+)}
+{analyticsConfig?.la51Analytics?.Id && (
+	<La51Analytics
+		analyticsId={analyticsConfig.la51Analytics.Id}
+		sdkUrl={analyticsConfig.la51Analytics?.sdkUrl}
+		ck={analyticsConfig.la51Analytics?.ck}
+		autoTrack={analyticsConfig.la51Analytics?.autoTrack}
+		hashMode={analyticsConfig.la51Analytics?.hashMode}
+		screenRecord={analyticsConfig.la51Analytics?.screenRecord}
+	/>
+)}

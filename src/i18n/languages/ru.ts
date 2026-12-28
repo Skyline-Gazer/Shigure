@@ -7,6 +7,7 @@ export const ru: Translation = {
 	[Key.archive]: "Архив",
 	[Key.search]: "Поиск",
 	[Key.searchNoResults]: "Результаты не найдены.",
+	[Key.searchRetry]: "Повторить",
 	[Key.searchUnavailable]:
 		"Поиск временно недоступен. Повторите попытку позже.",
 	[Key.searchTypeSomething]: "Введите ключевое слово для поиска...",

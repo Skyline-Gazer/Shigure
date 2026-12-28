@@ -1,5 +1,7 @@
 import type { UserSubjectCollection } from "@/types/bangumi";
 import type { NsfwMode } from "@/types/nsfw";
+import { formatCacheTimestamp } from "@/utils/client-json-cache";
+import { fetchJsonWithOneRetry } from "@/utils/network-fetch";
 import { filterBangumiNsfw } from "@/utils/nsfw-utils";
 
 type BgmPublicCategoryRef = {
@@ -42,22 +44,43 @@ const subjectTypeByCategoryKey: Record<string, number> = {
 	real: 6,
 };
 
-const manifestCache = new Map<string, { rev: string; data: BgmPublicManifest }>();
-const indexCache = new Map<string, BgmPublicIndex>();
-const chunkCache = new Map<string, BgmPublicChunk>();
-const firstPageCache = new Map<string, BgmPublicFirstPage>();
+type TimedCache<T> = { data: T; fetchedAt: number };
+
+const manifestCache = new Map<
+	string,
+	{ rev: string; data: BgmPublicManifest; fetchedAt: number }
+>();
+const indexCache = new Map<string, TimedCache<BgmPublicIndex>>();
+const chunkCache = new Map<string, TimedCache<BgmPublicChunk>>();
+const firstPageCache = new Map<string, TimedCache<BgmPublicFirstPage>>();
 
 async function fetchJson<T>(url: string, signal?: AbortSignal): Promise<T> {
-	const resp = await fetch(url, {
+	return fetchJsonWithOneRetry<T>(url, {
 		headers: { Accept: "application/json" },
 		cache: "no-cache",
 		signal,
 	});
-	if (!resp.ok) {
-		const body = await resp.text().catch(() => "");
-		throw new Error(`HTTP ${resp.status}${body ? `: ${body.slice(0, 120)}` : ""}`);
+}
+
+async function fetchJsonWithSessionStale<T>(
+	url: string,
+	cache: Map<string, TimedCache<T>>,
+	cacheKey: string,
+	signal?: AbortSignal,
+): Promise<T> {
+	const cached = cache.get(cacheKey);
+	try {
+		const data = await fetchJson<T>(url, signal);
+		cache.set(cacheKey, { data, fetchedAt: Date.now() });
+		return data;
+	} catch (err) {
+		if (cached) return cached.data;
+		throw err;
 	}
-	return resp.json() as Promise<T>;
+}
+
+export function formatPublicLoaderCacheTime(fetchedAt: number): string {
+	return formatCacheTimestamp(fetchedAt);
 }
 
 function normalizeBase(apiBase: string): string {
@@ -81,12 +104,26 @@ export async function loadManifest(
 	const base = normalizeBase(apiBase);
 	const url = `${base}/manifest.json`;
 	const cached = manifestCache.get(base);
-	const data = await fetchJson<BgmPublicManifest>(url, signal);
-	if (cached?.rev === data.revision) {
-		return cached.data;
+	try {
+		const data = await fetchJson<BgmPublicManifest>(url, signal);
+		if (cached?.rev === data.revision) {
+			return cached.data;
+		}
+		manifestCache.set(base, {
+			rev: data.revision,
+			data,
+			fetchedAt: Date.now(),
+		});
+		return data;
+	} catch (err) {
+		if (cached) return cached.data;
+		throw err;
 	}
-	manifestCache.set(base, { rev: data.revision, data });
-	return data;
+}
+
+export function getManifestCacheTimestamp(apiBase: string): number | null {
+	const base = normalizeBase(apiBase);
+	return manifestCache.get(base)?.fetchedAt ?? null;
 }
 
 export async function loadBangumiFirstPagePublic(
@@ -96,15 +133,13 @@ export async function loadBangumiFirstPagePublic(
 ): Promise<UserSubjectCollection[]> {
 	const base = normalizeBase(apiBase);
 	const ck = `${base}:${firstPageHash}`;
-	let page = firstPageCache.get(ck);
-	if (!page) {
-		page = await fetchJson<BgmPublicFirstPage>(
-			`${base}/firstpages/${firstPageHash}.json`,
-			signal,
-		);
-		firstPageCache.set(ck, page);
-	}
-	return page.cards;
+	const data = await fetchJsonWithSessionStale<BgmPublicFirstPage>(
+		`${base}/firstpages/${firstPageHash}.json`,
+		firstPageCache,
+		ck,
+		signal,
+	);
+	return data.cards;
 }
 
 /** Cold start for anime + hide: manifest (cached) + first page snapshot. */
@@ -139,33 +174,29 @@ export async function loadBangumiCategoryPublic(
 
 	const base = normalizeBase(apiBase);
 	const indexKey = `${base}:${ref.indexHash}`;
-	let index = indexCache.get(indexKey);
-	if (!index) {
-		index = await fetchJson<BgmPublicIndex>(
-			`${base}/indexes/${ref.indexHash}.json`,
-			options?.signal,
-		);
-		indexCache.set(indexKey, index);
-	}
+	const indexData = await fetchJsonWithSessionStale<BgmPublicIndex>(
+		`${base}/indexes/${ref.indexHash}.json`,
+		indexCache,
+		indexKey,
+		options?.signal,
+	);
 
 	const offset = options?.offset ?? 0;
-	const limit = options?.limit ?? index.entries.length;
-	const slice = index.entries.slice(offset, offset + limit);
+	const limit = options?.limit ?? indexData.entries.length;
+	const slice = indexData.entries.slice(offset, offset + limit);
 	const chunkHashes = [...new Set(slice.map((e) => e.ch).filter(Boolean))];
 
 	const cardsById = new Map<number, UserSubjectCollection>();
 	await Promise.all(
 		chunkHashes.map(async (hash) => {
 			const ck = `${base}:${hash}`;
-			let chunk = chunkCache.get(ck);
-			if (!chunk) {
-				chunk = await fetchJson<BgmPublicChunk>(
-					`${base}/chunks/${hash}.json`,
-					options?.signal,
-				);
-				chunkCache.set(ck, chunk);
-			}
-			for (const card of Object.values(chunk.cards)) {
+			const chunkData = await fetchJsonWithSessionStale<BgmPublicChunk>(
+				`${base}/chunks/${hash}.json`,
+				chunkCache,
+				ck,
+				options?.signal,
+			);
+			for (const card of Object.values(chunkData.cards)) {
 				cardsById.set(card.subject_id, card);
 			}
 		}),
