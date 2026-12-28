@@ -10,7 +10,7 @@ import {
 } from "../r2-store";
 import { fetchBangumiCollectionsPage } from "../bangumi/upstream";
 import { fetchMalListPage } from "../mal/upstream";
-import { storeImageFromUpstream } from "../images";
+import { rewriteLazyCdnUrls, storeImageFromUpstream } from "../images";
 import type { UserSubjectCollection } from "../../types/bangumi";
 import type { MalListItem } from "../../types/mal";
 import {
@@ -168,12 +168,13 @@ async function syncBangumiIncremental(
 			offset += 50;
 
 			if (batch.length < 50) {
+				const stored = await rewriteLazyCdnUrls(items, "bgm");
 				const published = await publishSnapshot(
 					bucket,
 					bgmActivePointerKey(cfg.userId, subjectType),
 					partialKey,
-					items,
-					items.length,
+					stored,
+					stored.length,
 				);
 				if (published) {
 					await bucket.delete(partialKey);
