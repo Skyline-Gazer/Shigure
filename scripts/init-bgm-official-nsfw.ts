@@ -3,6 +3,9 @@
  *
  * Usage:
  *   pnpm exec tsx scripts/init-bgm-official-nsfw.ts [--dry-run] [--limit N]
+ *
+ * Optional: BANGUMI_ACCESS_TOKEN — same as Worker; some R18 subjects may only
+ * report nsfw:true with Bangumi account permission (anonymous often nsfw:false).
  */
 import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -25,7 +28,7 @@ const LIMIT = LIMIT_ARG
 	? Number.parseInt(LIMIT_ARG.split("=")[1] ?? "", 10)
 	: undefined;
 const STATE_KEY = "meta/bgm/nsfw/init_state.json";
-const CONCURRENCY = 2;
+const CONCURRENCY = 4;
 
 type InitState = {
 	phase: "collect" | "fetch";
@@ -102,14 +105,25 @@ async function fetchCollectionsPage(
 	offset: number,
 ): Promise<{ batch: { subject_id: number }[]; total: number }> {
 	const url = `https://api.bgm.tv/v0/users/${encodeURIComponent(userId)}/collections?subject_type=${subjectType}&limit=50&offset=${offset}`;
-	const resp = await fetch(url, {
-		headers: {
-			Accept: "application/json",
-			"User-Agent": "Shigure-BGM-NSFW-Init/1.0",
-		},
-	});
-	if (!resp.ok) {
-		throw new Error(`Bangumi collections ${resp.status} type=${subjectType} offset=${offset}`);
+	let resp: Response | null = null;
+	for (let attempt = 0; attempt < 5; attempt++) {
+		resp = await fetch(url, {
+			headers: {
+				Accept: "application/json",
+				"User-Agent": "Shigure-BGM-NSFW-Init/1.0",
+			},
+		});
+		if (resp.ok) break;
+		if (resp.status === 429 || resp.status >= 500) {
+			await sleep(2000 * (attempt + 1));
+			continue;
+		}
+		break;
+	}
+	if (!resp?.ok) {
+		throw new Error(
+			`Bangumi collections ${resp?.status ?? "?"} type=${subjectType} offset=${offset}`,
+		);
 	}
 	const payload = (await resp.json()) as {
 		data?: { subject_id: number }[];
@@ -121,6 +135,12 @@ async function fetchCollectionsPage(
 	};
 }
 
+function bangumiAuthHeader(): Record<string, string> {
+	const token = process.env.BANGUMI_ACCESS_TOKEN?.trim();
+	if (!token) return {};
+	return { Authorization: `Bearer ${token}` };
+}
+
 async function fetchSubjectNsfw(
 	subjectId: number,
 ): Promise<{ entry: BgmNsfwCacheEntry; rateLimited: boolean }> {
@@ -129,6 +149,7 @@ async function fetchSubjectNsfw(
 		headers: {
 			Accept: "application/json",
 			"User-Agent": "Shigure-BGM-NSFW-Init/1.0",
+			...bangumiAuthHeader(),
 		},
 	});
 	if (resp.status === 429) {
@@ -209,6 +230,25 @@ async function main() {
 
 	const idSet = new Set(state.ids);
 
+	function collectIdsFromSnapshotJson(rows: unknown[]): void {
+		for (const row of rows) {
+			const id = (row as { subject_id?: number }).subject_id;
+			if (typeof id === "number") idSet.add(id);
+		}
+	}
+
+	function readActiveSnapshotIds(userId: string, subjectType: number): number {
+		const pointerKey = `meta/bgm/users/${encodeURIComponent(userId)}/subject_${subjectType}/active.json`;
+		const pointer = r2GetJson<{ objectKey?: string; itemCount?: number }>(
+			pointerKey,
+		);
+		if (!pointer?.objectKey) return 0;
+		const rows = r2GetJson<unknown[]>(pointer.objectKey);
+		if (!rows?.length) return 0;
+		collectIdsFromSnapshotJson(rows);
+		return rows.length;
+	}
+
 	if (state.phase === "collect") {
 		let typeIdx = subjectTypes.indexOf(state.subjectType);
 		if (typeIdx < 0) typeIdx = 0;
@@ -217,6 +257,28 @@ async function main() {
 			const subjectType = subjectTypes[ti];
 			if (subjectType === undefined) continue;
 			let offset = ti === typeIdx ? state.offset : 0;
+
+			const snapCount = readActiveSnapshotIds(userId, subjectType);
+			if (snapCount > 0) {
+				console.log(
+					`collect subject_type=${subjectType} from R2 snapshot items=${snapCount} unique_ids=${idSet.size}`,
+				);
+				state = {
+					...state,
+					subjectType: subjectTypes[ti + 1] ?? subjectType,
+					offset: 0,
+					ids: [...idSet],
+					updatedAt: new Date().toISOString(),
+				};
+				r2PutJson(STATE_KEY, state);
+				if (ti === subjectTypes.length - 1) state.phase = "fetch";
+				if (LIMIT !== undefined && idSet.size >= LIMIT) {
+					state.phase = "fetch";
+					state.ids = [...idSet].slice(0, LIMIT);
+					break;
+				}
+				continue;
+			}
 
 			while (true) {
 				const { batch, total } = await fetchCollectionsPage(
@@ -297,6 +359,8 @@ async function main() {
 			await sleep(60_000);
 			continue;
 		}
+
+		await sleep(200);
 
 		for (const row of work) {
 			idx += 1;
