@@ -87,8 +87,12 @@ async function fetchCategory(
 	let offset = 0;
 	const allItems: UserSubjectCollection[] = [];
 
+	let knownTotal: number | null = null;
+
 	while (true) {
 		if (maxTotal > 0 && allItems.length >= maxTotal) break;
+		if (knownTotal !== null && offset >= knownTotal) break;
+
 		const url = `${apiUrl}/v0/users/${username}/collections?subject_type=${subjectType}&limit=${limit}&offset=${offset}`;
 		const resp = await fetch(url, { headers: { Accept: "application/json" } });
 		if (!resp.ok) {
@@ -99,11 +103,15 @@ async function fetchCategory(
 		if (data.error) {
 			throw new Error(String(data.error));
 		}
+		if (typeof data.total === "number") {
+			knownTotal = data.total;
+		}
 		const batch: UserSubjectCollection[] = data.data || [];
 		if (batch.length > 0) {
 			allItems.push(...batch);
 			offset += limit;
 			if (batch.length < limit) break;
+			if (knownTotal !== null && allItems.length >= knownTotal) break;
 			await new Promise((r) => setTimeout(r, delay));
 		} else {
 			break;
@@ -137,29 +145,71 @@ async function loadDynamicData() {
 		fetchConfig;
 
 	const keys = orderedCategoryKeys(categories, categoryOrder);
+	const animeFirstKeys = keys.includes("anime")
+		? ["anime", ...keys.filter((k) => k !== "anime")]
+		: keys;
+
 	const newTabs: Array<{ id: string; name: string; count: number }> = [];
 	const newData: Record<string, UserSubjectCollection[]> = {};
 	const errors: Record<string, string> = {};
 
-	const results = await Promise.allSettled(
-		keys.map(async (catKey) => {
-			const info = categoryMap[catKey];
-			if (!info) return { catKey, skipped: true as const };
-			const data = await fetchCategory(
-				apiUrl,
-				username,
-				info.subjectType,
-				pagination,
-			);
-			const filtered = filterNsfw(data, nsfwMode, isBangumiNsfw);
-			return { catKey, name: info.name, filtered };
-		}),
-	);
+	async function loadCategory(catKey: string) {
+		const info = categoryMap[catKey];
+		if (!info) return { catKey, skipped: true as const };
+		const data = await fetchCategory(
+			apiUrl,
+			username,
+			info.subjectType,
+			pagination,
+		);
+		const filtered = filterNsfw(data, nsfwMode, isBangumiNsfw);
+		return { catKey, name: info.name, filtered };
+	}
 
-	for (const result of results) {
+	function mergeResult(result: PromiseSettledResult<Awaited<ReturnType<typeof loadCategory>>>) {
 		if (result.status === "rejected") {
-			const idx = results.indexOf(result);
-			const catKey = keys[idx] ?? "unknown";
+			return;
+		}
+		const value = result.value;
+		if ("skipped" in value) return;
+		newData[value.catKey] = value.filtered;
+		const existing = newTabs.find((t) => t.id === value.catKey);
+		if (existing) {
+			existing.count = value.filtered.length;
+		} else {
+			newTabs.push({
+				id: value.catKey,
+				name: value.name,
+				count: value.filtered.length,
+			});
+		}
+	}
+
+	const primaryKey = animeFirstKeys[0];
+	if (primaryKey) {
+		try {
+			const primary = await loadCategory(primaryKey);
+			mergeResult({ status: "fulfilled", value: primary });
+			if (!("skipped" in primary) && primaryKey === "anime") {
+				dynamicTabs = [...newTabs];
+				dynamicData = { ...newData };
+				activeTab = "anime";
+				fetchLoading = false;
+			}
+		} catch (err) {
+			errors[primaryKey] =
+				err instanceof Error ? err.message : String(err);
+			console.error(`[Bangumi] Failed to fetch ${primaryKey}:`, err);
+		}
+	}
+
+	const restKeys = animeFirstKeys.filter((k) => k !== primaryKey);
+	const results = await Promise.allSettled(restKeys.map((k) => loadCategory(k)));
+
+	for (let i = 0; i < results.length; i++) {
+		const result = results[i]!;
+		if (result.status === "rejected") {
+			const catKey = restKeys[i] ?? "unknown";
 			errors[catKey] =
 				result.reason instanceof Error
 					? result.reason.message
@@ -167,14 +217,7 @@ async function loadDynamicData() {
 			console.error(`[Bangumi] Failed to fetch ${catKey}:`, result.reason);
 			continue;
 		}
-		const value = result.value;
-		if ("skipped" in value) continue;
-		newData[value.catKey] = value.filtered;
-		newTabs.push({
-			id: value.catKey,
-			name: value.name,
-			count: value.filtered.length,
-		});
+		mergeResult(result);
 	}
 
 	categoryErrors = errors;
