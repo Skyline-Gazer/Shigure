@@ -1,5 +1,14 @@
 {
 	"version": 1,
-	"gatewayEnabled": false,
-	"syncIntervalHours": 6
+	"gatewayEnabled": true,
+	"syncIntervalHours": 6,
+	"bangumi": {
+		"userId": "821993",
+		"subjectTypes": [
+			1,
+			2,
+			3,
+			4
+		]
+	}
 }
