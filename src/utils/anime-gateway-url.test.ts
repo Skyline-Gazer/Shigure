@@ -6,10 +6,9 @@ import {
 } from "./anime-gateway-url";
 
 describe("anime-gateway-url", () => {
-	it("uses upstream by default (gateway disabled in default siteConfig)", () => {
-		expect(isAnimeGatewayEnabled()).toBe(false);
-		const base = resolveBangumiApiBase("dynamic");
-		expect(base).toMatch(/^https:\/\//);
-		expect(resolveMalApiBase()).toMatch(/^https:\/\//);
+	it("uses same-origin gateway when enabled in siteConfig", () => {
+		expect(isAnimeGatewayEnabled()).toBe(true);
+		expect(resolveBangumiApiBase("dynamic")).toBe("/agw/bgm");
+		expect(resolveMalApiBase()).toBe("/agw/mal/v2");
 	});
 });
