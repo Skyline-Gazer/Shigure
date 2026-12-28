@@ -3,6 +3,9 @@
  *
  * Usage:
  *   pnpm exec tsx scripts/init-bgm-official-nsfw.ts [--dry-run] [--limit N]
+ *
+ * Optional: BANGUMI_ACCESS_TOKEN — same as Worker; some R18 subjects may only
+ * report nsfw:true with Bangumi account permission (anonymous often nsfw:false).
  */
 import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -132,6 +135,12 @@ async function fetchCollectionsPage(
 	};
 }
 
+function bangumiAuthHeader(): Record<string, string> {
+	const token = process.env.BANGUMI_ACCESS_TOKEN?.trim();
+	if (!token) return {};
+	return { Authorization: `Bearer ${token}` };
+}
+
 async function fetchSubjectNsfw(
 	subjectId: number,
 ): Promise<{ entry: BgmNsfwCacheEntry; rateLimited: boolean }> {
@@ -140,6 +149,7 @@ async function fetchSubjectNsfw(
 		headers: {
 			Accept: "application/json",
 			"User-Agent": "Shigure-BGM-NSFW-Init/1.0",
+			...bangumiAuthHeader(),
 		},
 	});
 	if (resp.status === 429) {
