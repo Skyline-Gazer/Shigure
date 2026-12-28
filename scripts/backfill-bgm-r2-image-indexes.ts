@@ -22,6 +22,10 @@ function imageIdFromUrl(url: string): string {
 	return createHash("sha256").update(url).digest("hex");
 }
 
+function objectPath(key: string): string {
+	return `${BUCKET}/${key}`;
+}
+
 function wrangler(args: string[]): { ok: boolean; out: string } {
 	if (DRY) return { ok: true, out: "" };
 	const r = spawnSync("pnpm", ["exec", "wrangler", ...args], {
@@ -38,8 +42,7 @@ function r2GetJson<T>(key: string): T | null {
 		"r2",
 		"object",
 		"get",
-		BUCKET,
-		key,
+		objectPath(key),
 		"--remote",
 		"--file",
 		file,
@@ -61,8 +64,7 @@ function r2PutJson(key: string, value: unknown): boolean {
 		"r2",
 		"object",
 		"put",
-		BUCKET,
-		key,
+		objectPath(key),
 		"--remote",
 		"--file",
 		file,
