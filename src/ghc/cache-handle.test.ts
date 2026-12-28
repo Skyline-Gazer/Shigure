@@ -348,3 +348,60 @@ describe("handleCachedRoute (mock KV)", () => {
 		expect(res.headers.get("X-Cache")).not.toBe("STALE");
 	});
 });
+
+describe("handleCachedRoute (Cache API only, no KV)", () => {
+	const ctx = { waitUntil: vi.fn() };
+	const env: GhcBindings = {};
+
+	beforeEach(() => {
+		l1.clear();
+		vi.stubGlobal("caches", {
+			default: {
+				match: async (req: Request) => l1.get(req.url) ?? undefined,
+				put: async (req: Request, res: Response) => {
+					l1.set(req.url, res.clone());
+				},
+				delete: async (req: Request) => {
+					l1.delete(req.url);
+				},
+			},
+		});
+	});
+
+	afterEach(() => {
+		vi.clearAllMocks();
+		vi.unstubAllGlobals();
+	});
+
+	it("fetches upstream on MISS and stores HIT-L1 for repeat requests", async () => {
+		vi.mocked(fetchGithub).mockResolvedValue(
+			new Response(JSON.stringify(publicRepoJson), {
+				status: 200,
+				headers: { "Content-Type": "application/json" },
+			}),
+		);
+
+		const req = new Request("https://site.test/ghc/i/id");
+		const first = await handleCachedRoute(req, env, ctx, repoRoute);
+		expect(first.headers.get("X-Cache")).toBe("MISS");
+		expect(fetchGithub).toHaveBeenCalledOnce();
+
+		const second = await handleCachedRoute(req, env, ctx, repoRoute);
+		expect(second.headers.get("X-Cache")).toBe("HIT-L1");
+		expect(fetchGithub).toHaveBeenCalledOnce();
+	});
+
+	it("returns upstream errors without KV stale fallback", async () => {
+		vi.mocked(fetchGithub).mockResolvedValue(new Response("", { status: 502 }));
+
+		const res = await handleCachedRoute(
+			new Request("https://site.test/ghc/i/id"),
+			env,
+			ctx,
+			repoRoute,
+		);
+
+		expect(res.status).toBe(502);
+		expect(res.headers.get("X-Cache")).not.toBe("STALE");
+	});
+});
