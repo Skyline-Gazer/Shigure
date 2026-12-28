@@ -143,6 +143,10 @@ declare global {
 		exitImmersiveReading: () => void;
 		toggleImmersiveTOC: () => void;
 		__immersiveReadingInit?: boolean;
+		__fancyboxSwupInit?: boolean;
+		__ghcCardSwupInit?: boolean;
+		__ghcFileCardSwupInit?: boolean;
+		__categoryBarSwupHook?: boolean;
 		// swup is defined in global.d.ts
 		semifullScrollHandler?: (() => void) | undefined;
 		initSemifullScrollDetection?: () => void;

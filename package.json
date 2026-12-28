@@ -17,6 +17,7 @@
     "pages:dev": "npx tsx scripts/pages-dev.ts",
     "preview": "astro preview",
     "build:joint-preview": "npx tsx scripts/joint-acceptance-preview.ts",
+    "verify:no-pages-yml": "npx tsx scripts/verify-build-without-pages-yml.ts",
     "astro": "astro",
     "type-check": "tsc --noEmit --isolatedDeclarations",
     "new-post": "node scripts/new-post.js",

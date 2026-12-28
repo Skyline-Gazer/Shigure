@@ -85,12 +85,14 @@ function registerVocabTerm(
 
 	for (const [locale, label] of Object.entries(term.names)) {
 		registerLookup(term, taxonomyLookupKey(label, locale), lookup);
+		registerLookup(term, taxonomyLookupKeyLocaleAgnostic(label), lookup);
 	}
 	for (const alias of vocab.aliases ?? []) {
 		registerLookup(term, taxonomyLookupKeyLocaleAgnostic(alias), lookup);
 	}
 	for (const [locale, label] of Object.entries(vocab.strings ?? {})) {
 		registerLookup(term, taxonomyLookupKey(label, locale), lookup);
+		registerLookup(term, taxonomyLookupKeyLocaleAgnostic(label), lookup);
 		addName(term, locale, label);
 	}
 }
@@ -167,23 +169,39 @@ function ensureUncategorized(
 	return term;
 }
 
-function collectFromPosts(
-	posts: PostRow[],
+function resolveStringImpl(
 	kind: TaxonomyKind,
+	raw: string,
+	contentLocale: string,
 	termsById: Map<string, TaxonomyTerm>,
 	lookup: Map<string, TaxonomyTerm>,
 	slugOwners: Map<string, string>,
+): TaxonomyTerm {
+	const label = normalizeTaxonomyString(raw);
+	if (kind === "category" && !label) {
+		return termsById.get(UNCATEGORIZED_CATEGORY_ID)!;
+	}
+	if (!label) {
+		throw new Error(`Cannot resolve empty ${kind} label`);
+	}
+	const locKey = taxonomyLookupKey(label, contentLocale);
+	const aliasHit = lookup.get(taxonomyLookupKeyLocaleAgnostic(label));
+	if (aliasHit && aliasHit.kind === kind) return aliasHit;
+	const hit = lookup.get(locKey);
+	if (hit && hit.kind === kind) return hit;
+	return ensureAutoTerm(kind, label, contentLocale, termsById, lookup, slugOwners);
+}
+
+function warmRegistryFromPosts(
+	posts: PostRow[],
+	resolve: (kind: TaxonomyKind, raw: string, locale: string) => TaxonomyTerm,
 ): void {
 	for (const post of posts) {
 		const locale = post.contentLocale;
-		if (kind === "category") {
-			const label = normalizeTaxonomyString(post.data.category);
-			if (!label) continue;
-			ensureAutoTerm(kind, label, locale, termsById, lookup, slugOwners);
-			continue;
-		}
+		const category = normalizeTaxonomyString(post.data.category);
+		if (category) resolve("category", category, locale);
 		for (const tag of normalizeTaxonomyStringList(post.data.tags)) {
-			ensureAutoTerm(kind, tag, locale, termsById, lookup, slugOwners);
+			resolve("tag", tag, locale);
 		}
 	}
 }
@@ -233,30 +251,24 @@ export function buildTaxonomyRegistry(
 	}
 
 	ensureUncategorized(termsById, lookup, slugOwners);
-	collectFromPosts(posts, "category", termsById, lookup, slugOwners);
-	collectFromPosts(posts, "tag", termsById, lookup, slugOwners);
 
-	assertSlugUniqueness([...termsById.values()]);
-
-	function resolveString(
+	const resolveString = (
 		kind: TaxonomyKind,
 		raw: string,
 		contentLocale: string,
-	): TaxonomyTerm {
-		const label = normalizeTaxonomyString(raw);
-		if (kind === "category" && !label) {
-			return termsById.get(UNCATEGORIZED_CATEGORY_ID)!;
-		}
-		if (!label) {
-			throw new Error(`Cannot resolve empty ${kind} label`);
-		}
-		const locKey = taxonomyLookupKey(label, contentLocale);
-		const aliasHit = lookup.get(taxonomyLookupKeyLocaleAgnostic(label));
-		if (aliasHit && aliasHit.kind === kind) return aliasHit;
-		const hit = lookup.get(locKey);
-		if (hit && hit.kind === kind) return hit;
-		return ensureAutoTerm(kind, label, contentLocale, termsById, lookup, slugOwners);
-	}
+	): TaxonomyTerm =>
+		resolveStringImpl(
+			kind,
+			raw,
+			contentLocale,
+			termsById,
+			lookup,
+			slugOwners,
+		);
+
+	warmRegistryFromPosts(posts, resolveString);
+
+	assertSlugUniqueness([...termsById.values()]);
 
 	return {
 		termsById,

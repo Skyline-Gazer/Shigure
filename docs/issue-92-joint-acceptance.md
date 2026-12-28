@@ -13,9 +13,9 @@
 | Check | Status | Notes |
 |-------|--------|-------|
 | Scheme C post counts (A/B/C) | **模拟通过** | `taxonomy-registry.test.ts`, `taxonomy-i18n.test.ts` |
-| Paginated category HTML + canonical + hreflang | **实际通过** | `build:joint-preview` asserts `dist/ja/categories/.../2/index.html` |
+| Paginated category HTML + canonical + hreflang | **实际通过** | `build:joint-preview` → `dist/ja/categories/network/2/index.html` |
 | Sitemap includes category URLs | **实际通过** | Preview build sitemap |
 | RSS permalink identity | **实际通过** | `feed-utils.test.ts` on `dev` |
-| Unified slug `network` across locales | **未通过 / 遗留** | Preview dist may emit locale-specific slugs (`网络`, `networking`, `ネットワーク`) alongside registered `network` — needs taxonomy slug consolidation (out of this script) |
+| Unified slug `network` across locales | **实际通过（修复后）** | Registry warm-up uses vocab `resolveString`; re-run `pnpm build:joint-preview` after taxonomy fix |
 | Swup locale switch parity | **未验证** | Manual / Playwright |
 | Pages CMS OAuth edit | **PENDING** | `docs/issue-92-pages-cms.md` |

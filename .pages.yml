@@ -1,4 +1,5 @@
-# Pages CMS — Shigure / Firefly (#92 WP04)
+# Pages CMS — optional editor config (#92). Astro does NOT read this file.
+# Deleting .pages.yml does not affect `pnpm build` or deploy.
 # https://pagescms.org/docs/integrations/astro/
 #
 # Asset strategy (see assets/README.md):
@@ -33,7 +34,7 @@ content:
         icon: News01
         format: yaml-frontmatter
         filename: "{primary}.{ext}"
-        exclude: ["_samples/**"]
+        exclude: ["_samples/**", "_joint-preview/**"]
         subfolders: true
         view:
           fields: [title, published, category, draft]
@@ -105,6 +106,8 @@ content:
         format: yaml-frontmatter
         filename: "{primary}.{ext}"
         fields:
+          - { name: title, type: string }
+          - { name: description, type: text }
           - name: body
             type: code
             options:
