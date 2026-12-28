@@ -9,6 +9,49 @@ import {
 } from "./upstream";
 import { cachedJsonResponse } from "../cache-layer";
 
+const SNAPSHOT_L1_TTL = 300;
+
+function collectionUsesGatewayCdn(items: UserSubjectCollection[]): boolean {
+	const sample = items[0]?.subject?.images?.small;
+	return typeof sample === "string" && sample.startsWith("/agw/cdn/");
+}
+
+async function readSnapshotItems(
+	bucket: R2Bucket,
+	username: string,
+	subjectType: number,
+): Promise<UserSubjectCollection[] | null> {
+	const cache = caches.default;
+	const cacheKey = `https://agw-snapshot.internal/bgm/${encodeURIComponent(username)}/${subjectType}`;
+	const cached = await cache.match(cacheKey);
+	if (cached) {
+		try {
+			return (await cached.json()) as UserSubjectCollection[];
+		} catch {
+			/* fall through */
+		}
+	}
+
+	const pointerKey = bgmActivePointerKey(username, subjectType);
+	const snapshot = await readActiveSnapshot<UserSubjectCollection[]>(
+		bucket,
+		pointerKey,
+	);
+	if (!snapshot) return null;
+
+	const body = JSON.stringify(snapshot.data);
+	await cache.put(
+		cacheKey,
+		new Response(body, {
+			headers: {
+				"Content-Type": "application/json",
+				"Cache-Control": `max-age=${SNAPSHOT_L1_TTL}`,
+			},
+		}),
+	);
+	return snapshot.data;
+}
+
 function bangumiUpstreamBase(env: AgwBindings): string {
 	return env.AGW_UPSTREAM_BGM?.replace(/\/$/, "") || "https://api.bgm.tv";
 }
@@ -25,12 +68,14 @@ async function pageFromSnapshot(
 	snapshot: UserSubjectCollection[],
 	route: BangumiCollectionsRoute,
 ): Promise<Response> {
-	let items = filterByRouteType(snapshot, route.type);
+	const items = filterByRouteType(snapshot, route.type);
 	const total = items.length;
 	const page = items.slice(route.offset, route.offset + route.limit);
-	const rewritten = await rewriteLazyCdnUrls(page, "bgm");
+	const out = collectionUsesGatewayCdn(page)
+		? page
+		: await rewriteLazyCdnUrls(page, "bgm");
 	return jsonOk({
-		data: rewritten,
+		data: out,
 		total,
 		limit: route.limit,
 		offset: route.offset,
@@ -79,14 +124,14 @@ export async function handleBangumiCollections(
 				);
 			}
 
-			const pointerKey = bgmActivePointerKey(route.username, subjectType);
-			const snapshot = await readActiveSnapshot<UserSubjectCollection[]>(
+			const snapshotItems = await readSnapshotItems(
 				bucket,
-				pointerKey,
+				route.username,
+				subjectType,
 			);
 
-			if (snapshot) {
-				return pageFromSnapshot(snapshot.data, route);
+			if (snapshotItems) {
+				return pageFromSnapshot(snapshotItems, route);
 			}
 
 			return pageFromUpstream(env, route, subjectType);
