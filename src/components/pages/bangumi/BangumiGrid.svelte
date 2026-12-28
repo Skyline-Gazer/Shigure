@@ -6,7 +6,7 @@ import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import type { UserSubjectCollection } from "@/types/bangumi";
 import type { NsfwMode } from "@/types/nsfw";
-import { filterNsfw, isBangumiNsfw } from "@/utils/nsfw-utils";
+import { filterBangumiNsfw, isBangumiNsfw } from "@/utils/nsfw-utils";
 import BangumiSection from "./BangumiSection.svelte";
 
 interface Props {
@@ -162,7 +162,7 @@ async function loadDynamicData() {
 			info.subjectType,
 			pagination,
 		);
-		const filtered = filterNsfw(data, nsfwMode, isBangumiNsfw);
+		const filtered = filterBangumiNsfw(data, nsfwMode);
 		return { catKey, name: info.name, filtered };
 	}
 
