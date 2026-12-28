@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { authorizeRoute } from "./authorize";
-import type { AgwManifest } from "./types";
+import type { AgwManifest } from "@anime/types";
 
 const manifest: AgwManifest = {
 	version: 1,

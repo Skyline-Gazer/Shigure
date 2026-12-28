@@ -1,9 +1,9 @@
-import type { UserSubjectCollection } from "../../types/bangumi";
+import type { UserSubjectCollection } from "@/types/bangumi";
 import { META_PREFIX, r2GetJson, r2PutJson } from "../r2-store";
 
-export const BGM_NSFW_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+export const BGM_NSFW_TTL_MS: number = 30 * 24 * 60 * 60 * 1000;
 
-export const NSFW_SYNC_BUDGET_SLICE = 5;
+export const NSFW_SYNC_BUDGET_SLICE: number = 5;
 
 export type BgmNsfwCacheStatus = "true" | "false" | "unknown";
 

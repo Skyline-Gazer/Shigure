@@ -2,10 +2,10 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { glob } from "glob";
 import matter from "gray-matter";
-import { extractGithubDirectives } from "../src/ghc/markdown-directives";
-import { resourceIdForRoute } from "../src/ghc/ids";
-import { isValidRef, validateRepoPath } from "../src/ghc/path-validation";
-import type { GhcManifest, GhcRoute } from "../src/ghc/types";
+import { extractGithubDirectives } from "@ghc/server/markdown-directives";
+import { resourceIdForRoute } from "@ghc/server/ids";
+import { isValidRef, validateRepoPath } from "@ghc/server/path-validation";
+import type { GhcManifest, GhcRoute } from "@ghc/server/types";
 import { isValidGithubRepository } from "../src/utils/github-card-utils";
 
 const CONTENT_GLOB = "src/content/**/*.{md,mdx}";

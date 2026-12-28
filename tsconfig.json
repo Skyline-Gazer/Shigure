@@ -16,6 +16,18 @@
       }
     ],
     "paths": {
+      "@modules/*": [
+        "./modules/*"
+      ],
+      "@anime/server/*": [
+        "./modules/anime/server/*"
+      ],
+      "@ghc/server/*": [
+        "./modules/github-card/server/*"
+      ],
+      "@anime/types": [
+        "./modules/anime/types"
+      ],
       "@components/*": [
         "./src/components/*"
       ],
@@ -43,6 +55,7 @@
     "src/env.d.ts",
     ".astro/types.d.ts",
     "src/**/*",
+    "modules/**/*",
     "scripts/**/*",
     "functions/**/*",
     "worker/**/*"

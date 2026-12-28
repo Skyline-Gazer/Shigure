@@ -1,5 +1,5 @@
-import type { MalListItem } from "../../types/mal";
-import type { AgwBindings } from "../types";
+import type { MalListItem } from "@/types/mal";
+import type { AgwBindings } from "@anime/types";
 import {
 	malActivePointerKey,
 	publishSnapshot,

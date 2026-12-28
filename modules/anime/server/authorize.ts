@@ -1,4 +1,4 @@
-import type { AgwManifest } from "./types";
+import type { AgwManifest } from "@anime/types";
 import type { AgwRoute } from "./router";
 
 export function authorizeRoute(

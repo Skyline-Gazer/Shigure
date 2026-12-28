@@ -1,4 +1,4 @@
-import type { AgwBindings } from "./types";
+import type { AgwBindings } from "@anime/types";
 
 export function verifyAgwSyncRequest(
 	request: Request,

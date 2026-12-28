@@ -8,7 +8,7 @@ import { headFromResponse, jsonError } from "./response";
 import { parseAgwRequest } from "./router";
 import { isAgwRuntimeEnabled, runAgwSync } from "./sync/run";
 import { verifyAgwSyncRequest } from "./sync-auth";
-import type { AgwBindings, AgwExecutionContext } from "./types";
+import type { AgwBindings, AgwExecutionContext } from "@anime/types";
 
 export async function handleAgwRequest(
 	request: Request,

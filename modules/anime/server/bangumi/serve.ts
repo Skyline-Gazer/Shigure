@@ -1,5 +1,5 @@
-import type { UserSubjectCollection } from "../../types/bangumi";
-import type { AgwBindings } from "../types";
+import type { UserSubjectCollection } from "@/types/bangumi";
+import type { AgwBindings } from "@anime/types";
 import { bgmActivePointerKey, readActiveSnapshot } from "../r2-store";
 import type { BangumiCollectionsRoute } from "../router";
 import { jsonError, jsonOk } from "../response";

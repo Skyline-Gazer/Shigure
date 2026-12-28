@@ -1,4 +1,4 @@
-import type { AgwBindings, AgwExecutionContext, AgwManifest } from "../types";
+import type { AgwBindings, AgwExecutionContext, AgwManifest } from "@anime/types";
 import {
 	bgmActivePointerKey,
 	malActivePointerKey,
@@ -21,8 +21,8 @@ import {
 	rewriteLazyCdnUrls,
 	storeImageFromUpstream,
 } from "../images";
-import type { UserSubjectCollection } from "../../types/bangumi";
-import type { MalListItem } from "../../types/mal";
+import type { UserSubjectCollection } from "@/types/bangumi";
+import type { MalListItem } from "@/types/mal";
 import {
 	collectSubjectIdsWithUnknownNsfw,
 	mergeBgmNsfwFromCache,
@@ -296,8 +296,8 @@ async function syncBangumiIncremental(
 	env: AgwBindings,
 	manifest: AgwManifest,
 	budget: number,
-	cursor?: import("../types").SyncCursor,
-): Promise<{ budget: number; cursor?: import("../types").SyncCursor }> {
+	cursor?: import("@anime/types").SyncCursor,
+): Promise<{ budget: number; cursor?: import("@anime/types").SyncCursor }> {
 	const cfg = manifest.bangumi!;
 	const upstream =
 		env.AGW_UPSTREAM_BGM?.replace(/\/$/, "") || "https://api.bgm.tv";
@@ -408,8 +408,8 @@ async function syncMalIncremental(
 	env: AgwBindings,
 	manifest: AgwManifest,
 	budget: number,
-	cursor?: import("../types").SyncCursor,
-): Promise<{ budget: number; cursor?: import("../types").SyncCursor }> {
+	cursor?: import("@anime/types").SyncCursor,
+): Promise<{ budget: number; cursor?: import("@anime/types").SyncCursor }> {
 	const cfg = manifest.mal!;
 	const clientId = env.MAL_CLIENT_ID?.trim();
 	if (!clientId) return { budget, cursor: undefined };

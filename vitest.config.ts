@@ -4,6 +4,10 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
 	resolve: {
 		alias: {
+			"@modules": path.resolve(import.meta.dirname, "./modules"),
+			"@anime/server": path.resolve(import.meta.dirname, "./modules/anime/server"),
+			"@ghc/server": path.resolve(import.meta.dirname, "./modules/github-card/server"),
+			"@anime/types": path.resolve(import.meta.dirname, "./modules/anime/types"),
 			"@": path.resolve(import.meta.dirname, "./src"),
 			"@components": path.resolve(import.meta.dirname, "./src/components"),
 			"@assets": path.resolve(import.meta.dirname, "./src/assets"),
@@ -16,8 +20,8 @@ export default defineConfig({
 	test: {
 		environment: "node",
 		include: [
-			"src/agw/**/*.test.ts",
-			"src/ghc/**/*.test.ts",
+			"modules/anime/server/**/*.test.ts",
+			"modules/github-card/server/**/*.test.ts",
 			"src/i18n/**/*.test.ts",
 			"src/utils/**/*.test.ts",
 			"scripts/**/*.test.ts",

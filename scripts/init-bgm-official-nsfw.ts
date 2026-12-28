@@ -16,7 +16,7 @@ import {
 	bgmNsfwSubjectCacheKey,
 	booleanToNsfwCacheStatus,
 	isBgmNsfwCacheValid,
-} from "../src/agw/bangumi/nsfw";
+} from "@anime/server/bangumi/nsfw";
 import manifest from "../src/constants/anime-gateway-manifest.json" with {
 	type: "json",
 };
