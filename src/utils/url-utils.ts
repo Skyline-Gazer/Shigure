@@ -1,6 +1,9 @@
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
 import { routeInfo, uiLanguage, uiPath } from "../i18n/ui";
+import { slugifyTaxonomyLabel } from "@/utils/taxonomy-slug";
+import { UNCATEGORIZED_CATEGORY_SLUG } from "@/utils/taxonomy-registry";
+import { getTaxonomyTermPath } from "@/utils/taxonomy-url";
 
 /**
  * 移除文件扩展名（.md, .mdx, .markdown）
@@ -56,19 +59,23 @@ export function getProjectUrlBySlug(permalinkSlug: string): string {
 	return url(`/projects/${normalized ? `${normalized}/` : ""}`);
 }
 
-export function getTagUrl(tag: string): string {
-	if (!tag) return url("/archive/");
-	return url(`/archive/?tag=${encodeURIComponent(tag.trim())}`);
+export function getTagUrl(tag: string, slug?: string): string {
+	if (!tag && !slug) return url("/archive/");
+	const resolved = (slug ?? slugifyTaxonomyLabel(tag)).trim();
+	if (!resolved) return url("/archive/");
+	return url(getTaxonomyTermPath("tag", resolved));
 }
 
-export function getCategoryUrl(category: string | null): string {
+export function getCategoryUrl(category: string | null, slug?: string): string {
 	if (
 		!category ||
 		category.trim() === "" ||
 		category.trim().toLowerCase() === i18n(I18nKey.uncategorized).toLowerCase()
-	)
-		return url("/archive/?uncategorized=true");
-	return url(`/archive/?category=${encodeURIComponent(category.trim())}`);
+	) {
+		return url(getTaxonomyTermPath("category", UNCATEGORIZED_CATEGORY_SLUG));
+	}
+	const resolved = (slug ?? slugifyTaxonomyLabel(category)).trim();
+	return url(getTaxonomyTermPath("category", resolved));
 }
 
 export function getDir(path: string): string {
@@ -98,7 +105,11 @@ export function getCanonicalUrl(urlObj: URL): string {
 		path === "/" ||
 		path === "/archive/" ||
 		path === "/search/" ||
-		/^\/\d+\/?$/.test(path);
+		/^\/\d+\/?$/.test(path) ||
+		/^\/categories\/[^/]+\/?$/.test(path) ||
+		/^\/categories\/[^/]+\/\d+\/?$/.test(path) ||
+		/^\/tags\/[^/]+\/?$/.test(path) ||
+		/^\/tags\/[^/]+\/\d+\/?$/.test(path);
 	if (stripQuery && urlObj.search) {
 		return new URL(urlObj.pathname, urlObj.origin).toString();
 	}

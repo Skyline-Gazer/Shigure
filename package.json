@@ -71,6 +71,7 @@
     "pako": "^3.0.3",
     "qrcode": "^1.5.4",
     "reading-time": "^1.5.0",
+    "yaml": "^2.9.1",
     "rehype-autolink-headings": "^7.1.0",
     "rehype-code-group": "^2.0.1",
     "rehype-components": "^0.3.0",

@@ -1,7 +1,10 @@
 import { type CollectionEntry, getCollection } from "astro:content";
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
-import { getCategoryUrl } from "@utils/url-utils";
+import {
+	getCategoryListItems,
+	getTagListItems,
+} from "@/utils/taxonomy-service";
 import { siteConfig } from "@/config";
 import { uiLanguage } from "@/i18n/ui";
 import {
@@ -242,70 +245,41 @@ export async function getSeriesList(): Promise<Series[]> {
 export type Tag = {
 	name: string;
 	count: number;
+	slug: string;
+	url: string;
 };
 
 export async function getTagList(
 	options?: GetSortedPostsOptions,
 ): Promise<Tag[]> {
-	const allBlogPosts = await getSortedPostsList(options);
-
-	const countMap: { [key: string]: number } = {};
-	allBlogPosts.forEach((post) => {
-		post.data.tags.forEach((tag: string) => {
-			if (!countMap[tag]) countMap[tag] = 0;
-			countMap[tag]++;
-		});
-	});
-
-	// sort tags
-	const keys: string[] = Object.keys(countMap).sort((a, b) => {
-		return a.toLowerCase().localeCompare(b.toLowerCase());
-	});
-
-	return keys.map((key) => ({ name: key, count: countMap[key] }));
+	const items = await getTagListItems(options);
+	return items.map((item) => ({
+		name: item.name,
+		count: item.count,
+		slug: item.slug,
+		url: item.url,
+	}));
 }
 
 export type Category = {
 	name: string;
 	count: number;
 	url: string;
+	slug: string;
+	id: string;
 };
 
 export async function getCategoryList(
 	options?: GetSortedPostsOptions,
 ): Promise<Category[]> {
-	const allBlogPosts = await getSortedPostsList(options);
-	const count: { [key: string]: number } = {};
-	allBlogPosts.forEach((post) => {
-		if (!post.data.category) {
-			const ucKey = i18n(I18nKey.uncategorized);
-			count[ucKey] = count[ucKey] ? count[ucKey] + 1 : 1;
-			return;
-		}
-
-		const categoryName =
-			typeof post.data.category === "string"
-				? post.data.category.trim()
-				: String(post.data.category).trim();
-
-		count[categoryName] = count[categoryName] ? count[categoryName] + 1 : 1;
-	});
-
-	const lst = Object.keys(count).sort((a, b) => {
-		return (
-			count[b] - count[a] || a.toLowerCase().localeCompare(b.toLowerCase())
-		);
-	});
-
-	const ret: Category[] = [];
-	for (const c of lst) {
-		ret.push({
-			name: c,
-			count: count[c],
-			url: getCategoryUrl(c),
-		});
-	}
-	return ret;
+	const items = await getCategoryListItems(options);
+	return items.map((item) => ({
+		name: item.name,
+		count: item.count,
+		url: item.url,
+		slug: item.slug,
+		id: item.id,
+	}));
 }
 
 /**

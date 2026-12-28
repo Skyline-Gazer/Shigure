@@ -6,11 +6,18 @@ import { i18n } from "@/i18n/translation";
 import { formatDateToYYYYMMDD } from "@/utils/date-utils";
 import { getCategoryUrl, getTagUrl } from "@/utils/url-utils";
 
+export interface TaxonomyLinkItem {
+	label: string;
+	href: string;
+}
+
 export interface Props {
 	published: Date;
 	updated?: Date;
 	category?: string;
+	categoryHref?: string;
 	tags?: string[];
+	tagLinks?: TaxonomyLinkItem[];
 	hideUpdateDate?: boolean;
 	hideTagsForMobile?: boolean;
 	isHome?: boolean;
@@ -34,7 +41,9 @@ const {
 	published,
 	updated,
 	category,
+	categoryHref,
 	tags,
+	tagLinks,
 	hideUpdateDate,
 	hideTagsForMobile,
 	isHome,
@@ -121,7 +130,7 @@ const visibleTags =
         </div>
         <div class="flex flex-row flex-nowrap items-center">
           <a
-            href={getCategoryUrl(category || "")}
+            href={categoryHref ?? getCategoryUrl(category || "")}
             aria-label={`View all posts in the ${category || i18n(I18nKey.uncategorized)} category`}
             class="link-lg transition text-50 text-sm font-medium
               hover:text-(--primary) dark:hover:text-(--primary) whitespace-nowrap"
@@ -145,28 +154,49 @@ const visibleTags =
           <div class="meta-icon">
             <Icon name="material-symbols:tag-rounded" class="text-xl" />
           </div>
-          {visibleTags &&
-            visibleTags.length > 0 &&
-            visibleTags.map((tag, i) => (
-              <>
-                <div
-                  class:list={[
-                    { hidden: i === 0 },
-                    "meta-divider mx-1.5 text-(--meta-divider) text-sm",
-                  ]}
-                >
-                  /
-                </div>
-                <a
-                  href={getTagUrl(tag)}
-                  aria-label={`View all posts with the ${tag.trim()} tag`}
-                  class="link-lg transition text-50 text-sm font-medium
+          {tagLinks && tagLinks.length > 0
+            ? tagLinks.map((tag, i) => (
+                <>
+                  <div
+                    class:list={[
+                      { hidden: i === 0 },
+                      "meta-divider mx-1.5 text-(--meta-divider) text-sm",
+                    ]}
+                  >
+                    /
+                  </div>
+                  <a
+                    href={tag.href}
+                    aria-label={`View all posts with the ${tag.label.trim()} tag`}
+                    class="link-lg transition text-50 text-sm font-medium
                     hover:text-(--primary) dark:hover:text-(--primary) whitespace-nowrap"
-                >
-                  {tag.trim()}
-                </a>
-              </>
-            ))}
+                  >
+                    {tag.label.trim()}
+                  </a>
+                </>
+              ))
+            : visibleTags &&
+              visibleTags.length > 0 &&
+              visibleTags.map((tag, i) => (
+                <>
+                  <div
+                    class:list={[
+                      { hidden: i === 0 },
+                      "meta-divider mx-1.5 text-(--meta-divider) text-sm",
+                    ]}
+                  >
+                    /
+                  </div>
+                  <a
+                    href={getTagUrl(tag)}
+                    aria-label={`View all posts with the ${tag.trim()} tag`}
+                    class="link-lg transition text-50 text-sm font-medium
+                    hover:text-(--primary) dark:hover:text-(--primary) whitespace-nowrap"
+                  >
+                    {tag.trim()}
+                  </a>
+                </>
+              ))}
           {showNoTags && !(visibleTags && visibleTags.length > 0) && (
             <div class="transition text-50 text-sm font-medium">
               {i18n(I18nKey.noTags)}

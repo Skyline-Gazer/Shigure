@@ -57,7 +57,16 @@ export function uiSegmentFromPath(path: string): string | null {
 	const local = stripRoutePathSuffix(path);
 	if (/^\/(?:([2-9]|[1-9]\d+)\/)?$/.test(local)) return null;
 	if (/^\/\{page\}\/$/.test(local)) return null;
-	const segment = local.slice(1, -1);
-	if (!(UI_ROUTE_SEGMENTS as readonly string[]).includes(segment)) return null;
-	return segment;
+	const segments = local.split("/").filter(Boolean);
+	const first = segments[0];
+	if (!first) return null;
+	if (!(UI_ROUTE_SEGMENTS as readonly string[]).includes(first)) return null;
+	if (
+		segments.length > 1 &&
+		first !== "categories" &&
+		first !== "tags"
+	) {
+		return null;
+	}
+	return first;
 }

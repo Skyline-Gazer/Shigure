@@ -1,0 +1,8 @@
+terms:
+  - id: sample-taxonomy
+    slug: sample-taxonomy
+    names:
+      zh-cn: 分类样例
+      en: Taxonomy Sample
+    strings:
+      ja: タクソノミー

@@ -1,0 +1,14 @@
+---
+import type { GetStaticPaths } from "astro";
+import TaxonomyTermPage from "@/components/pages/TaxonomyTermPage.astro";
+import type { TaxonomyTermPageProps } from "@/types/taxonomyTermPage";
+import { buildTaxonomyTermPaginatedPaths } from "@/utils/taxonomy-static-paths";
+
+export const getStaticPaths = (async (ctx) => {
+	return buildTaxonomyTermPaginatedPaths("category", ctx.paginate, {
+		localeParam: true,
+	});
+}) satisfies GetStaticPaths;
+---
+
+<TaxonomyTermPage {...(Astro.props as TaxonomyTermPageProps)} />

@@ -14,7 +14,11 @@ import {
 	getPostContentLocale,
 	isContentFallbackForUi,
 } from "@/utils/post-translation-identity";
-import { getFileDirFromPath, getTagUrl } from "@/utils/url-utils";
+import { getFileDirFromPath } from "@/utils/url-utils";
+import {
+	resolvePostCategoryForUi,
+	resolvePostTagsForUi,
+} from "@/utils/taxonomy-service";
 
 interface Props {
 	class?: string;
@@ -94,12 +98,6 @@ const bottomTagsAsText =
 const descriptionClampLines = String(descriptionLines);
 const shouldClampDescription = descriptionLines > 0;
 
-// 底部标签：超出 tagCount 的部分折叠成一个 +N 提示，tagCount 为 0 时不限制
-const tagList = tags ?? [];
-const bottomTags = metaTagCount > 0 ? tagList.slice(0, metaTagCount) : tagList;
-const hiddenTags = tagList.slice(bottomTags.length);
-const hiddenTagCount = hiddenTags.length;
-
 const showContentLanguageBadge = isContentFallbackForUi(
 	entry.id,
 	entry.data.lang,
@@ -124,6 +122,20 @@ const { remarkPluginFrontmatter } = await render(entry);
 const descriptionText = description || remarkPluginFrontmatter.excerpt || "";
 const words = remarkPluginFrontmatter.words;
 const minutes = remarkPluginFrontmatter.minutes;
+
+const categoryResolved =
+	category != null && String(category).trim()
+		? await resolvePostCategoryForUi(entry)
+		: null;
+const tagResolved = await resolvePostTagsForUi(entry);
+const tagLinks = tagResolved.map((item) => ({
+	label: item.displayName,
+	href: item.url,
+}));
+const bottomTagLinks =
+	metaTagCount > 0 ? tagLinks.slice(0, metaTagCount) : tagLinks;
+const hiddenTagLinks = tagLinks.slice(bottomTagLinks.length);
+const hiddenTagCount = hiddenTagLinks.length;
 ---
 
 <div
@@ -181,7 +193,9 @@ const minutes = remarkPluginFrontmatter.minutes;
       maxTags={metaTagCount > 0 ? metaTagCount : undefined}
       showNoTags={true}
       hideUpdateDate={true}
-      category={category || undefined}
+      category={(categoryResolved?.displayName ?? category) || undefined}
+      categoryHref={categoryResolved?.url}
+      tagLinks={showTagsInMeta ? tagLinks : undefined}
       pinned={pinned}
       words={words}
       minutes={minutes}
@@ -202,17 +216,17 @@ const minutes = remarkPluginFrontmatter.minutes;
     </div>
 
     <!-- bottom tags（与 stats 二选一） -->
-    {showTagsAtBottom && bottomTags.length > 0 && (
+    {showTagsAtBottom && bottomTagLinks.length > 0 && (
       <div
         class:list={[
           "post-card-bottom-tags flex flex-wrap items-center mt-auto pt-3",
           bottomTagsAsText ? "gap-x-3 gap-y-1" : "gap-1.5",
         ]}
       >
-        {bottomTags.map((tag) => (
+        {bottomTagLinks.map((tag) => (
           <a
-            href={getTagUrl(tag)}
-            aria-label={`View all posts with the ${tag.trim()} tag`}
+            href={tag.href}
+            aria-label={`View all posts with the ${tag.label.trim()} tag`}
             class:list={[
               "transition text-xs font-medium",
               bottomTagsAsText
@@ -220,12 +234,12 @@ const minutes = remarkPluginFrontmatter.minutes;
                 : "tag-item px-2.5 py-1",
             ]}
           >
-            #{tag.trim()}
+            #{tag.label.trim()}
           </a>
         ))}
         {hiddenTagCount > 0 && (
           <span
-            title={hiddenTags.map((tag) => `#${tag.trim()}`).join(" ")}
+            title={hiddenTagLinks.map((tag) => `#${tag.label.trim()}`).join(" ")}
             class:list={[
               "text-xs font-medium",
               bottomTagsAsText
