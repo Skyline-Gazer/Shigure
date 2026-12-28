@@ -156,8 +156,8 @@ export async function runBgmPublicGc(
 				if (!seenAt) {
 					nextCandidates[key] = new Date(now).toISOString();
 					const tag =
-						classified.kind === "legacy_unpadded"
-							? "orphan_legacy"
+						classified.kind === "legacy_padstart_hex"
+							? "orphan_padstart_hex"
 							: "orphan_new";
 					reported.push(`${tag}:${key}`);
 					continue;

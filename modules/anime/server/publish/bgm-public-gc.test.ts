@@ -7,7 +7,11 @@ import {
 	manifestKey,
 	publicPrefix,
 } from "./bgm-public";
+import { isLegacyPadStartHexBugHash } from "./bgm-public-ref";
 import { BGM_PUBLIC_GC_GRACE_MS, runBgmPublicGc } from "./bgm-public-gc";
+
+const PADSTART_BUG_HASH =
+	"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2bhb822cd15d6c15b0f0hah8";
 
 const USER = "u1";
 const HASH_A = "a".repeat(64);
@@ -113,6 +117,7 @@ describe("runBgmPublicGc", () => {
 	it("never deletes unknown-format orphans even after grace and purges stale state", async () => {
 		const prefix = publicPrefix(USER);
 		const invalid = `${prefix}chunks/${HASH_BAD}.json`;
+		const shortHex = `${prefix}chunks/abc.json`;
 		const nested = `${prefix}chunks/nested/${HASH_B}.json`;
 		const wrongExt = `${prefix}chunks/${HASH_B}.bin`;
 		const orphan = `${prefix}chunks/${HASH_B}.json`;
@@ -134,12 +139,14 @@ describe("runBgmPublicGc", () => {
 			},
 			[orphan]: { body: "{}" },
 			[invalid]: { body: "{}" },
+			[shortHex]: { body: "{}" },
 			[nested]: { body: "{}" },
 			[wrongExt]: { body: "{}" },
 			[gcStateKey]: {
 				body: JSON.stringify({
 					candidates: {
 						[invalid]: staleSeen,
+						[shortHex]: staleSeen,
 						[nested]: staleSeen,
 						[wrongExt]: staleSeen,
 						[orphan]: "not-an-iso-timestamp",
@@ -158,6 +165,7 @@ describe("runBgmPublicGc", () => {
 		);
 		expect(result.ok).toBe(true);
 		expect(data[invalid]?.deleted).toBeFalsy();
+		expect(data[shortHex]?.deleted).toBeFalsy();
 		expect(data[nested]?.deleted).toBeFalsy();
 		expect(data[wrongExt]?.deleted).toBeFalsy();
 		expect(result.reported.some((r) => r.startsWith("skip_shape:"))).toBe(true);
@@ -171,8 +179,51 @@ describe("runBgmPublicGc", () => {
 			candidates: Record<string, string>;
 		};
 		expect(state.candidates[invalid]).toBeUndefined();
+		expect(state.candidates[shortHex]).toBeUndefined();
 		expect(state.candidates[nested]).toBeUndefined();
 		expect(state.candidates[wrongExt]).toBeUndefined();
 		expect(orphan in state.candidates).toBe(true);
+	});
+
+	it("may delete padStart(2,hex) bug hashes after grace but never short hex", async () => {
+		expect(isLegacyPadStartHexBugHash(PADSTART_BUG_HASH)).toBe(true);
+		const prefix = publicPrefix(USER);
+		const bugOrphan = `${prefix}chunks/${PADSTART_BUG_HASH}.json`;
+		const shortHex = `${prefix}chunks/abc.json`;
+		const indexKey = indexObjectKey(USER, HASH_A);
+		const protectedChunk = chunkObjectKey(USER, HASH_A);
+		const gcStateKey = `${META_PREFIX}bgm/users/${encodeURIComponent(USER)}/public_gc_state.json`;
+		const seen = "2019-01-01T00:00:00Z";
+		const { bucket, data } = createStore({
+			[manifestKey(USER)]: { body: JSON.stringify(manifestForUser()) },
+			[indexKey]: {
+				body: JSON.stringify({
+					schemaVersion: 1,
+					subjectType: 2,
+					entries: [{ id: 1, o: 0, t: 2, ch: HASH_A }],
+				}),
+			},
+			[protectedChunk]: {
+				body: JSON.stringify({ schemaVersion: 1, cards: {} }),
+			},
+			[bugOrphan]: { body: "{}" },
+			[shortHex]: { body: "{}" },
+			[gcStateKey]: {
+				body: JSON.stringify({
+					candidates: { [bugOrphan]: seen, [shortHex]: seen },
+				}),
+			},
+		});
+		const afterGrace =
+			Date.parse("2026-01-01T00:00:00Z") + BGM_PUBLIC_GC_GRACE_MS + 1000;
+		const result = await runBgmPublicGc(
+			bucket,
+			USER,
+			{ BGM_PUBLIC_GC_DRY_RUN: "0" },
+			afterGrace,
+		);
+		expect(result.ok).toBe(true);
+		expect(data[bugOrphan]?.deleted).toBe(true);
+		expect(data[shortHex]?.deleted).toBeFalsy();
 	});
 });

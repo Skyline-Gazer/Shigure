@@ -12,9 +12,13 @@ import {
 	classifyPublicObjectForGc,
 	collectProtectedPublicKeys,
 	hashFromPublicObjectPath,
-	isLegacyUnpaddedContentHash,
+	isLegacyPadStartHexBugHash,
 	isValidPublicContentHash,
 } from "./bgm-public-ref";
+
+/** SHA-256("test") with historical padStart(2, "hex") bug (e49b3741). */
+const PADSTART_BUG_HASH =
+	"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2bhb822cd15d6c15b0f0hah8";
 
 const USER = "821993";
 const HASH_A = "a".repeat(64);
@@ -52,15 +56,18 @@ describe("bgm-public-ref", () => {
 				`${prefix}chunks/invalid.json`,
 			),
 		).toBeNull();
-		const legacy = "a".repeat(62);
-		expect(isLegacyUnpaddedContentHash(legacy)).toBe(true);
+		expect(isLegacyPadStartHexBugHash(PADSTART_BUG_HASH)).toBe(true);
 		expect(
 			classifyPublicObjectForGc(
 				prefix,
 				"chunks",
-				`${prefix}chunks/${legacy}.json`,
+				`${prefix}chunks/${PADSTART_BUG_HASH}.json`,
 			).kind,
-		).toBe("legacy_unpadded");
+		).toBe("legacy_padstart_hex");
+		expect(
+			classifyPublicObjectForGc(prefix, "chunks", `${prefix}chunks/abc.json`)
+				.kind,
+		).toBe("skip");
 		expect(
 			classifyPublicObjectForGc(
 				prefix,
