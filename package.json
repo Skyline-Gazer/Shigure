@@ -16,6 +16,7 @@
     "test:agw": "vitest run modules/anime/server",
     "pages:dev": "npx tsx scripts/pages-dev.ts",
     "preview": "astro preview",
+    "build:joint-preview": "npx tsx scripts/joint-acceptance-preview.ts",
     "astro": "astro",
     "type-check": "tsc --noEmit --isolatedDeclarations",
     "new-post": "node scripts/new-post.js",

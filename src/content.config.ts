@@ -16,9 +16,16 @@ type ContentCollection<T> = CollectionConfig<
 	ReturnType<typeof glob>
 >;
 
+const includeJointPreview =
+	process.env.JOINT_LOADER_INCLUDE_JOINT_PREVIEW === "1";
+
 const postsCollection: ContentCollection<PostFrontmatter> = defineCollection({
 	loader: glob({
-		pattern: ["**/*.{md,mdx}", "!**/_samples/wp05-fixtures/**"],
+		pattern: [
+			"**/*.{md,mdx}",
+			"!**/_samples/wp05-fixtures/**",
+			...(includeJointPreview ? [] : ["!**/_joint-preview/**"]),
+		],
 		base: "./content/posts",
 	}),
 	schema: postFrontmatterSchema,

@@ -20,6 +20,19 @@ Missing YAML files do not change behavior: TypeScript defaults in `src/config/*.
 | Config load | Build uses `config/site.yaml` title **Shigure** | Same as pre-migration defaults |
 | Zod strictness | `root-yaml.test.ts` unknown keys | Build-time throw |
 
+## `.pages.yml` coverage matrix (local schema review, not OAuth)
+
+| Capability | In `.pages.yml` | Local validation | OAuth CMS |
+|------------|-----------------|------------------|-----------|
+| Markdown / MDX posts | `content/posts` collection, MDX body | Build + Zod | **PENDING** |
+| Page Bundle / subfolders | `subfolders: true`, relative `image` field | WP01 sample + docs | **PENDING** |
+| Relative / co-located images | Documented in `.pages.yml` header + media paths | Image pipeline in build | **PENDING** |
+| Multilingual (`lang`, `translationKey`) | Post fields | Resolver tests | **PENDING** |
+| Category / tags / series | Post fields; taxonomy YAML files | Taxonomy build | **PENDING** |
+| Friends / sponsor data | `data/*.yaml` | Friends page render | **PENDING** |
+| Site / profile config | `config/site.yaml`, `profile.yaml` | Zod + build | **PENDING** |
+| Save preserves unknown fields | `settings.content.merge: true` | Not exercised without CMS | **PENDING** |
+
 ## PENDING — requires Pages CMS + GitHub OAuth
 
 These steps need connecting **Skyline-Gazer/Shigure** in [Pages CMS](https://app.pagescms.org/) with repository write access:

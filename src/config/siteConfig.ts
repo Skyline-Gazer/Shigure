@@ -205,8 +205,8 @@ export const siteConfig: SiteConfig = {
 
 	// 分页配置
 	pagination: {
-		// 每页显示的文章数量
-		postsPerPage: 10,
+		// 每页显示的文章数量（JOINT_PREVIEW=1 时用于 #92 联合验收构建）
+		postsPerPage: process.env.JOINT_PREVIEW === "1" ? 2 : 10,
 	},
 
 	// ── 文章内容页配置 ──────────────────────────────────
