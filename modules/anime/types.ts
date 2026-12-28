@@ -23,6 +23,8 @@ export type AgwBindings = {
 	AGW_UPSTREAM_BGM?: string;
 	AGW_UPSTREAM_MAL?: string;
 	AGW_SYNC_SECRET?: string;
+	/** "1" (default) = dry-run only; "0" = allow bounded deletes after grace. */
+	BGM_PUBLIC_GC_DRY_RUN?: string;
 };
 
 export type SnapshotPointer = {

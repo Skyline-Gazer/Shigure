@@ -4,6 +4,7 @@ import { sha256Hex, stableStringify } from "./hash";
 
 export const BGM_PUBLIC_SCHEMA_VERSION = 1;
 export const BGM_CHUNK_SLOTS = 6;
+export const FIRST_PAGE_VISIBLE_LIMIT = 30;
 
 const categoryKeyBySubjectType: Record<number, string> = {
 	1: "book",
@@ -33,12 +34,20 @@ export type BgmPublicChunk = {
 	cards: Record<string, BgmPublicChunkCard>;
 };
 
+export type BgmPublicFirstPage = {
+	schemaVersion: typeof BGM_PUBLIC_SCHEMA_VERSION;
+	subjectType: number;
+	cards: BgmPublicChunkCard[];
+};
+
 export type BgmPublicCategoryRef = {
 	subjectType: number;
 	indexHash: string;
 	total: number;
 	visible: number;
 	stats: Record<string, number>;
+	/** Content hash of ordered visible-first cards (anime hide cold start). */
+	firstPageHash?: string;
 };
 
 export type BgmPublicManifest = {
@@ -68,6 +77,10 @@ export function indexObjectKey(userId: string, hash: string): string {
 
 export function chunkObjectKey(userId: string, hash: string): string {
 	return `${publicPrefix(userId)}chunks/${hash}.json`;
+}
+
+export function firstPageObjectKey(userId: string, hash: string): string {
+	return `${publicPrefix(userId)}firstpages/${hash}.json`;
 }
 
 function chunkSlot(subjectId: number): number {
@@ -180,12 +193,32 @@ export async function buildPublicCategory(
 	return { index, chunks, indexHash };
 }
 
+export async function buildFirstPageVisible(
+	items: UserSubjectCollection[],
+	subjectType: number,
+): Promise<{ body: BgmPublicFirstPage; hash: string } | null> {
+	const visible = items.filter(isVisible);
+	if (visible.length === 0) return null;
+	const cards = visible
+		.slice(0, FIRST_PAGE_VISIBLE_LIMIT)
+		.map((item) => slimCard(item));
+	const body: BgmPublicFirstPage = {
+		schemaVersion: BGM_PUBLIC_SCHEMA_VERSION,
+		subjectType,
+		cards,
+	};
+	const hash = await sha256Hex(stableStringify(body));
+	return { body, hash };
+}
+
 export type PublishBgmPublicResult = {
 	wroteManifest: boolean;
 	wroteIndexes: number;
 	wroteChunks: number;
 	reusedChunks: number;
 	reusedIndex: boolean;
+	wroteFirstPages: number;
+	reusedFirstPage: boolean;
 };
 
 export async function publishBgmPublicCategory(
@@ -202,6 +235,8 @@ export async function publishBgmPublicCategory(
 			wroteChunks: 0,
 			reusedChunks: 0,
 			reusedIndex: false,
+			wroteFirstPages: 0,
+			reusedFirstPage: false,
 		};
 	}
 
@@ -210,12 +245,17 @@ export async function publishBgmPublicCategory(
 		subjectType,
 	);
 	const visible = items.filter(isVisible).length;
+	const firstPage =
+		catKey === "anime"
+			? await buildFirstPageVisible(items, subjectType)
+			: null;
 	const categoryRef: BgmPublicCategoryRef = {
 		subjectType,
 		indexHash,
 		total: items.length,
 		visible,
 		stats: collectionStats(items),
+		firstPageHash: firstPage?.hash,
 	};
 
 	const prevManifest =
@@ -241,6 +281,25 @@ export async function publishBgmPublicCategory(
 	if (!indexUnchanged) {
 		await r2PutJson(bucket, indexObjectKey(userId, indexHash), index);
 		wroteIndexes = 1;
+	}
+
+	let wroteFirstPages = 0;
+	let reusedFirstPage = false;
+	if (firstPage) {
+		const fpKey = firstPageObjectKey(userId, firstPage.hash);
+		const prevFp = prevRef?.firstPageHash;
+		const fpUnchanged = prevFp === firstPage.hash;
+		if (fpUnchanged) {
+			reusedFirstPage = true;
+		} else {
+			const head = await bucket.head(fpKey);
+			if (head) {
+				reusedFirstPage = true;
+			} else {
+				await r2PutJson(bucket, fpKey, firstPage.body);
+				wroteFirstPages = 1;
+			}
+		}
 	}
 
 	nextCategories[catKey] = categoryRef;
@@ -272,6 +331,8 @@ export async function publishBgmPublicCategory(
 			wroteChunks,
 			reusedChunks,
 			reusedIndex: indexUnchanged,
+			wroteFirstPages,
+			reusedFirstPage,
 		};
 	}
 
@@ -286,5 +347,7 @@ export async function publishBgmPublicCategory(
 		wroteChunks,
 		reusedChunks,
 		reusedIndex: indexUnchanged,
+		wroteFirstPages,
+		reusedFirstPage,
 	};
 }
