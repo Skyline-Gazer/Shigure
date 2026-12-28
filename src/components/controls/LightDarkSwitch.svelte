@@ -78,17 +78,16 @@ onMount(() => {
 		updateDisplayedMode();
 	};
 
-	// 检查Swup是否已经加载
-	const win = window as WindowWithSwup;
-	if (win.swup?.hooks) {
+	const win = window as WindowWithSwup & { __lightDarkSwupHook?: boolean };
+	const registerSwupHook = () => {
+		if (win.__lightDarkSwupHook || !win.swup?.hooks) return;
+		win.__lightDarkSwupHook = true;
 		win.swup.hooks.on("content:replace", handleContentReplace);
+	};
+	if (win.swup?.hooks) {
+		registerSwupHook();
 	} else {
-		document.addEventListener("swup:enable", () => {
-			const w = window as WindowWithSwup;
-			if (w.swup?.hooks) {
-				w.swup.hooks.on("content:replace", handleContentReplace);
-			}
-		});
+		document.addEventListener("swup:enable", registerSwupHook, { once: true });
 	}
 
 	// 监听主题变化事件

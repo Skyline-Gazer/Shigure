@@ -437,7 +437,8 @@ function initialActive(categoryName: string): {
 
   // 在 Swup 导航时提前更新状态，避免切换期间激活态闪烁
   function setupSwupEarlyUpdate() {
-    if (!window.swup?.hooks) return;
+    if (window.__categoryBarSwupHook || !window.swup?.hooks) return;
+    window.__categoryBarSwupHook = true;
     window.swup.hooks.on("visit:start", (visit: any) => {
       const bar = document.getElementById("category-bar");
       if (!bar) return;

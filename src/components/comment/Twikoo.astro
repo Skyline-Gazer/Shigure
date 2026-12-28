@@ -67,29 +67,35 @@ const config = {
   }
 
   // 页面加载时初始化
-  document.addEventListener("DOMContentLoaded", initTwikoo);
+  if (!window.__twikooDomInit) {
+    window.__twikooDomInit = true;
+    document.addEventListener("DOMContentLoaded", initTwikoo);
+  }
 
-  // Swup 页面切换后重新初始化
-  if (window.swup && window.swup.hooks) {
+  const registerTwikooSwupHook = () => {
+    if (window.__twikooSwupHook || !window.swup?.hooks) return;
+    window.__twikooSwupHook = true;
     window.swup.hooks.on("content:replace", function () {
       setTimeout(initTwikoo, 200);
     });
+  };
+  if (window.swup?.hooks) {
+    registerTwikooSwupHook();
   } else {
-    document.addEventListener("swup:enable", function () {
-      if (window.swup && window.swup.hooks) {
-        window.swup.hooks.on("content:replace", function () {
-          setTimeout(initTwikoo, 200);
-        });
-      }
+    document.addEventListener("swup:enable", registerTwikooSwupHook, {
+      once: true,
     });
   }
 
   // 自定义事件监听
-  document.addEventListener("firefly:page:loaded", function () {
+  if (!window.__twikooPageLoadedInit) {
+    window.__twikooPageLoadedInit = true;
+    document.addEventListener("firefly:page:loaded", function () {
     const commentEl = document.getElementById("tcomment");
     if (commentEl) {
       console.log("[Twikoo] Re-initializing via custom event");
       initTwikoo();
     }
-  });
+    });
+  }
 </script>
