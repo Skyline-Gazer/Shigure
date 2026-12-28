@@ -1,6 +1,7 @@
 import { siteConfig } from "@/config";
 import { parseTaxonomyTermRoute } from "@/utils/taxonomy-route";
 import { resolveTaxonomyTermLanguageNavigation } from "@/utils/taxonomy-i18n-seo";
+import { getTaxonomyTermPath } from "@/utils/taxonomy-url";
 import {
 	clearUiLanguageCookie,
 	languageKey,
@@ -43,25 +44,41 @@ export function resolveUiLanguageNavigation(
 	const { path } = routeInfo(location.pathname);
 	const base = baseUrl.replace(/\/$/, "");
 
-	if (typeof document !== "undefined" && parseTaxonomyTermRoute(path)) {
+	const taxonomyRoute =
+		typeof document !== "undefined" ? parseTaxonomyTermRoute(path) : null;
+	if (taxonomyRoute) {
 		const container = document.getElementById("swup-container");
 		const raw = container?.dataset.taxonomyLocaleMaxPages;
+		let localeMaxPages: Record<string, number> | null = null;
 		if (raw) {
 			try {
-				const localeMaxPages = JSON.parse(raw) as Record<string, number>;
-				const taxonomyNav = resolveTaxonomyTermLanguageNavigation(
-					targetKey,
-					location.pathname,
-					localeMaxPages,
-					baseUrl,
-					location.search,
-					location.hash,
-				);
-				if (taxonomyNav) return taxonomyNav;
+				localeMaxPages = JSON.parse(raw) as Record<string, number>;
 			} catch {
-				/* invalid embedded nav context */
+				localeMaxPages = null;
 			}
 		}
+		if (localeMaxPages) {
+			const taxonomyNav = resolveTaxonomyTermLanguageNavigation(
+				targetKey,
+				location.pathname,
+				localeMaxPages,
+				baseUrl,
+				location.search,
+				location.hash,
+			);
+			if (taxonomyNav) return taxonomyNav;
+		}
+		// Swup without embedded max-page map: keep term slug, reset to page 1 (avoid stale page numbers).
+		const prefix = targetKey === standard ? "" : `/${targetKey}`;
+		const termPath = getTaxonomyTermPath(
+			taxonomyRoute.kind,
+			taxonomyRoute.slug,
+			1,
+		);
+		return {
+			kind: "assign",
+			href: `${base}${prefix}${termPath}${location.search}${location.hash}`,
+		};
 	}
 
 	if (uiPath(path)) {
