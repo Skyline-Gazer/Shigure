@@ -1,4 +1,4 @@
-import type { AgwManifest } from "./types";
+import type { AgwManifest } from "@anime/types";
 import type { AgwRoute } from "./router";
 
 export function authorizeRoute(
@@ -14,6 +14,13 @@ export function authorizeRoute(
 	if (route.provider === "bgm") {
 		if (!manifest.bangumi) {
 			return { ok: false, status: 403, message: "Bangumi gateway disabled." };
+		}
+		if (
+			route.kind === "public-manifest" ||
+			route.kind === "public-index" ||
+			route.kind === "public-chunk"
+		) {
+			return { ok: true };
 		}
 		if (route.username !== manifest.bangumi.userId) {
 			return { ok: false, status: 403, message: "User not allowed." };

@@ -3,10 +3,10 @@ import path from "node:path";
 import {
 	encodeGithubBlobPath,
 	sliceFileLines,
-} from "../src/ghc/line-range";
-import { fileSnapshotKey } from "../src/ghc/snapshot-keys";
-import { isLikelyBinaryText, MAX_FILE_BYTES } from "../src/ghc/path-validation";
-import type { GhcRoute } from "../src/ghc/types";
+} from "@ghc/server/line-range";
+import { fileSnapshotKey } from "@ghc/server/snapshot-keys";
+import { isLikelyBinaryText, MAX_FILE_BYTES } from "@ghc/server/path-validation";
+import type { GhcRoute } from "@ghc/server/types";
 import { collectGhcRoutes } from "./github-ghc-scan";
 import {
 	fetchPublicRepoJson,

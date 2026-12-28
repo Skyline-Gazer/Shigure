@@ -30,7 +30,9 @@ export async function fetchJsonWithGatewayBootstrap<T>(
 			);
 			const fallback = await fetch(upstreamUrl, upInit);
 			if (!fallback.ok) {
-				throw new Error(`Bootstrap upstream ${fallback.status}: ${upstreamUrl}`);
+				throw new Error(
+					`Bootstrap upstream ${fallback.status}: ${upstreamUrl}`,
+				);
 			}
 			return { data: (await fallback.json()) as T, source: "upstream" };
 		}

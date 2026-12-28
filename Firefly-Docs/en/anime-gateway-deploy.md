@@ -27,7 +27,7 @@ In `src/config/siteConfig.ts`:
 `wrangler.jsonc` includes:
 
 - `ANIME_CACHE` → R2 bucket `anime-cache` (create in dashboard; name is illustrative)
-- Cron `0 */6 * * *` → `scheduled` in `worker/index.ts` runs snapshot sync
+- Cron `0 20 * * *` (04:00 Asia/Shanghai) → `scheduled` in `worker/index.ts` runs snapshot sync (24h interval)
 
 Secrets / vars (dashboard):
 

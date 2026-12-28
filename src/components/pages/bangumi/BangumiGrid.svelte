@@ -1,4 +1,10 @@
 <script lang="ts">
+import {
+	categoryCountFromManifest,
+	loadCategoryBootstrapPublic,
+	loadFullCategoryByKeyPublic,
+	loadManifest,
+} from "@anime/bangumi/client/public-loader";
 import { onMount } from "svelte";
 import GridSkeleton from "@/components/common/GridSkeleton.svelte";
 import TabNav from "@/components/common/TabNav.svelte";
@@ -21,6 +27,7 @@ interface Props {
 		categoryOrder: string[];
 		pagination: { limit: number; delay: number; maxTotal: number };
 		nsfw?: NsfwMode;
+		usePublicLayer?: boolean;
 	};
 	nsfw?: NsfwMode;
 }
@@ -73,8 +80,28 @@ const categoryMap: Record<string, { name: string; subjectType: number }> = {
 	real: { name: i18n(I18nKey.bangumiCategoryReal), subjectType: 6 },
 };
 
-function handleTabChange(tabId: string) {
+async function handleTabChange(tabId: string) {
 	activeTab = tabId;
+	if (!fetchConfig?.usePublicLayer || dynamicData[tabId]?.length) return;
+	if (!categoryMap[tabId]) return;
+	fetchLoading = true;
+	try {
+		const full = await loadFullCategoryByKeyPublic(
+			fetchConfig.apiUrl,
+			tabId,
+			nsfwMode,
+		);
+		dynamicData = { ...dynamicData, [tabId]: full };
+		const tab = dynamicTabs.find((t) => t.id === tabId);
+		if (tab) tab.count = full.length;
+	} catch (err) {
+		categoryErrors = {
+			...categoryErrors,
+			[tabId]: err instanceof Error ? err.message : String(err),
+		};
+	} finally {
+		fetchLoading = false;
+	}
 }
 
 async function fetchCategory(
@@ -105,7 +132,9 @@ async function fetchCategory(
 		}
 		if (!resp.ok) {
 			const body = await resp.text().catch(() => "");
-			throw new Error(`HTTP ${resp.status}${body ? `: ${body.slice(0, 120)}` : ""}`);
+			throw new Error(
+				`HTTP ${resp.status}${body ? `: ${body.slice(0, 120)}` : ""}`,
+			);
 		}
 		const data = await resp.json();
 		if (data.error) {
@@ -161,9 +190,15 @@ async function loadDynamicData() {
 	const newData: Record<string, UserSubjectCollection[]> = {};
 	const errors: Record<string, string> = {};
 
-	async function loadCategory(catKey: string) {
+	async function loadCategory(catKey: string, bootstrapOnly = false) {
 		const info = categoryMap[catKey];
 		if (!info) return { catKey, skipped: true as const };
+		if (fetchConfig.usePublicLayer) {
+			const filtered = bootstrapOnly
+				? await loadCategoryBootstrapPublic(apiUrl, catKey, nsfwMode)
+				: await loadFullCategoryByKeyPublic(apiUrl, catKey, nsfwMode);
+			return { catKey, name: info.name, filtered, bootstrapOnly };
+		}
 		const data = await fetchCategory(
 			apiUrl,
 			username,
@@ -174,7 +209,27 @@ async function loadDynamicData() {
 		return { catKey, name: info.name, filtered };
 	}
 
-	function mergeResult(result: PromiseSettledResult<Awaited<ReturnType<typeof loadCategory>>>) {
+	function applyPublicTabCounts(
+		manifest: Awaited<ReturnType<typeof loadManifest>>,
+		keys: string[],
+	) {
+		for (const catKey of keys) {
+			const info = categoryMap[catKey];
+			if (!info) continue;
+			const count = categoryCountFromManifest(manifest, catKey, nsfwMode);
+			if (count === 0 && !manifest.categories[catKey]) continue;
+			const existing = newTabs.find((t) => t.id === catKey);
+			if (existing) {
+				existing.count = count;
+			} else {
+				newTabs.push({ id: catKey, name: info.name, count });
+			}
+		}
+	}
+
+	function mergeResult(
+		result: PromiseSettledResult<Awaited<ReturnType<typeof loadCategory>>>,
+	) {
 		if (result.status === "rejected") {
 			return;
 		}
@@ -193,29 +248,63 @@ async function loadDynamicData() {
 		}
 	}
 
+	let manifest: Awaited<ReturnType<typeof loadManifest>> | null = null;
+	if (fetchConfig.usePublicLayer) {
+		try {
+			manifest = await loadManifest(apiUrl);
+			applyPublicTabCounts(manifest, keys);
+			dynamicTabs = [...newTabs];
+		} catch (err) {
+			console.error("[Bangumi] Failed to load manifest:", err);
+		}
+	}
+
 	const primaryKey = animeFirstKeys[0];
 	if (primaryKey) {
 		try {
-			const primary = await loadCategory(primaryKey);
+			const primary = await loadCategory(
+				primaryKey,
+				fetchConfig.usePublicLayer === true,
+			);
 			mergeResult({ status: "fulfilled", value: primary });
 			if (!("skipped" in primary) && primaryKey === "anime") {
-				dynamicTabs = [...newTabs];
+				dynamicTabs = manifest ? [...newTabs] : [...newTabs];
 				dynamicData = { ...newData };
 				activeTab = "anime";
 				fetchLoading = false;
 			}
+			if (
+				fetchConfig.usePublicLayer &&
+				!("skipped" in primary) &&
+				"bootstrapOnly" in primary &&
+				primary.bootstrapOnly
+			) {
+				void loadFullCategoryByKeyPublic(apiUrl, primaryKey, nsfwMode)
+					.then((full) => {
+						dynamicData = { ...dynamicData, [primaryKey]: full };
+						const tab = dynamicTabs.find((t) => t.id === primaryKey);
+						if (tab) tab.count = full.length;
+					})
+					.catch((err) => {
+						console.error(`[Bangumi] Background full load ${primaryKey}:`, err);
+					});
+			}
 		} catch (err) {
-			errors[primaryKey] =
-				err instanceof Error ? err.message : String(err);
+			errors[primaryKey] = err instanceof Error ? err.message : String(err);
 			console.error(`[Bangumi] Failed to fetch ${primaryKey}:`, err);
 		}
 	}
 
-	const restKeys = animeFirstKeys.filter((k) => k !== primaryKey);
-	const results = await Promise.allSettled(restKeys.map((k) => loadCategory(k)));
+	const restKeys = fetchConfig.usePublicLayer
+		? []
+		: animeFirstKeys.filter((k) => k !== primaryKey);
+	const results = await Promise.allSettled(
+		restKeys.map((k) => loadCategory(k)),
+	);
 
 	for (let i = 0; i < results.length; i++) {
-		const result = results[i]!;
+		const result = results[i];
+		if (!result) continue;
 		if (result.status === "rejected") {
 			const catKey = restKeys[i] ?? "unknown";
 			errors[catKey] =
@@ -241,8 +330,7 @@ async function loadDynamicData() {
 	dynamicTabs = newTabs;
 	dynamicData = newData;
 	const preferAnime = newTabs.find((t) => t.id === "anime");
-	activeTab =
-		preferAnime?.id ?? newTabs[0]?.id ?? activeTab;
+	activeTab = preferAnime?.id ?? newTabs[0]?.id ?? activeTab;
 	fetchLoading = false;
 
 	const now = new Date();

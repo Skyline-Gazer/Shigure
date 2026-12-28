@@ -2,4 +2,4 @@ export {
 	evaluateSameOriginAccess,
 	sameOriginResponseHeaders,
 	withSameOriginHeaders,
-} from "../ghc/access";
+} from "@ghc/server/access";

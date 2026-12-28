@@ -1,7 +1,7 @@
 import { siteConfig } from "@/config";
 
 function trimBase(url: string | undefined, fallback: string): string {
-	return (url?.trim().replace(/\/$/, "") || fallback);
+	return url?.trim().replace(/\/$/, "") || fallback;
 }
 
 /** Same-origin or configured public origin for static build fetches. */

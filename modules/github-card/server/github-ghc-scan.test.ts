@@ -6,7 +6,7 @@ import {
 	collectGhcRoutesFromContent,
 	isDraftContent,
 	shouldScanContentFile,
-} from "../../scripts/github-ghc-scan";
+} from "../../../scripts/github-ghc-scan";
 
 describe("collectGhcRoutesFromContent", () => {
 	let tmpDir = "";

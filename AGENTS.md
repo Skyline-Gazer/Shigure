@@ -13,7 +13,7 @@ Use `pnpm`; the `preinstall` script enforces it.
 - `pnpm type-check`: run TypeScript with `--noEmit`.
 - `pnpm format`: format `src` with Biome.
 - `pnpm lint`: run Biome checks and safe fixes on `src` and `scripts`.
-- `pnpm test`: run Vitest (`src/ghc`, `src/agw`, `src/i18n`, `src/utils`).
+- `pnpm test`: run Vitest (`modules/github-card/server`, `modules/anime/server`, `src/i18n`, `src/utils`).
 - `pnpm test:ghc` / `pnpm test:agw`: targeted gateway test suites.
 - `pnpm build`: GHC/AGW manifests, GitHub card data, LQIPs, Astro build, Cloudflare routes, font subsets, inline minify, Pagefind (see `package.json`).
 - `pnpm preview`: preview the production build locally.

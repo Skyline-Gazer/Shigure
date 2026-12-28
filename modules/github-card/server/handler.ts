@@ -1,4 +1,4 @@
-import manifest from "../constants/github-ghc-manifest.json" with {
+import manifest from "@constants/github-ghc-manifest.json" with {
 	type: "json",
 };
 import { evaluateSameOriginAccess, withSameOriginHeaders } from "./access";

@@ -1,4 +1,4 @@
-import { assertPublicRepoMetadata } from "../src/ghc/public-access";
+import { assertPublicRepoMetadata } from "@ghc/server/public-access";
 
 const API_VERSION = "2022-11-28";
 

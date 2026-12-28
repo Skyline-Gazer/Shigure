@@ -7,13 +7,13 @@ import { i18n } from "@/i18n/translation";
 import MainGridLayout from "@/layouts/MainGridLayout.astro";
 import "@/styles/pages/common.css";
 import "@/styles/pages/media-grid.css";
+import { rewriteToGatewayCdnUrls } from "@anime/server/image-core";
 import type { MalListItem } from "@/types/mal";
-import { formatDateI18n } from "@/utils/date-utils";
-import { rewriteToGatewayCdnUrls } from "@/agw/image-core";
 import {
 	isAnimeGatewayEnabled,
 	resolveMalApiBase,
 } from "@/utils/anime-gateway-url";
+import { formatDateI18n } from "@/utils/date-utils";
 import {
 	fetchMalList,
 	type MalCategory,

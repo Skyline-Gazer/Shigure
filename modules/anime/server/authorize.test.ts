@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { authorizeRoute } from "./authorize";
-import type { AgwManifest } from "./types";
+import type { AgwManifest } from "@anime/types";
 
 const manifest: AgwManifest = {
 	version: 1,
 	gatewayEnabled: true,
-	syncIntervalHours: 6,
+	syncIntervalHours: 24,
 	bangumi: { userId: "1143164", subjectTypes: [1, 2, 3, 4] },
 	mal: { username: "cuteleaf", kinds: ["anime", "manga"] },
 };

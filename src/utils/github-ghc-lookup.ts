@@ -1,8 +1,8 @@
+import { resourceIdForRoute } from "@ghc/server/ids";
+import type { GhcManifest, GhcRoute } from "@ghc/server/types";
 import manifest from "@/constants/github-ghc-manifest.json" with {
 	type: "json",
 };
-import { resourceIdForRoute } from "@/ghc/ids";
-import type { GhcManifest, GhcRoute } from "@/ghc/types";
 
 const whitelist = manifest as GhcManifest;
 

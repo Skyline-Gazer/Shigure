@@ -1,4 +1,4 @@
-import type { AgwBindings, AgwExecutionContext, AgwManifest } from "../types";
+import type { AgwBindings, AgwExecutionContext, AgwManifest } from "@anime/types";
 import {
 	bgmActivePointerKey,
 	malActivePointerKey,
@@ -21,13 +21,14 @@ import {
 	rewriteLazyCdnUrls,
 	storeImageFromUpstream,
 } from "../images";
-import type { UserSubjectCollection } from "../../types/bangumi";
-import type { MalListItem } from "../../types/mal";
+import type { UserSubjectCollection } from "@/types/bangumi";
+import type { MalListItem } from "@/types/mal";
 import {
 	collectSubjectIdsWithUnknownNsfw,
 	mergeBgmNsfwFromCache,
 	refreshBgmNsfwBudgeted,
 } from "../bangumi/nsfw";
+import { publishBgmPublicCategory } from "../publish/bgm-public";
 import {
 	releaseSyncLock,
 	tryAcquireSyncLock,
@@ -119,6 +120,9 @@ async function runSyncInner(
 			budget = result.budget;
 			cursor = result.cursor;
 		}
+		if (manifest.bangumi) {
+			await refreshBgmPublicFromActiveSnapshots(bucket, manifest);
+		}
 		if (budget > 0 && !cursor) {
 			await writeSyncCursor(bucket, null);
 		} else if (cursor) {
@@ -129,6 +133,28 @@ async function runSyncInner(
 			await writeSyncCursor(bucket, { ...cursor, budgetRemaining: budget });
 		}
 		throw err;
+	}
+}
+
+async function refreshBgmPublicFromActiveSnapshots(
+	bucket: R2Bucket,
+	manifest: AgwManifest,
+): Promise<void> {
+	const cfg = manifest.bangumi;
+	if (!cfg) return;
+	for (const subjectType of cfg.subjectTypes) {
+		const snap = await readActiveSnapshot<UserSubjectCollection[]>(
+			bucket,
+			bgmActivePointerKey(cfg.userId, subjectType),
+		);
+		if (!snap?.data) continue;
+		await mergeBgmNsfwFromCache(bucket, snap.data);
+		await publishBgmPublicCategory(
+			bucket,
+			cfg.userId,
+			subjectType,
+			snap.data,
+		);
 	}
 }
 
@@ -296,8 +322,8 @@ async function syncBangumiIncremental(
 	env: AgwBindings,
 	manifest: AgwManifest,
 	budget: number,
-	cursor?: import("../types").SyncCursor,
-): Promise<{ budget: number; cursor?: import("../types").SyncCursor }> {
+	cursor?: import("@anime/types").SyncCursor,
+): Promise<{ budget: number; cursor?: import("@anime/types").SyncCursor }> {
 	const cfg = manifest.bangumi!;
 	const upstream =
 		env.AGW_UPSTREAM_BGM?.replace(/\/$/, "") || "https://api.bgm.tv";
@@ -408,8 +434,8 @@ async function syncMalIncremental(
 	env: AgwBindings,
 	manifest: AgwManifest,
 	budget: number,
-	cursor?: import("../types").SyncCursor,
-): Promise<{ budget: number; cursor?: import("../types").SyncCursor }> {
+	cursor?: import("@anime/types").SyncCursor,
+): Promise<{ budget: number; cursor?: import("@anime/types").SyncCursor }> {
 	const cfg = manifest.mal!;
 	const clientId = env.MAL_CLIENT_ID?.trim();
 	if (!clientId) return { budget, cursor: undefined };

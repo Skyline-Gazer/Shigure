@@ -1,3 +1,20 @@
+export type BgmPublicManifestRoute = {
+	provider: "bgm";
+	kind: "public-manifest";
+};
+
+export type BgmPublicIndexRoute = {
+	provider: "bgm";
+	kind: "public-index";
+	hash: string;
+};
+
+export type BgmPublicChunkRoute = {
+	provider: "bgm";
+	kind: "public-chunk";
+	hash: string;
+};
+
 export type BangumiCollectionsRoute = {
 	provider: "bgm";
 	kind: "collections";
@@ -25,6 +42,9 @@ export type CdnRoute = {
 
 export type AgwRoute =
 	| BangumiCollectionsRoute
+	| BgmPublicManifestRoute
+	| BgmPublicIndexRoute
+	| BgmPublicChunkRoute
 	| MalListRoute
 	| CdnRoute
 	| { provider: "internal"; kind: "sync" };
@@ -56,6 +76,20 @@ export function parseAgwRequest(url: URL): ParseResult {
 
 	if (parts[1] === "internal" && parts[2] === "sync") {
 		return { ok: true, route: { provider: "internal", kind: "sync" } };
+	}
+
+	if (parts[1] === "bgm" && parts[2] === "manifest.json" && parts.length === 3) {
+		return { ok: true, route: { provider: "bgm", kind: "public-manifest" } };
+	}
+
+	if (parts[1] === "bgm" && parts[2] === "indexes" && parts.length === 4) {
+		const hash = parts[3]!.replace(/\.json$/i, "");
+		return { ok: true, route: { provider: "bgm", kind: "public-index", hash } };
+	}
+
+	if (parts[1] === "bgm" && parts[2] === "chunks" && parts.length === 4) {
+		const hash = parts[3]!.replace(/\.json$/i, "");
+		return { ok: true, route: { provider: "bgm", kind: "public-chunk", hash } };
 	}
 
 	if (parts[1] === "bgm" && parts[2] === "v0") {

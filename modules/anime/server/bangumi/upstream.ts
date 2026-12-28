@@ -1,4 +1,4 @@
-import type { UserSubjectCollection } from "../../types/bangumi";
+import type { UserSubjectCollection } from "@/types/bangumi";
 
 const DEFAULT_BGM = "https://api.bgm.tv";
 

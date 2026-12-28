@@ -1,4 +1,4 @@
-import type { SnapshotPointer, SyncCursor } from "./types";
+import type { SnapshotPointer, SyncCursor } from "@anime/types";
 
 export const META_PREFIX = "meta/";
 export const BGM_SNAPSHOT_PREFIX = "bgm/snapshots/";

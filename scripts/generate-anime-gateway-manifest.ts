@@ -33,7 +33,7 @@ async function main() {
 	const manifest: Record<string, unknown> = {
 		version: 1,
 		gatewayEnabled,
-		syncIntervalHours: siteConfig.animeGateway?.syncIntervalHours ?? 6,
+		syncIntervalHours: siteConfig.animeGateway?.syncIntervalHours ?? 24,
 	};
 
 	const userId = siteConfig.bangumi?.userId?.trim();
