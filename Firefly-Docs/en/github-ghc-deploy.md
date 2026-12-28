@@ -6,7 +6,7 @@ Shigure (fork of [Firefly](https://github.com/CuteLeaf/Firefly)) serves whitelis
 
 | Target | Build | Runtime `/ghc` | Notes |
 |--------|--------|----------------|-------|
-| **Cloudflare Workers** | `pnpm build` (`wrangler.jsonc` → `worker/index.ts`, assets `./dist`) | Yes | Set `GITHUB_CACHE` KV + `GITHUB_TOKEN` optionally |
+| **Cloudflare Workers** | `pnpm build` (`wrangler.jsonc` → `worker/index.ts`, assets `./dist`) | Yes | Cache API is enough; optional `GITHUB_CACHE` KV + `GITHUB_TOKEN` in the dashboard |
 | **Cloudflare Pages** | `pnpm build` → `dist/` | Yes via `functions/ghc/[[path]].ts` | Owner-managed; not the deleted `pages` git branch |
 | **Vercel / static** | `pnpm build` | No | Snapshots only |
 | **GitHub Pages** | — | No | **Not used** (no GitHub Actions deploy workflow) |
@@ -40,7 +40,7 @@ Then open `http://localhost:8788` and confirm `/ghc/i/{id}` returns `X-Cache: MI
 
 ## Cloudflare Workers (static assets + worker)
 
-`wrangler.jsonc` points `main` to `worker/index.ts` and serves static files from `./dist` after a normal `pnpm build`.
+`wrangler.jsonc` points `main` to `worker/index.ts` and serves static files from `./dist` after a normal `pnpm build`. **No KV namespace is declared in `wrangler.jsonc`** — `/ghc` uses the Workers Cache API (`caches.default`) by default. Bind `GITHUB_CACHE` only when you want cross-colo persistence and stale-while-revalidate across cold starts.
 
 If you build with `CF_WORKERS=1` (Astro Cloudflare adapter), static HTML lives under `dist/client/` — set `assets.directory` to `./dist/client` in that environment.
 
