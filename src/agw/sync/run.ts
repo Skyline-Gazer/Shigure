@@ -152,7 +152,17 @@ async function syncBangumiIncremental(
 				env.BANGUMI_ACCESS_TOKEN,
 			);
 			budget -= 1;
-			if (batch.length === 0 && items.length === 0) break;
+			if (batch.length === 0 && items.length === 0) {
+				await publishSnapshot(
+					bucket,
+					bgmActivePointerKey(cfg.userId, subjectType),
+					partialKey,
+					[],
+					0,
+				);
+				cursor = undefined;
+				break;
+			}
 
 			items = items.concat(batch);
 			offset += 50;

@@ -10,12 +10,10 @@ import { filterNsfw, isBangumiNsfw } from "@/utils/nsfw-utils";
 import BangumiSection from "./BangumiSection.svelte";
 
 interface Props {
-	// 静态模式：直接传入数据
 	tabs?: Array<{ id: string; name: string; count: number }>;
 	initialActiveTab?: string;
 	bangumiData?: Record<string, UserSubjectCollection[]>;
 	subjectBaseUrl?: string;
-	// 动态模式：传入获取配置
 	fetchConfig?: {
 		username: string;
 		apiUrl: string;
@@ -24,7 +22,7 @@ interface Props {
 		pagination: { limit: number; delay: number; maxTotal: number };
 		nsfw?: NsfwMode;
 	};
-	nsfw?: NsfwMode; // NSFW 处理："off" | "blur" | "hide"
+	nsfw?: NsfwMode;
 }
 
 const {
@@ -40,33 +38,30 @@ const nsfwMode = $derived(nsfw ?? fetchConfig?.nsfw ?? "off");
 
 const isDynamic = $derived(!!fetchConfig);
 
-// 状态
 let activeTab = $state("");
 let fetchLoading = $state(false);
 const loading = $derived(isDynamic && fetchLoading);
-let error = $state(false);
+let pageError = $state(false);
 
-// 初始化 activeTab / 当 fetchConfig 变化时重置状态
 $effect(() => {
 	if (initialActiveTab) {
 		activeTab = initialActiveTab;
 	}
 	if (fetchConfig) {
 		fetchLoading = true;
-		error = false;
+		pageError = false;
 	}
 });
 let errorTitle = $state("");
 let errorDesc = $state("");
 let updateTimestamp = $state("");
+let categoryErrors = $state<Record<string, string>>({});
 
-// 动态模式的数据
 let dynamicTabs = $state<Array<{ id: string; name: string; count: number }>>(
 	[],
 );
 let dynamicData = $state<Record<string, UserSubjectCollection[]>>({});
 
-// 合并后的数据
 const tabs = $derived(staticTabs || dynamicTabs);
 const bangumiData = $derived(staticData || dynamicData);
 
@@ -96,8 +91,14 @@ async function fetchCategory(
 		if (maxTotal > 0 && allItems.length >= maxTotal) break;
 		const url = `${apiUrl}/v0/users/${username}/collections?subject_type=${subjectType}&limit=${limit}&offset=${offset}`;
 		const resp = await fetch(url, { headers: { Accept: "application/json" } });
-		if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+		if (!resp.ok) {
+			const body = await resp.text().catch(() => "");
+			throw new Error(`HTTP ${resp.status}${body ? `: ${body.slice(0, 120)}` : ""}`);
+		}
 		const data = await resp.json();
+		if (data.error) {
+			throw new Error(String(data.error));
+		}
 		const batch: UserSubjectCollection[] = data.data || [];
 		if (batch.length > 0) {
 			allItems.push(...batch);
@@ -111,64 +112,86 @@ async function fetchCategory(
 	return allItems;
 }
 
+function orderedCategoryKeys(
+	categories: Record<string, boolean>,
+	categoryOrder: string[],
+): string[] {
+	const enabled: string[] = [];
+	for (const [k, v] of Object.entries(categories)) {
+		if (v) enabled.push(k);
+	}
+	enabled.sort((a, b) => {
+		const ai = categoryOrder.indexOf(a);
+		const bi = categoryOrder.indexOf(b);
+		if (ai === -1 && bi === -1) return 0;
+		if (ai === -1) return 1;
+		if (bi === -1) return -1;
+		return ai - bi;
+	});
+	return enabled;
+}
+
 async function loadDynamicData() {
 	if (!fetchConfig) return;
 	const { username, apiUrl, categories, categoryOrder, pagination } =
 		fetchConfig;
 
-	const enabled: string[] = [];
-	for (const [k, v] of Object.entries(categories)) {
-		if (v) enabled.push(k);
-	}
-	if (categoryOrder.length > 0) {
-		enabled.sort((a, b) => {
-			const ai = categoryOrder.indexOf(a);
-			const bi = categoryOrder.indexOf(b);
-			if (ai === -1 && bi === -1) return 0;
-			if (ai === -1) return 1;
-			if (bi === -1) return -1;
-			return ai - bi;
-		});
-	}
-
+	const keys = orderedCategoryKeys(categories, categoryOrder);
 	const newTabs: Array<{ id: string; name: string; count: number }> = [];
 	const newData: Record<string, UserSubjectCollection[]> = {};
+	const errors: Record<string, string> = {};
 
-	for (const catKey of enabled) {
-		const info = categoryMap[catKey];
-		if (!info) continue;
-		try {
+	const results = await Promise.allSettled(
+		keys.map(async (catKey) => {
+			const info = categoryMap[catKey];
+			if (!info) return { catKey, skipped: true as const };
 			const data = await fetchCategory(
 				apiUrl,
 				username,
 				info.subjectType,
 				pagination,
 			);
-			// NSFW 拦截：hide 模式下过滤掉 NSFW 条目，保持标签页计数一致
 			const filtered = filterNsfw(data, nsfwMode, isBangumiNsfw);
-			newData[catKey] = filtered;
-			newTabs.push({ id: catKey, name: info.name, count: filtered.length });
-		} catch (e) {
-			console.error(`[Bangumi] Failed to fetch ${catKey} data:`, e);
-			fetchLoading = false;
-			error = true;
-			errorTitle = i18n(I18nKey.bangumiFetchError);
-			errorDesc = i18n(I18nKey.bangumiFetchErrorDesc);
-			return;
+			return { catKey, name: info.name, filtered };
+		}),
+	);
+
+	for (const result of results) {
+		if (result.status === "rejected") {
+			const idx = results.indexOf(result);
+			const catKey = keys[idx] ?? "unknown";
+			errors[catKey] =
+				result.reason instanceof Error
+					? result.reason.message
+					: String(result.reason);
+			console.error(`[Bangumi] Failed to fetch ${catKey}:`, result.reason);
+			continue;
 		}
+		const value = result.value;
+		if ("skipped" in value) continue;
+		newData[value.catKey] = value.filtered;
+		newTabs.push({
+			id: value.catKey,
+			name: value.name,
+			count: value.filtered.length,
+		});
 	}
 
-	if (newTabs.length === 0 || newTabs.every((t) => t.count === 0)) {
+	categoryErrors = errors;
+
+	if (newTabs.length === 0) {
 		fetchLoading = false;
-		error = true;
-		errorTitle = i18n(I18nKey.bangumiNoData);
-		errorDesc = i18n(I18nKey.bangumiNoDataDescription);
+		pageError = true;
+		errorTitle = i18n(I18nKey.bangumiFetchError);
+		errorDesc = i18n(I18nKey.bangumiFetchErrorDesc);
 		return;
 	}
 
 	dynamicTabs = newTabs;
 	dynamicData = newData;
-	activeTab = newTabs[0].id;
+	const preferAnime = newTabs.find((t) => t.id === "anime");
+	activeTab =
+		preferAnime?.id ?? newTabs[0]?.id ?? activeTab;
 	fetchLoading = false;
 
 	const now = new Date();
@@ -176,7 +199,6 @@ async function loadDynamicData() {
 	updateTimestamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
 }
 
-// 从 URL hash 恢复 tab
 function restoreTabFromHash() {
 	if (!isDynamic) {
 		const hash = window.location.hash.replace(/^#/, "");
@@ -201,7 +223,7 @@ onMount(async () => {
 
 {#if isDynamic && loading}
   <GridSkeleton />
-{:else if isDynamic && error}
+{:else if isDynamic && pageError}
   <div class="text-center py-16">
     <div class="inline-flex items-center justify-center w-16 h-16 bg-(--btn-regular-bg) rounded-full mb-6 border border-(--line-divider)">
       <span class="text-[2rem] text-red-500">⚠</span>
@@ -210,6 +232,12 @@ onMount(async () => {
     <p class="text-black/60 dark:text-white/60 mb-4 max-w-md mx-auto">{errorDesc}</p>
   </div>
 {:else if tabs.length > 0}
+  {#if Object.keys(categoryErrors).length > 0}
+    <p class="text-sm text-amber-600 dark:text-amber-400 mb-3 text-center">
+      {i18n(I18nKey.bangumiFetchError)} ({Object.keys(categoryErrors).length})
+    </p>
+  {/if}
+
   <TabNav {tabs} {activeTab} onTabChange={handleTabChange} />
 
   {#each tabs as tab (tab.id)}

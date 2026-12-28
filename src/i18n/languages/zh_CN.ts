@@ -132,7 +132,7 @@ export const zh_CN: Translation = {
 	[Key.bangumiEmptyReason]: "可能的原因：用户名不存在、网络连接问题或API限制",
 	[Key.bangumiFetchError]: "Bangumi 数据拉取失败",
 	[Key.bangumiFetchErrorDesc]:
-		"构建时从 Bangumi API 获取数据失败，该页面内容暂不可用。",
+		"无法从 Bangumi 网关加载收藏数据，请稍后刷新重试。",
 
 	// 番组分类
 	[Key.bangumiCategoryBook]: "书籍",
