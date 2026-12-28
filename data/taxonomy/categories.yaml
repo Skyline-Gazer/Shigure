@@ -1,0 +1,10 @@
+terms:
+  - id: network
+    slug: network
+    names:
+      zh-cn: 网络
+      en: Networking
+    strings:
+      ja: ネットワーク
+    aliases:
+      - 网路

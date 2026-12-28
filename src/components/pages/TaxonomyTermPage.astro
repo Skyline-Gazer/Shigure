@@ -1,0 +1,59 @@
+---
+import type { TaxonomyTermPageProps } from "@/types/taxonomyTermPage";
+import Pagination from "@/components/common/Pagination.astro";
+import PostCard from "@/components/layout/PostCard.astro";
+import I18nKey from "@/i18n/i18nKey";
+import { i18n } from "@/i18n/translation";
+import MainGridLayout from "@/layouts/MainGridLayout.astro";
+import { postPermalinkSlug } from "@/utils/content-utils";
+import { getPostUrlBySlug } from "@/utils/url-utils";
+export type Props = TaxonomyTermPageProps;
+
+const { page, kind, termTitle } = Astro.props as Props;
+const label =
+	kind === "category" ? i18n(I18nKey.categories) : i18n(I18nKey.tags);
+const heading = `${label} · ${termTitle}`;
+const len = page.data.length;
+---
+
+<MainGridLayout title={heading} heading={heading}>
+  <div class="card-base px-8 py-6 mb-4">
+    <p class="text-sm text-30">
+      {label} / <span class="text-(--primary) font-semibold">{termTitle}</span>
+      <span class="ml-2">· {page.total} {i18n(I18nKey.postsCount)}</span>
+    </p>
+  </div>
+
+  <div class="flex flex-col gap-4 mb-4">
+    {
+      page.data.map((item, index) => (
+        <PostCard
+          entry={item}
+          title={item.data.title}
+          tags={item.data.tags}
+          category={item.data.category}
+          published={item.data.published}
+          updated={item.data.updated}
+          url={getPostUrlBySlug(postPermalinkSlug(item))}
+          image={item.data.image}
+          description={item.data.description}
+          draft={item.data.draft}
+          pinned={item.data.pinned}
+          loading={index < 2 ? "eager" : "lazy"}
+          class:list="onload-animation post-card-item"
+          style={`animation-delay: calc(var(--content-delay) + ${index * 50}ms);`}
+        />
+      ))
+    }
+  </div>
+
+  {
+    page.total > page.size && (
+      <Pagination
+        class="mx-auto onload-animation"
+        page={page}
+        style={`animation-delay: calc(var(--content-delay) + ${len * 50}ms)`}
+      />
+    )
+  }
+</MainGridLayout>

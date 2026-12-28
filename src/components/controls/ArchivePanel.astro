@@ -6,10 +6,15 @@ import { getSortedPostsList } from "@/utils/content-utils";
 import { isDateOnly } from "@/utils/date-utils";
 import { postPermalinkSlug } from "@/utils/content-utils";
 import { getPostUrlBySlug, url } from "@/utils/url-utils";
+import { buildLegacyArchiveRedirectMap } from "@/utils/taxonomy-service";
+import { getTaxonomyRegistry } from "@/utils/taxonomy-service";
+import { getPostContentLocale } from "@/utils/post-translation-identity";
 
 // 归档列表：全量按年分组，服务端渲染。筛选（?tag=/?category=/?uncategorized）
 // 与年份折叠由客户端脚本处理——数据本身在构建期已全部就绪。
 const sortedPostsList = await getSortedPostsList();
+const taxonomyRegistry = await getTaxonomyRegistry();
+const legacyRedirects = await buildLegacyArchiveRedirectMap();
 
 // 严格按发布时间倒序（不受置顶影响），镜像原 Svelte 版行为
 const posts = sortedPostsList
@@ -73,6 +78,25 @@ const i18nStrings = {
 const tagsBaseUrl = url("/tags/");
 const categoriesBaseUrl = url("/categories/");
 const foldOnFilter = collapseAllButFirst;
+
+function taxonomySlugsForPost(
+	post: (typeof posts)[number],
+): { categorySlug: string; tagSlugs: string[] } {
+	const row = {
+		id: post.id,
+		data: post.data,
+		contentLocale: getPostContentLocale(
+			post.id,
+			post.data.lang,
+			siteConfig.lang,
+		),
+	};
+	const categorySlug = taxonomyRegistry.resolvePostCategory(row).slug;
+	const tagSlugs = taxonomyRegistry
+		.resolvePostTags(row)
+		.map((term) => term.slug);
+	return { categorySlug, tagSlugs };
+}
 ---
 
 <archive-panel
@@ -125,13 +149,17 @@ const foldOnFilter = collapseAllButFirst;
         </button>
 
         <div class="archive-year-content" hidden={collapsed}>
-          {group.posts.map((post) => (
+          {group.posts.map((post) => {
+            const slugs = taxonomySlugsForPost(post);
+            return (
             <a
               href={getPostUrlBySlug(postPermalinkSlug(post))}
               aria-label={post.data.title}
               class="archive-post group btn-plain block! h-10 w-full rounded-lg hover:text-[initial]"
               data-tags={JSON.stringify(post.data.tags || [])}
               data-category={post.data.category || ""}
+              data-category-slug={slugs.categorySlug}
+              data-tag-slugs={JSON.stringify(slugs.tagSlugs)}
             >
               <div class="flex flex-row justify-start items-center h-full">
                 {/* date */}
@@ -170,7 +198,8 @@ const foldOnFilter = collapseAllButFirst;
                 </div>
               </div>
             </a>
-          ))}
+            );
+          })}
         </div>
       </div>
     );
@@ -186,7 +215,7 @@ const foldOnFilter = collapseAllButFirst;
   }
 </style>
 
-<script is:inline define:vars={{ i18nStrings, tagsBaseUrl, categoriesBaseUrl }}>
+<script is:inline define:vars={{ i18nStrings, tagsBaseUrl, categoriesBaseUrl, legacyRedirects }}>
   class ArchivePanel extends HTMLElement {
     constructor() {
       super();
@@ -205,11 +234,47 @@ const foldOnFilter = collapseAllButFirst;
       const hasFilter = tags.length > 0 || categories.length > 0 || !!uncategorized;
 
       if (hasFilter) {
+        const redirected = this.maybeRedirectLegacyFilter(
+          tags,
+          categories,
+          !!uncategorized,
+        );
+        if (redirected) return;
         this.applyFilter(tags, categories, !!uncategorized);
         this.updateBannerTitle(tags, categories, !!uncategorized);
       }
 
       this.bindYearToggles();
+    }
+
+    localePrefixFromPathname() {
+      const parts = window.location.pathname.split("/").filter(Boolean);
+      const maybeLocale = parts[0];
+      const known = ["en", "ja", "ko", "es", "ru", "zh-cn", "zh-tw"];
+      if (maybeLocale && known.includes(maybeLocale.toLowerCase())) {
+        return `/${maybeLocale}`;
+      }
+      return "";
+    }
+
+    maybeRedirectLegacyFilter(tags, categories, uncategorized) {
+      if (categories.length + tags.length !== 1 || uncategorized) return false;
+      const prefix = this.localePrefixFromPathname();
+      if (tags.length === 1) {
+        const target = legacyRedirects.tags[tags[0]];
+        if (target) {
+          window.location.replace(`${prefix}${target}`);
+          return true;
+        }
+      }
+      if (categories.length === 1) {
+        const target = legacyRedirects.categories[categories[0]];
+        if (target) {
+          window.location.replace(`${prefix}${target}`);
+          return true;
+        }
+      }
+      return false;
     }
 
     // 按筛选条件隐藏不匹配的文章行，重算每年计数，隐藏空年份，重新折叠
