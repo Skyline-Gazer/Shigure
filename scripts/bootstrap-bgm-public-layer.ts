@@ -2,13 +2,16 @@
  * One-off: publish public/bgm/{userId}/ from existing R2 snapshots (no upstream sync).
  * Requires `wrangler` auth and anime-cache bucket access.
  */
-import { execFileSync } from "node:child_process";
+import { execFile } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { promisify } from "node:util";
+import { publishBgmPublicCategory } from "../modules/anime/server/publish/bgm-public";
 import {
-	publishBgmPublicCategory,
-} from "../modules/anime/server/publish/bgm-public";
+	bgmNsfwSubjectCacheKey,
+	mergeBgmNsfwFromCache,
+} from "../modules/anime/server/bangumi/nsfw";
 import {
 	bgmActivePointerKey,
 	readActiveSnapshot,
@@ -18,46 +21,54 @@ import animeGatewayManifest from "../src/constants/anime-gateway-manifest.json" 
 	type: "json",
 };
 
+const execFileAsync = promisify(execFile);
 const BUCKET = "anime-cache";
+const WRANGLER = join(process.cwd(), "node_modules", ".bin", "wrangler");
 
 class WranglerR2Bucket {
 	#dir: string;
+	#getCache = new Map<string, string>();
 
 	constructor() {
 		this.#dir = mkdtempSync(join(tmpdir(), "bgm-public-bootstrap-"));
 	}
 
-	head(key: string): Promise<R2Object | null> {
+	async head(key: string): Promise<R2Object | null> {
 		try {
-			execFileSync(
-				"npx",
-				["wrangler", "r2", "object", "head", `${BUCKET}/${key}`, "--remote"],
-				{ stdio: "pipe" },
-			);
-			return Promise.resolve({} as R2Object);
+			await execFileAsync(WRANGLER, [
+				"r2",
+				"object",
+				"head",
+				`${BUCKET}/${key}`,
+				"--remote",
+			]);
+			return {} as R2Object;
 		} catch {
-			return Promise.resolve(null);
+			return null;
 		}
 	}
 
 	async get(key: string): Promise<R2ObjectBody | null> {
+		const cached = this.#getCache.get(key);
+		if (cached !== undefined) {
+			return {
+				text: async () => cached,
+				json: async () => JSON.parse(cached) as unknown,
+			} as R2ObjectBody;
+		}
 		const out = join(this.#dir, `get-${key.replace(/[/\\]/g, "_")}.json`);
 		try {
-			execFileSync(
-				"npx",
-				[
-					"wrangler",
-					"r2",
-					"object",
-					"get",
-					`${BUCKET}/${key}`,
-					"--remote",
-					"--file",
-					out,
-				],
-				{ stdio: "pipe" },
-			);
+			await execFileAsync(WRANGLER, [
+				"r2",
+				"object",
+				"get",
+				`${BUCKET}/${key}`,
+				"--remote",
+				"--file",
+				out,
+			]);
 			const text = readFileSync(out, "utf8");
+			this.#getCache.set(key, text);
 			return {
 				text: async () => text,
 				json: async () => JSON.parse(text) as unknown,
@@ -75,27 +86,44 @@ class WranglerR2Bucket {
 		const body = typeof value === "string" ? value : JSON.stringify(value);
 		const out = join(this.#dir, `put-${Date.now()}.json`);
 		writeFileSync(out, body);
-		execFileSync(
-			"npx",
-			[
-				"wrangler",
-				"r2",
-				"object",
-				"put",
-				`${BUCKET}/${key}`,
-				"--remote",
-				"--file",
-				out,
-				"--content-type",
-				"application/json; charset=utf-8",
-			],
-			{ stdio: "inherit" },
-		);
+		await execFileAsync(WRANGLER, [
+			"r2",
+			"object",
+			"put",
+			`${BUCKET}/${key}`,
+			"--remote",
+			"--file",
+			out,
+			"--content-type",
+			"application/json; charset=utf-8",
+		]);
 	}
 
 	dispose(): void {
 		rmSync(this.#dir, { recursive: true, force: true });
 	}
+}
+
+async function prefetchNsfwEntries(
+	bucket: WranglerR2Bucket,
+	items: UserSubjectCollection[],
+): Promise<void> {
+	const ids = [...new Set(items.map((i) => i.subject_id))];
+	const concurrency = 20;
+	let cursor = 0;
+	let done = 0;
+	await Promise.all(
+		Array.from({ length: concurrency }, async () => {
+			while (cursor < ids.length) {
+				const id = ids[cursor++]!;
+				await bucket.get(bgmNsfwSubjectCacheKey(id));
+				done += 1;
+				if (done % 50 === 0) {
+					console.log(`[bootstrap] nsfw prefetch ${done}/${ids.length}`);
+				}
+			}
+		}),
+	);
 }
 
 async function main(): Promise<void> {
@@ -105,6 +133,7 @@ async function main(): Promise<void> {
 		process.exit(1);
 	}
 	const bucket = new WranglerR2Bucket() as unknown as R2Bucket;
+	const wranglerBucket = bucket as unknown as WranglerR2Bucket;
 	let totalChunks = 0;
 	let totalIndexes = 0;
 	let manifestWrites = 0;
@@ -122,6 +151,15 @@ async function main(): Promise<void> {
 				);
 				continue;
 			}
+			console.log(
+				`[bootstrap] prefetch NSFW for subject_${subjectType} (${snap.data.length} items)…`,
+			);
+			await prefetchNsfwEntries(wranglerBucket, snap.data);
+			await mergeBgmNsfwFromCache(bucket, snap.data);
+			const falseCount = snap.data.filter(
+				(x) => x.subject?.nsfw === false,
+			).length;
+			console.log(`[bootstrap] nsfw false count after merge: ${falseCount}`);
 			const result = await publishBgmPublicCategory(
 				bucket,
 				cfg.userId,
@@ -132,18 +170,18 @@ async function main(): Promise<void> {
 			totalIndexes += result.wroteIndexes;
 			if (result.wroteManifest) manifestWrites += 1;
 			console.log(
-				`[bootstrap] subject_${subjectType} items=${snap.data.length} wroteChunks=${result.wroteChunks} reusedChunks=${result.reusedChunks} wroteIndex=${result.wroteIndexes} wroteManifest=${result.wroteManifest}`,
+				`[bootstrap] subject_${subjectType} wroteChunks=${result.wroteChunks} reusedChunks=${result.reusedChunks} wroteIndex=${result.wroteIndexes} wroteManifest=${result.wroteManifest}`,
 			);
 		}
 		console.log(
 			`[bootstrap] done chunks=${totalChunks} indexes=${totalIndexes} manifestWrites=${manifestWrites}`,
 		);
 	} finally {
-		(bucket as unknown as WranglerR2Bucket).dispose();
+		wranglerBucket.dispose();
 	}
 }
 
-main().catch((err) => {
+void main().catch((err) => {
 	console.error(err);
 	process.exit(1);
 });

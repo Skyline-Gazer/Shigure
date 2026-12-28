@@ -41,6 +41,7 @@ const chunkCache = new Map<string, BgmPublicChunk>();
 async function fetchJson<T>(url: string, signal?: AbortSignal): Promise<T> {
 	const resp = await fetch(url, {
 		headers: { Accept: "application/json" },
+		cache: "no-cache",
 		signal,
 	});
 	if (!resp.ok) {
