@@ -23,4 +23,11 @@ describe("getCanonicalUrl", () => {
 		const about = new URL("https://example.com/about/?x=1");
 		expect(getCanonicalUrl(about)).toBe(about.toString());
 	});
+
+	it("strips query strings on taxonomy term pages", () => {
+		const tag = new URL("https://example.com/tags/demo/?ref=x");
+		expect(getCanonicalUrl(tag)).toBe("https://example.com/tags/demo/");
+		const paged = new URL("https://example.com/categories/net/2/?utm=1");
+		expect(getCanonicalUrl(paged)).toBe("https://example.com/categories/net/2/");
+	});
 });

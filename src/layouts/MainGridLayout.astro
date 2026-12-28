@@ -38,6 +38,13 @@ interface Props {
 		minutes?: number;
 	};
 	heading?: string;
+	hreflangAlternates?: { tag: string; href: string }[];
+	taxonomyNavContext?: {
+		kind: string;
+		slug: string;
+		page: number;
+		localeMaxPages: Record<string, number>;
+	};
 }
 
 const backgroundImages = getBackgroundImages();
@@ -56,6 +63,8 @@ const {
 	headings = [],
 	bannerPostMeta,
 	heading,
+	hreflangAlternates,
+	taxonomyNavContext,
 } = Astro.props;
 
 const isHomePageCheck = isHomePage(Astro.url.pathname);
@@ -83,7 +92,7 @@ const {
 } = sidebar;
 ---
 
-<Layout title={title} description={description} lang={lang} setOGTypeArticle={setOGTypeArticle} postSlug={postSlug} postCoverImage={postCoverImage} ogImageWidth={ogImageWidth} ogImageHeight={ogImageHeight} ogImageAlt={ogImageAlt} hasWallpaper={hasWallpaper}>
+<Layout title={title} description={description} lang={lang} setOGTypeArticle={setOGTypeArticle} postSlug={postSlug} postCoverImage={postCoverImage} ogImageWidth={ogImageWidth} ogImageHeight={ogImageHeight} ogImageAlt={ogImageAlt} hasWallpaper={hasWallpaper} hreflangAlternates={hreflangAlternates}>
 
 <slot slot="head" name="head" />
 <HeaderTopRow navbarMode={navbarMode} navbarWidthFull={navbarWidthFull} />
@@ -122,6 +131,16 @@ const {
                     id="swup-container"
                     class="transition-main"
                     data-current-post-category={postCategory || ""}
+                    {...(taxonomyNavContext
+                        ? {
+                                "data-taxonomy-kind": taxonomyNavContext.kind,
+                                "data-taxonomy-slug": taxonomyNavContext.slug,
+                                "data-taxonomy-page": String(taxonomyNavContext.page),
+                                "data-taxonomy-locale-max-pages": JSON.stringify(
+                                    taxonomyNavContext.localeMaxPages,
+                                ),
+                            }
+                        : {})}
                 >
                 {/* 为每个页面提供一个隐藏的h1标题，用于SEO和可访问性 */}
                 <h1 class="sr-only">{heading || title}</h1>

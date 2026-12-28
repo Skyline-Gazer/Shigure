@@ -1,4 +1,6 @@
 import { siteConfig } from "@/config";
+import { parseTaxonomyTermRoute } from "@/utils/taxonomy-route";
+import { resolveTaxonomyTermLanguageNavigation } from "@/utils/taxonomy-i18n-seo";
 import {
 	clearUiLanguageCookie,
 	languageKey,
@@ -40,6 +42,27 @@ export function resolveUiLanguageNavigation(
 	const standard = standardUiLanguageKey();
 	const { path } = routeInfo(location.pathname);
 	const base = baseUrl.replace(/\/$/, "");
+
+	if (typeof document !== "undefined" && parseTaxonomyTermRoute(path)) {
+		const container = document.getElementById("swup-container");
+		const raw = container?.dataset.taxonomyLocaleMaxPages;
+		if (raw) {
+			try {
+				const localeMaxPages = JSON.parse(raw) as Record<string, number>;
+				const taxonomyNav = resolveTaxonomyTermLanguageNavigation(
+					targetKey,
+					location.pathname,
+					localeMaxPages,
+					baseUrl,
+					location.search,
+					location.hash,
+				);
+				if (taxonomyNav) return taxonomyNav;
+			} catch {
+				/* invalid embedded nav context */
+			}
+		}
+	}
 
 	if (uiPath(path)) {
 		const prefix = targetKey === standard ? "" : `/${targetKey}`;
