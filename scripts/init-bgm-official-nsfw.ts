@@ -145,13 +145,35 @@ async function fetchSubjectNsfw(
 	subjectId: number,
 ): Promise<{ entry: BgmNsfwCacheEntry; rateLimited: boolean }> {
 	const url = `https://api.bgm.tv/v0/subjects/${subjectId}`;
-	const resp = await fetch(url, {
-		headers: {
-			Accept: "application/json",
-			"User-Agent": "Shigure-BGM-NSFW-Init/1.0",
-			...bangumiAuthHeader(),
-		},
-	});
+	const headers = {
+		Accept: "application/json",
+		"User-Agent": "Shigure-BGM-NSFW-Init/1.0",
+		...bangumiAuthHeader(),
+	};
+	let resp: Response | null = null;
+	for (let attempt = 0; attempt < 8; attempt++) {
+		try {
+			resp = await fetch(url, { headers });
+			break;
+		} catch (err) {
+			const delay = Math.min(60_000, 2000 * 2 ** attempt);
+			console.warn(
+				`fetch subject ${subjectId} network error (attempt ${attempt + 1}/8), retry in ${delay}ms:`,
+				err instanceof Error ? err.message : err,
+			);
+			await sleep(delay);
+		}
+	}
+	if (!resp) {
+		return {
+			entry: {
+				status: "unknown",
+				updatedAt: new Date().toISOString(),
+				httpStatus: 0,
+			},
+			rateLimited: true,
+		};
+	}
 	if (resp.status === 429) {
 		return {
 			entry: {

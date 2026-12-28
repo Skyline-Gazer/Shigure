@@ -94,7 +94,15 @@ async function fetchCategory(
 		if (knownTotal !== null && offset >= knownTotal) break;
 
 		const url = `${apiUrl}/v0/users/${username}/collections?subject_type=${subjectType}&limit=${limit}&offset=${offset}`;
-		const resp = await fetch(url, { headers: { Accept: "application/json" } });
+		let resp: Response | null = null;
+		for (let attempt = 0; attempt < 4; attempt++) {
+			resp = await fetch(url, { headers: { Accept: "application/json" } });
+			if (resp.ok || resp.status < 500) break;
+			await new Promise((r) => setTimeout(r, 1000 * (attempt + 1)));
+		}
+		if (!resp) {
+			throw new Error("HTTP (no response)");
+		}
 		if (!resp.ok) {
 			const body = await resp.text().catch(() => "");
 			throw new Error(`HTTP ${resp.status}${body ? `: ${body.slice(0, 120)}` : ""}`);

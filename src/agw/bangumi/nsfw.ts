@@ -102,17 +102,30 @@ export function applyNsfwCacheToSubject(
 	}
 }
 
+const NSFW_CACHE_READ_CONCURRENCY = 8;
+
 export async function mergeBgmNsfwFromCache(
 	bucket: R2Bucket,
 	items: UserSubjectCollection[],
 ): Promise<void> {
-	for (const item of items) {
-		if (!item.subject) continue;
+	const pending = items.filter((item) => {
+		if (!item.subject) return false;
 		const known = item.subject.nsfw;
-		if (known === true || known === false) continue;
-		const entry = await readBgmNsfwCache(bucket, item.subject_id);
-		applyNsfwCacheToSubject(item, entry);
+		return known !== true && known !== false;
+	});
+	let cursor = 0;
+	async function readOne(): Promise<void> {
+		while (cursor < pending.length) {
+			const item = pending[cursor++];
+			const entry = await readBgmNsfwCache(bucket, item.subject_id);
+			applyNsfwCacheToSubject(item, entry);
+		}
 	}
+	const workers = Math.min(
+		NSFW_CACHE_READ_CONCURRENCY,
+		Math.max(1, pending.length),
+	);
+	await Promise.all(Array.from({ length: workers }, () => readOne()));
 }
 
 export function collectSubjectIdsWithUnknownNsfw(
