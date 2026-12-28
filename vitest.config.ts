@@ -24,6 +24,7 @@ export default defineConfig({
 			"modules/github-card/server/**/*.test.ts",
 			"src/i18n/**/*.test.ts",
 			"src/utils/**/*.test.ts",
+			"src/content-validation/**/*.test.ts",
 			"scripts/**/*.test.ts",
 		],
 	},
