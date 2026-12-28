@@ -76,7 +76,7 @@ function attachPrevNext(posts: CollectionEntry<"posts">[]) {
 }
 
 export function postPermalinkSlug(
-	entry: CollectionEntry<"posts">,
+	entry: Pick<CollectionEntry<"posts">, "id" | "data">,
 ): string {
 	return getPostPermalinkSlug(entry.id, entry.data.slug);
 }
