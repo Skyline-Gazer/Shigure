@@ -36,7 +36,7 @@ export const siteConfig: SiteConfig = {
 	subtitle: "",
 
 	// 站点 URL — resolveSiteUrl reads SITE_URL at build/deploy; production origin set in WP05 (*.workers.dev).
-	site_url: resolveSiteUrl("https://example.com"),
+	site_url: resolveSiteUrl("https://firefly.r7a.workers.dev"),
 
 	// 站点描述
 	description: "Shigure — 个人博客",
