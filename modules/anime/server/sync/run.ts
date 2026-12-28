@@ -28,6 +28,7 @@ import {
 	mergeBgmNsfwFromCache,
 	refreshBgmNsfwBudgeted,
 } from "../bangumi/nsfw";
+import { runBgmPublicGc } from "../publish/bgm-public-gc";
 import { publishBgmPublicCategory } from "../publish/bgm-public";
 import {
 	releaseSyncLock,
@@ -121,7 +122,7 @@ async function runSyncInner(
 			cursor = result.cursor;
 		}
 		if (manifest.bangumi) {
-			await refreshBgmPublicFromActiveSnapshots(bucket, manifest);
+			await refreshBgmPublicFromActiveSnapshots(bucket, manifest, env);
 		}
 		if (budget > 0 && !cursor) {
 			await writeSyncCursor(bucket, null);
@@ -139,6 +140,7 @@ async function runSyncInner(
 async function refreshBgmPublicFromActiveSnapshots(
 	bucket: R2Bucket,
 	manifest: AgwManifest,
+	env: AgwBindings,
 ): Promise<void> {
 	const cfg = manifest.bangumi;
 	if (!cfg) return;
@@ -154,6 +156,12 @@ async function refreshBgmPublicFromActiveSnapshots(
 			cfg.userId,
 			subjectType,
 			snap.data,
+		);
+	}
+	const gc = await runBgmPublicGc(bucket, cfg.userId, env);
+	if (gc.reported.length > 0) {
+		console.log(
+			`[bgm-public-gc] dryRun=${gc.dryRun} scanned=${gc.scanned} candidates=${gc.candidates} eligible=${gc.eligible} deleted=${gc.deleted}`,
 		);
 	}
 }

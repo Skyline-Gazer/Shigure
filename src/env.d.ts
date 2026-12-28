@@ -37,6 +37,22 @@ declare global {
 		onlyIfNoneMatch?: string;
 	}
 
+	interface R2ListedObject {
+		key: string;
+	}
+
+	interface R2Objects {
+		objects: R2ListedObject[];
+		truncated: boolean;
+		cursor?: string;
+	}
+
+	interface R2ListOptions {
+		prefix?: string;
+		limit?: number;
+		cursor?: string;
+	}
+
 	interface R2Bucket {
 		get(key: string): Promise<R2ObjectBody | null>;
 		head(key: string): Promise<R2Object | null>;
@@ -46,6 +62,7 @@ declare global {
 			options?: R2PutOptions,
 		): Promise<R2Object>;
 		delete(key: string): Promise<void>;
+		list(options?: R2ListOptions): Promise<R2Objects>;
 	}
 
 	type PagesFunction<
