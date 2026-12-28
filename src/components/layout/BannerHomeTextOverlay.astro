@@ -2,6 +2,7 @@
 import { Icon } from "astro-icon/components";
 import { backgroundWallpaper } from "@/config";
 import { encodeMailto, MAILTO_ONCLICK_SCRIPT } from "@/utils/email-utils";
+import { isRenderableLinkUrl } from "@/utils/url-utils";
 
 interface Props {
 	showHomeText: boolean;
@@ -14,7 +15,9 @@ const subtitles = Array.isArray(subtitle)
 	? subtitle.filter((line) => line.trim())
 	: [];
 const fallback = typeof subtitle === "string" ? subtitle : subtitles[0];
-const homeTextLinks = homeText?.links;
+const homeTextLinks = homeText?.links?.filter((link) =>
+	isRenderableLinkUrl(link.url),
+);
 const homeTextLinksEnable = homeText?.linksEnable !== false;
 ---
 {homeText?.enable && (

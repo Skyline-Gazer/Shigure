@@ -119,3 +119,8 @@ const CONTENT_DETAIL_PATH_PATTERNS = [
 export function isArticleDetailPage(pathname: string): boolean {
 	return CONTENT_DETAIL_PATH_PATTERNS.some((re) => re.test(pathname));
 }
+
+/** Omit profile/banner links when url is blank (identity config may leave slots empty). */
+export function isRenderableLinkUrl(url: string | undefined): boolean {
+	return typeof url === "string" && url.trim().length > 0;
+}
