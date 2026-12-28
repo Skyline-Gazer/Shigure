@@ -158,9 +158,12 @@
 
   function init(): void {
     enhanceAll();
-    document.addEventListener("swup:content:replace", () => {
-      requestAnimationFrame(enhanceAll);
-    });
+    if (!window.__ghcFileCardSwupInit) {
+      window.__ghcFileCardSwupInit = true;
+      document.addEventListener("swup:content:replace", () => {
+        requestAnimationFrame(enhanceAll);
+      });
+    }
   }
 
   if (document.readyState === "loading") {

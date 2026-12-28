@@ -123,6 +123,8 @@ const noRandomPostsText = i18n(I18nKey.noRandomPosts);
 function renderRandomPosts() {
   var container = document.getElementById('random-posts-list');
   if (!container) return;
+  var generation = (window.__randomPostsGeneration =
+    (window.__randomPostsGeneration || 0) + 1);
 
   function formatDateToYYYYMMDD(timestamp) {
     var d = new Date(timestamp);
@@ -231,17 +233,34 @@ function renderRandomPosts() {
     container.appendChild(fragment);
   }
 
-  // 使用缓存避免 swup 导航时重复请求
+  // 使用缓存与去重避免 swup 导航时重复请求或过期响应覆盖
   if (window.__allPostMetaCache) {
     render(window.__allPostMetaCache);
-  } else {
-    fetch(apiUrl)
-      .then(function(r) { return r.json(); })
+    return;
+  }
+  if (!window.__allPostMetaPending) {
+    var pending = fetch(apiUrl)
+      .then(function(r) {
+        if (!r.ok) throw new Error('Failed to fetch');
+        return r.json();
+      })
       .then(function(data) {
         window.__allPostMetaCache = data;
-        render(data);
+        return data;
       });
+    window.__allPostMetaPending = pending;
+    pending
+      .finally(function() {
+        delete window.__allPostMetaPending;
+      })
+      .catch(function() {});
   }
+  window.__allPostMetaPending
+    .then(function(data) {
+      if (generation !== window.__randomPostsGeneration) return;
+      render(data);
+    })
+    .catch(function() {});
 }
 
 renderRandomPosts();

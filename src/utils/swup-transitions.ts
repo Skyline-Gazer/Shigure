@@ -62,6 +62,8 @@ function finishProgressBar(): void {
  * 注册 link:click / content:replace / visit:start / page:view / visit:end 钩子。
  */
 function registerSwupHooks(): void {
+	if (window.__fireflySwupHooks) return;
+	window.__fireflySwupHooks = true;
 	// 非首页全屏模式与 overlay 一致（内容在最上面），首页 hero 结构回顶即可，
 	// 均无需自定义 swup 回顶行为，保留默认滚动到顶部
 	// TODO: temp solution to change the height of the banner
@@ -133,7 +135,9 @@ function registerSwupHooks(): void {
 			}
 		}
 	});
-	window.swup.hooks.on("visit:start", (visit: { to: { url: string } }) => {
+	window.swup.hooks.on(
+		"visit:start",
+		(visit: { to: { url: string }; history?: { popstate?: boolean } }) => {
 		// Start progress bar（WAAPI 合成线程动画，不强制回流）
 		startProgressBar();
 
@@ -143,7 +147,7 @@ function registerSwupHooks(): void {
 		// 必须用 instant：html 上有 scroll-behavior:smooth（main.css），behavior:"auto" 会被当作平滑滚动，
 		// 在 FLIP 期间与内容位移叠加、同样造成“顶到最顶部再回落”。
 		// 移动端（<768）不使用即时回顶，避免闪烁（由 swup 默认滚动接管）
-		if (window.innerWidth >= 768) {
+		if (window.innerWidth >= 768 && !visit.history?.popstate) {
 			window.scrollTo({ top: 0, behavior: "instant" });
 		}
 
@@ -211,7 +215,8 @@ function registerSwupHooks(): void {
 				postListContainer.style.transition = "none";
 			}
 		}
-	});
+		},
+	);
 	window.swup.hooks.on("page:view", () => {
 		// 更新网格列数和侧边栏组件可见性
 		updateMainGridCols();
@@ -304,9 +309,13 @@ function registerSwupHooks(): void {
 
 /** 注册 Swup 钩子（swup 就绪时立即执行，否则等待 swup:enable 事件） */
 export function setupSwupTransitions(): void {
-	if (window?.swup?.hooks) {
+	const register = () => {
+		if (!window?.swup?.hooks) return;
 		registerSwupHooks();
+	};
+	if (window?.swup?.hooks) {
+		register();
 	} else {
-		document.addEventListener("swup:enable", registerSwupHooks);
+		document.addEventListener("swup:enable", register, { once: true });
 	}
 }

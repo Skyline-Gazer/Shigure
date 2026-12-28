@@ -168,9 +168,12 @@
 
   function init(): void {
     enhanceCards();
-    document.addEventListener("swup:content:replace", () => {
-      requestAnimationFrame(enhanceCards);
-    });
+    if (!window.__ghcCardSwupInit) {
+      window.__ghcCardSwupInit = true;
+      document.addEventListener("swup:content:replace", () => {
+        requestAnimationFrame(enhanceCards);
+      });
+    }
   }
 
   if (document.readyState === "loading") {
