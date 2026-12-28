@@ -33,6 +33,21 @@ const baseDirs = {
 };
 
 describe("validateContent", () => {
+	it("accepts spec page title and description frontmatter", async () => {
+		const root = await makeTempContentRoot({
+			...baseDirs,
+			"content/spec/friends.mdx": `---
+title: Friends
+description: Friend links page
+---
+`,
+		});
+		const result = await validateContent(root);
+		expect(result.errors).toHaveLength(0);
+		const unknown = result.warnings.filter((w) => w.code === "unknown_fm_key");
+		expect(unknown).toHaveLength(0);
+	});
+
 	it("passes for a minimal valid post", async () => {
 		const root = await makeTempContentRoot({
 			...baseDirs,

@@ -24,11 +24,15 @@ export async function loadContentEntries(
 		string,
 	][]) {
 		const pattern = `${relDir}/**/*.{md,mdx}`;
+		const ignore = ["**/_samples/wp05-fixtures/**"];
+		if (process.env.JOINT_LOADER_INCLUDE_JOINT_PREVIEW !== "1") {
+			ignore.push("**/_joint-preview/**");
+		}
 		const files = await glob(pattern, {
 			cwd: rootDir,
 			posix: true,
 			nodir: true,
-			ignore: ["**/_samples/wp05-fixtures/**"],
+			ignore,
 		});
 
 		for (const relFile of files) {

@@ -46,7 +46,10 @@ export type ProjectFrontmatter = {
 	aliases?: string[];
 };
 
-export type SpecFrontmatter = Record<string, never>;
+export type SpecFrontmatter = {
+	title?: string;
+	description?: string;
+};
 
 export const postFrontmatterSchema: ZodType<PostFrontmatter> = z.object({
 	title: z.string(),
@@ -77,7 +80,10 @@ export const postFrontmatterSchema: ZodType<PostFrontmatter> = z.object({
 	nextSlug: z.string().default(""),
 });
 
-export const specFrontmatterSchema: ZodType<SpecFrontmatter> = z.object({});
+export const specFrontmatterSchema: ZodType<SpecFrontmatter> = z.object({
+	title: z.string().optional(),
+	description: z.string().optional(),
+});
 
 export const projectFrontmatterSchema: ZodType<ProjectFrontmatter> = z.object({
 	title: z.string(),
@@ -153,4 +159,8 @@ export const KNOWN_POST_FM_KEYS: ReadonlySet<string> = new Set(
 export const KNOWN_PROJECT_FM_KEYS: ReadonlySet<string> = new Set(
 	PROJECT_FM_KEY_LIST,
 );
-export const KNOWN_SPEC_FM_KEYS: ReadonlySet<string> = new Set<string>();
+const SPEC_FM_KEY_LIST = ["title", "description"] as const;
+
+export const KNOWN_SPEC_FM_KEYS: ReadonlySet<string> = new Set(
+	SPEC_FM_KEY_LIST,
+);
