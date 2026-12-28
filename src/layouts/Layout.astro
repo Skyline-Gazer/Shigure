@@ -1,17 +1,11 @@
 ---
-import GoogleAnalytics from "@components/analytics/GoogleAnalytics.astro";
-import La51Analytics from "@components/analytics/La51Analytics.astro";
-import MicrosoftClarity from "@components/analytics/MicrosoftClarity.astro";
-import UmamiAnalytics from "@components/analytics/UmamiAnalytics.astro";
 import CodeGroupManager from "@components/features/CodeGroupManager.astro";
 import FancyboxManager from "@components/features/FancyboxManager.astro";
 import FontSetup from "@components/features/FontSetup.astro";
-import GithubCardManager from "@components/features/GithubCardManager.astro";
-import GithubFileCardManager from "@components/features/GithubFileCardManager.astro";
+import GhcOnDemandLoader from "@components/features/GhcOnDemandLoader.astro";
 import ConfigCarrier from "@components/layout/ConfigCarrier.astro";
 import BrowserChrome from "@/components/layout/BrowserChrome.astro";
 import {
-	analyticsConfig,
 	backgroundWallpaper,
 	displaySettingsConfig,
 	expressiveCodeConfig,
@@ -47,7 +41,13 @@ import {
 	isUiRouteSegmentEnabled,
 	uiSegmentFromPath,
 } from "@/utils/ui-route-pages";
+import { isAnalyticsFeatureActive } from "@/utils/optional-features";
 import { getCanonicalUrl, url } from "@/utils/url-utils";
+
+const analyticsFeatureActive = isAnalyticsFeatureActive();
+const SiteAnalytics = analyticsFeatureActive
+	? (await import("@components/analytics/SiteAnalytics.astro")).default
+	: null;
 
 import "@/styles/main.css";
 import "@/styles/immersive-reading.css";
@@ -199,32 +199,7 @@ const ogImageAlt = propsOgImageAlt ?? pageTitle;
     <style is:inline>
 			@layer properties, theme, base, components, utilities;
 		</style>
-    {analyticsConfig?.googleAnalyticsId && (
-            <GoogleAnalytics analyticsId={analyticsConfig.googleAnalyticsId} />
-    )}
-    {analyticsConfig?.microsoftClarityId && (
-            <MicrosoftClarity clarityId={analyticsConfig.microsoftClarityId} />
-    )}
-        {analyticsConfig?.umamiAnalytics?.websiteId && (
-          <UmamiAnalytics
-          websiteId={analyticsConfig.umamiAnalytics.websiteId}
-          scriptUrl={analyticsConfig.umamiAnalytics.scriptUrl}
-          replaysScriptUrl={analyticsConfig.umamiAnalytics.replaysScriptUrl}
-          trackOutboundLinks={analyticsConfig.umamiAnalytics.trackOutboundLinks}
-          collectWebVitals={analyticsConfig.umamiAnalytics.collectWebVitals}
-          replays={analyticsConfig.umamiAnalytics.replays}
-          />
-        )}
-        {analyticsConfig?.la51Analytics?.Id && (
-            <La51Analytics
-            analyticsId={analyticsConfig.la51Analytics.Id}
-            sdkUrl={analyticsConfig.la51Analytics?.sdkUrl}
-            ck={analyticsConfig.la51Analytics?.ck}
-            autoTrack={analyticsConfig.la51Analytics?.autoTrack}
-            hashMode={analyticsConfig.la51Analytics?.hashMode}
-            screenRecord={analyticsConfig.la51Analytics?.screenRecord}
-            />
-    )}
+    {SiteAnalytics && <SiteAnalytics />}
 
     <title>{pageTitle}</title>
     <meta
@@ -596,9 +571,8 @@ const ogImageAlt = propsOgImageAlt ?? pageTitle;
     <!-- Tab 代码块交互 -->
     <CodeGroupManager />
 
-    <!-- GitHub 卡片：同源 /ghc 加载动态统计与文件预览 -->
-    <GithubCardManager />
-    <GithubFileCardManager />
+    <!-- GitHub 卡片：仅当页面含卡片 markup 时加载运行时 -->
+    <GhcOnDemandLoader />
   </body>
 </html>
 

@@ -6,6 +6,8 @@ import {
 	malListUrls,
 } from "@/utils/anime-gateway-fetch";
 import { isAnimeGatewayEnabled } from "@/utils/anime-gateway-url";
+import { fetchWithOneRetry } from "@/utils/network-fetch";
+import { isMalPageEnabled } from "@/utils/optional-features";
 
 // MAL 只返回请求中明确列出的字段，必须显式声明
 export const MAL_ANIME_FIELDS: string = [
@@ -58,6 +60,9 @@ export type MalFetchOptions = {
 export async function fetchMalList(
 	options: MalFetchOptions,
 ): Promise<MalListResponse> {
+	if (!isMalPageEnabled()) {
+		throw new Error("MAL_PAGE_DISABLED");
+	}
 	const kind = options.kind === "manga" ? "manga" : "anime";
 	const endpoint = kind === "manga" ? "mangalist" : "animelist";
 	const fields = kind === "manga" ? MAL_MANGA_FIELDS : MAL_ANIME_FIELDS;
@@ -93,7 +98,7 @@ export async function fetchMalList(
 		return data;
 	}
 
-	const response = await fetch(
+	const response = await fetchWithOneRetry(
 		`${options.apiUrl}/users/${encodeURIComponent(options.username)}/${endpoint}?${params.toString()}`,
 		{ headers },
 	);

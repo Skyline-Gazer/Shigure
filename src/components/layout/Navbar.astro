@@ -358,31 +358,37 @@ if (document.readyState === 'loading') {
     import.meta.env.PROD && (
         <script is:inline data-swup-ignore-script define:vars={{ scriptUrl: url('/pagefind/pagefind.js'), pagefindLanguage, pagefindBaseUrl: import.meta.env.BASE_URL }}>
             {/* 你的 loadPagefind 函数的完整内容放在这里 */}
+            async function loadPagefindOnce() {
+                const response = await fetch(scriptUrl, { method: 'HEAD' });
+                if (!response.ok) {
+                    throw new Error(`Pagefind script not found: ${response.status}`);
+                }
+                const pagefind = await import(scriptUrl);
+                const bundleBase =
+                    scriptUrl.slice(0, scriptUrl.lastIndexOf("/") + 1);
+                await pagefind.options({
+                    excerptLength: 20,
+                    language: pagefindLanguage,
+                    baseUrl: pagefindBaseUrl,
+                    basePath: bundleBase,
+                });
+                window.pagefind = pagefind;
+                window.__pagefindLoadFailed = false;
+                document.dispatchEvent(new CustomEvent('pagefindready'));
+            }
+
             async function loadPagefind() {
                 try {
-                    const response = await fetch(scriptUrl, { method: 'HEAD' });
-                    if (!response.ok) {
-                        throw new Error(`Pagefind script not found: ${response.status}`);
+                    await loadPagefindOnce();
+                } catch (firstError) {
+                    try {
+                        await loadPagefindOnce();
+                    } catch (error) {
+                        console.error('Failed to load Pagefind:', error || firstError);
+                        window.__pagefindLoadFailed = true;
+                        delete window.pagefind;
+                        document.dispatchEvent(new CustomEvent('pagefindloaderror'));
                     }
-                    const pagefind = await import(scriptUrl);
-                    const bundleBase =
-                        scriptUrl.slice(0, scriptUrl.lastIndexOf("/") + 1);
-                    await pagefind.options({
-                        excerptLength: 20,
-                        language: pagefindLanguage,
-                        baseUrl: pagefindBaseUrl,
-                        basePath: bundleBase,
-                    });
-                    window.pagefind = pagefind;
-                    window.__pagefindLoadFailed = false;
-                    document.dispatchEvent(new CustomEvent('pagefindready'));
-                    console.log('Pagefind loaded and initialized successfully, event dispatched.');
-                } catch (error) {
-                    console.error('Failed to load Pagefind:', error);
-                    window.__pagefindLoadFailed = true;
-                    delete window.pagefind;
-                    document.dispatchEvent(new CustomEvent('pagefindloaderror'));
-                    console.log('Pagefind load error, event dispatched.');
                 }
             }
 

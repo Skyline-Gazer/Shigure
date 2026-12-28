@@ -4,7 +4,7 @@ import { i18n } from "@i18n/translation";
 import { onMount } from "svelte";
 import Icon from "@/components/common/Icon.svelte";
 import type { SearchResult } from "@/global";
-import { ensurePagefindLoaded } from "@/utils/pagefind-client";
+import { ensurePagefindLoaded, reloadPagefind } from "@/utils/pagefind-client";
 import { url as formatUrl } from "@/utils/url-utils";
 
 // --- Props ---
@@ -108,6 +108,15 @@ onMount(() => {
 	})();
 });
 
+const retryLoad = async () => {
+	const loadState = await reloadPagefind();
+	searchUnavailable = loadState === "failed";
+	if (loadState === "ready") {
+		initialized = true;
+		await search();
+	}
+};
+
 let debounceTimer: NodeJS.Timeout;
 const handleInput = () => {
 	clearTimeout(debounceTimer);
@@ -177,6 +186,9 @@ const handleInput = () => {
         {:else if searchUnavailable}
             <div class="card-base p-10 text-center text-50 rounded-(--radius-large)">
                 {i18n(I18nKey.searchUnavailable)}
+                <button type="button" class="ml-2 text-(--primary) underline" on:click={retryLoad}>
+                    {i18n(I18nKey.searchRetry)}
+                </button>
             </div>
         {:else if keyword}
             <div class="card-base p-10 text-center text-50 rounded-(--radius-large)">

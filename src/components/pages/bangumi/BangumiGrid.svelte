@@ -1,6 +1,8 @@
 <script lang="ts">
 import {
 	categoryCountFromManifest,
+	formatPublicLoaderCacheTime,
+	getManifestCacheTimestamp,
 	loadCategoryColdStartPublic,
 	loadFullCategoryByKeyPublic,
 	loadManifest,
@@ -365,9 +367,10 @@ async function loadDynamicData() {
 	activeTab = preferAnime?.id ?? newTabs[0]?.id ?? activeTab;
 	fetchLoading = false;
 
-	const now = new Date();
-	const pad = (n: number) => (n < 10 ? `0${n}` : String(n));
-	updateTimestamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+	const cachedAt = getManifestCacheTimestamp(apiUrl);
+	updateTimestamp = cachedAt
+		? formatPublicLoaderCacheTime(cachedAt)
+		: formatPublicLoaderCacheTime(Date.now());
 }
 
 function restoreTabFromHash() {

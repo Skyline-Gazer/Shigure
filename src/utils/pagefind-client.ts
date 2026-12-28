@@ -17,3 +17,15 @@ export async function ensurePagefindLoaded(): Promise<PagefindLoadState> {
 	if (window.__pagefindLoadFailed) return "failed";
 	return window.pagefind ? "ready" : "failed";
 }
+
+/** Clears failed state and triggers a single shared reload (manual retry). */
+export async function reloadPagefind(): Promise<PagefindLoadState> {
+	if (typeof window === "undefined") return "failed";
+	window.__pagefindLoadFailed = false;
+	delete window.pagefind;
+	window.__pagefindLoading = undefined;
+	const load = window.__loadPagefind?.();
+	if (load) await load.catch(() => undefined);
+	if (window.__pagefindLoadFailed) return "failed";
+	return window.pagefind ? "ready" : "failed";
+}
