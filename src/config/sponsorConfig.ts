@@ -1,31 +1,19 @@
 import type { SponsorConfig } from "../types/sponsorConfig";
+import { sponsorYamlSchema } from "../utils/root-config-schemas";
+import { loadRootYaml } from "../utils/root-yaml";
 
-export const sponsorConfig: SponsorConfig = {
-	// 页面标题，如果留空则使用 i18n 中的翻译
+const SPONSOR_DEFAULTS: SponsorConfig = {
 	title: "",
-
-	// 页面描述文本，如果留空则使用 i18n 中的翻译
 	description: "",
-
-	// 打赏用途说明
 	usage:
 		"您的打赏将用于服务器维护、内容创作和功能开发，帮助我持续提供优质内容。",
-
-	// 是否显示打赏者列表
 	showSponsorsList: true,
-
-	// 是否显示评论区，需要先在commentConfig.ts启用评论系统
 	showComment: true,
-
-	// 是否在文章详情页底部显示打赏按钮
 	showButtonInPost: true,
-
-	// 打赏方式列表
 	methods: [
 		{
 			name: "支付宝",
 			icon: "fa7-brands:alipay",
-			// 收款码图片路径（需要放在 public 目录下）
 			qrCode: "/assets/images/sponsor/alipay.png",
 			link: "",
 			description: "使用 支付宝 扫码打赏",
@@ -56,7 +44,20 @@ export const sponsorConfig: SponsorConfig = {
 			enabled: false,
 		},
 	],
-
-	// 打赏者列表（可选）
 	sponsors: [],
+};
+
+const sponsorYaml = loadRootYaml("data/sponsor.yaml", sponsorYamlSchema);
+
+export const sponsorConfig: SponsorConfig = {
+	title: sponsorYaml?.title ?? SPONSOR_DEFAULTS.title,
+	description: sponsorYaml?.description ?? SPONSOR_DEFAULTS.description,
+	usage: sponsorYaml?.usage ?? SPONSOR_DEFAULTS.usage,
+	showSponsorsList:
+		sponsorYaml?.showSponsorsList ?? SPONSOR_DEFAULTS.showSponsorsList,
+	showComment: sponsorYaml?.showComment ?? SPONSOR_DEFAULTS.showComment,
+	showButtonInPost:
+		sponsorYaml?.showButtonInPost ?? SPONSOR_DEFAULTS.showButtonInPost,
+	methods: sponsorYaml?.methods ?? SPONSOR_DEFAULTS.methods,
+	sponsors: sponsorYaml?.sponsors ?? SPONSOR_DEFAULTS.sponsors,
 };

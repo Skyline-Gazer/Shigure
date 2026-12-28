@@ -1,0 +1,11 @@
+# Friends page metadata and link list — loaded by src/config/friendsConfig.ts
+# Custom prose below the grid lives in content/spec/friends.mdx
+
+page:
+  title: ""
+  description: ""
+  showCustomContent: true
+  showComment: true
+  randomizeSort: false
+
+links: []

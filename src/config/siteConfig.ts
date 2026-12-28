@@ -1,48 +1,58 @@
 import type { SiteConfig } from "@/types/siteConfig";
+import { siteYamlSchema } from "../utils/root-config-schemas";
+import { loadRootYaml } from "../utils/root-yaml";
 import { resolvePageToggles } from "../utils/page-toggle-utils";
 import { resolveSiteLang, resolveSiteUrl } from "../utils/site-config-utils";
 
+const siteYaml = loadRootYaml("config/site.yaml", siteYamlSchema);
+
+// 站点身份默认值（config/site.yaml 缺失时沿用）
+const SITE_IDENTITY_DEFAULTS = {
+	title: "Shigure",
+	subtitle: "",
+	description: "Shigure — 个人博客",
+	keywords: ["Shigure", "Astro", "博客", "技术博客", "静态博客"],
+	lang: "zh_CN",
+	siteStartDate: "2025-01-01",
+	timezone: "Asia/Shanghai",
+	navbarTitle: "Shigure",
+	pageToggles: {
+		friends: true,
+		projects: true,
+		bangumi: true,
+		mal: false,
+		sponsor: true,
+	},
+} as const;
+
 // 定义站点语言
 // 语言代码，例如：'zh_CN', 'zh_TW', 'en', 'ja', 'ru', 'ko', 'es'。
-const SITE_LANG = resolveSiteLang("zh_CN");
+const SITE_LANG = resolveSiteLang(
+	siteYaml?.lang ?? SITE_IDENTITY_DEFAULTS.lang,
+);
 
 // 页面开关配置 - 控制特定页面的访问权限，设为false会返回404并自动隐藏对应的导航栏菜单项
 const pages = resolvePageToggles({
-	// ── 社交 (Social) ──────────────────────────────────
-
-	// 友链页面开关
-	friends: true,
-
-	// ── 我的 (My) ──────────────────────────────────
-
-	// 项目展示页开关
-	projects: true,
-	// 番组计划页面开关
-	bangumi: true,
-	// MyAnimeList页面开关
-	mal: false,
-
-	// ── 关于 (About) ──────────────────────────────────
-
-	// 打赏页面开关
-	sponsor: true,
+	friends:
+		siteYaml?.pages?.friends ?? SITE_IDENTITY_DEFAULTS.pageToggles.friends,
+	projects:
+		siteYaml?.pages?.projects ?? SITE_IDENTITY_DEFAULTS.pageToggles.projects,
+	bangumi:
+		siteYaml?.pages?.bangumi ?? SITE_IDENTITY_DEFAULTS.pageToggles.bangumi,
+	mal: siteYaml?.pages?.mal ?? SITE_IDENTITY_DEFAULTS.pageToggles.mal,
+	sponsor:
+		siteYaml?.pages?.sponsor ?? SITE_IDENTITY_DEFAULTS.pageToggles.sponsor,
 });
 
 export const siteConfig: SiteConfig = {
-	// 站点标题
-	title: "Shigure",
-
-	// 站点副标题
-	subtitle: "",
+	title: siteYaml?.title ?? SITE_IDENTITY_DEFAULTS.title,
+	subtitle: siteYaml?.subtitle ?? SITE_IDENTITY_DEFAULTS.subtitle,
 
 	// 站点 URL — resolveSiteUrl reads SITE_URL at build/deploy; production origin set in WP05 (*.workers.dev).
 	site_url: resolveSiteUrl("https://firefly.r7a.workers.dev"),
 
-	// 站点描述
-	description: "Shigure — 个人博客",
-
-	// 站点关键词
-	keywords: ["Shigure", "Astro", "博客", "技术博客", "静态博客"],
+	description: siteYaml?.description ?? SITE_IDENTITY_DEFAULTS.description,
+	keywords: siteYaml?.keywords ?? [...SITE_IDENTITY_DEFAULTS.keywords],
 
 	// 主题色
 	themeColor: {
@@ -95,8 +105,9 @@ export const siteConfig: SiteConfig = {
 			valueDark: "assets/images/logo/firefly-dark.png",
 			alt: "🍀",
 		},
-		// 导航栏标题
-		title: "Shigure",
+		// 导航栏标题（config/site.yaml → navbar.title）
+		title:
+			siteYaml?.navbar?.title ?? SITE_IDENTITY_DEFAULTS.navbarTitle,
 		// 全宽导航栏，导航栏是否占满屏幕宽度
 		widthFull: false,
 		// 导航菜单对齐方式，left：左对齐，center：居中
@@ -110,12 +121,9 @@ export const siteConfig: SiteConfig = {
 		navbarMode: "dynamic",
 	},
 
-	// 站点开始日期，用于统计运行天数
-	siteStartDate: "2025-01-01",
-
-	// 站点时区（IANA 时区字符串），用于格式化bangumi、rss里的构建日期时间等等..
-	// 示例："Asia/Shanghai", "UTC", 如果为空，则按照构建服务器的时区进行时区转换
-	timezone: "Asia/Shanghai",
+	siteStartDate:
+		siteYaml?.siteStartDate ?? SITE_IDENTITY_DEFAULTS.siteStartDate,
+	timezone: siteYaml?.timezone ?? SITE_IDENTITY_DEFAULTS.timezone,
 
 	// 页面开关配置 - 控制特定页面的访问权限，设为false会返回404并自动隐藏对应的导航栏菜单项
 

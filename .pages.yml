@@ -1,0 +1,224 @@
+# Pages CMS — Shigure / Firefly (#92 WP04)
+# https://pagescms.org/docs/integrations/astro/
+#
+# Asset strategy (see assets/README.md):
+# - Post/project images: stay beside Markdown under content/ (relative paths in front matter).
+# - Profile & branding uploads: assets/images/ (paths without leading / for Astro-optimized src assets).
+# - Sponsor QR codes & fixed public files: public/assets/images/ (absolute /assets/... URLs).
+# - Theme chrome: src/assets/ (not exposed as CMS media).
+
+settings:
+  content:
+    merge: true
+
+media:
+  - name: user-images
+    label: User images
+    input: assets/images
+    output: assets/images
+  - name: public-images
+    label: Public images
+    input: public/assets/images
+    output: /assets/images
+
+content:
+  - name: content
+    label: Content
+    type: group
+    items:
+      - name: posts
+        label: Posts
+        type: collection
+        path: content/posts
+        icon: News01
+        format: yaml-frontmatter
+        filename: "{primary}.{ext}"
+        exclude: ["_samples/**"]
+        subfolders: true
+        view:
+          fields: [title, published, category, draft]
+          primary: title
+          sort: [published, desc]
+        fields:
+          - { name: title, type: string, required: true }
+          - { name: description, type: text }
+          - { name: published, type: date, required: true }
+          - { name: updated, type: date }
+          - { name: draft, type: boolean }
+          - { name: pinned, type: boolean }
+          - { name: image, type: image }
+          - { name: tags, type: string, list: true }
+          - { name: category, type: string }
+          - { name: lang, type: string }
+          - { name: translationKey, type: string }
+          - { name: slug, type: string }
+          - { name: aliases, type: string, list: true }
+          - { name: series, type: string }
+          - { name: seriesOrder, type: number }
+          - { name: author, type: string }
+          - { name: sourceLink, type: string }
+          - { name: licenseName, type: string }
+          - { name: licenseUrl, type: string }
+          - { name: comment, type: boolean }
+          - name: body
+            type: code
+            options:
+              format: mdx
+
+      - name: projects
+        label: Projects
+        type: collection
+        path: content/projects
+        icon: FolderLibrary
+        format: yaml-frontmatter
+        filename: "{primary}.{ext}"
+        subfolders: true
+        fields:
+          - { name: title, type: string, required: true }
+          - { name: description, type: text }
+          - { name: published, type: date, required: true }
+          - { name: draft, type: boolean }
+          - { name: order, type: number }
+          - { name: image, type: image }
+          - { name: tags, type: string, list: true }
+          - { name: status, type: string }
+          - { name: lang, type: string }
+          - { name: slug, type: string }
+          - { name: aliases, type: string, list: true }
+          - name: link
+            type: object
+            list: true
+            fields:
+              - { name: label, type: string }
+              - { name: icon, type: string }
+              - { name: value, type: string }
+          - name: body
+            type: code
+            options:
+              format: mdx
+
+      - name: spec
+        label: Spec pages
+        type: collection
+        path: content/spec
+        icon: FileEdit
+        format: yaml-frontmatter
+        filename: "{primary}.{ext}"
+        fields:
+          - name: body
+            type: code
+            options:
+              format: mdx
+
+  - name: configuration
+    label: Configuration
+    type: group
+    items:
+      - name: site
+        label: Site identity
+        type: file
+        path: config/site.yaml
+        icon: Globe02
+        format: yaml
+        fields:
+          - { name: title, type: string, required: true }
+          - { name: subtitle, type: string }
+          - { name: description, type: text }
+          - { name: keywords, type: string, list: true }
+          - { name: lang, type: string }
+          - { name: siteStartDate, type: date }
+          - { name: timezone, type: string }
+          - name: navbar
+            type: object
+            fields:
+              - { name: title, type: string }
+          - name: pages
+            type: object
+            fields:
+              - { name: friends, type: boolean }
+              - { name: projects, type: boolean }
+              - { name: bangumi, type: boolean }
+              - { name: mal, type: boolean }
+              - { name: sponsor, type: boolean }
+
+      - name: profile
+        label: Profile
+        type: file
+        path: config/profile.yaml
+        icon: User
+        format: yaml
+        fields:
+          - { name: avatar, type: image }
+          - { name: name, type: string, required: true }
+          - { name: bio, type: text }
+          - name: links
+            type: object
+            list: true
+            fields:
+              - { name: name, type: string }
+              - { name: icon, type: string }
+              - { name: url, type: string }
+              - { name: showName, type: boolean }
+
+  - name: data
+    label: Data
+    type: group
+    items:
+      - name: friends
+        label: Friends
+        type: file
+        path: data/friends.yaml
+        icon: Link04
+        format: yaml
+        fields:
+          - name: page
+            type: object
+            fields:
+              - { name: title, type: string }
+              - { name: description, type: text }
+              - { name: showCustomContent, type: boolean }
+              - { name: showComment, type: boolean }
+              - { name: randomizeSort, type: boolean }
+          - name: links
+            type: object
+            list: true
+            fields:
+              - { name: title, type: string, required: true }
+              - { name: imgurl, type: image }
+              - { name: desc, type: text }
+              - { name: siteurl, type: string }
+              - { name: tags, type: string, list: true }
+              - { name: weight, type: number }
+              - { name: enabled, type: boolean }
+
+      - name: sponsor
+        label: Sponsor
+        type: file
+        path: data/sponsor.yaml
+        icon: Gift
+        format: yaml
+        fields:
+          - { name: title, type: string }
+          - { name: description, type: text }
+          - { name: usage, type: text }
+          - { name: showSponsorsList, type: boolean }
+          - { name: showComment, type: boolean }
+          - { name: showButtonInPost, type: boolean }
+          - name: methods
+            type: object
+            list: true
+            fields:
+              - { name: name, type: string }
+              - { name: icon, type: string }
+              - { name: qrCode, type: image }
+              - { name: link, type: string }
+              - { name: description, type: text }
+              - { name: enabled, type: boolean }
+          - name: sponsors
+            type: object
+            list: true
+            fields:
+              - { name: name, type: string }
+              - { name: avatar, type: image }
+              - { name: amount, type: string }
+              - { name: date, type: date }
