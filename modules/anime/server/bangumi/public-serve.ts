@@ -1,37 +1,32 @@
 import type { AgwBindings } from "@anime/types";
-import { jsonError } from "../response";
+import { loadAgwManifest } from "../manifest";
 import {
-	chunkObjectKey,
-	indexObjectKey,
-	manifestKey,
 	type BgmPublicChunk,
 	type BgmPublicIndex,
 	type BgmPublicManifest,
+	chunkObjectKey,
+	indexObjectKey,
+	manifestKey,
 } from "../publish/bgm-public";
 import { r2GetJson } from "../r2-store";
-import { loadAgwManifest } from "../manifest";
+import { jsonError } from "../response";
+import {
+	contentHashEtag,
+	ifNoneMatchSatisfied,
+	manifestEtag,
+	notModifiedResponse,
+} from "./public-etag";
 
 const MANIFEST_MAX_AGE = 3600;
 const IMMUTABLE_MAX_AGE = 31_536_000;
 
 const HASH_RE = /^[a-f0-9]{64}$/;
 
-function etagFor(body: string): string {
-	return `"${body.length.toString(16)}-${body.slice(0, 8)}${body.slice(-8)}"`;
-}
-
-function maybeNotModified(
-	request: Request,
-	etag: string,
-): Response | null {
-	const inm = request.headers.get("If-None-Match");
-	if (inm && inm === etag) {
-		return new Response(null, {
-			status: 304,
-			headers: { ETag: etag },
-		});
+function maybeNotModified(request: Request, etag: string): Response | null {
+	if (!ifNoneMatchSatisfied(request.headers.get("If-None-Match"), etag)) {
+		return null;
 	}
-	return null;
+	return notModifiedResponse(etag);
 }
 
 export async function serveBgmPublicManifest(
@@ -46,10 +41,11 @@ export async function serveBgmPublicManifest(
 	}
 	const data = await r2GetJson<BgmPublicManifest>(bucket, manifestKey(userId));
 	if (!data) return jsonError(404, "Manifest not found.");
-	const raw = JSON.stringify(data);
-	const etag = etagFor(raw);
+	const etag = manifestEtag(data.revision);
+	if (!etag) return jsonError(500, "Invalid manifest revision.");
 	const notModified = maybeNotModified(request, etag);
 	if (notModified) return notModified;
+	const raw = JSON.stringify(data);
 	return new Response(raw, {
 		status: 200,
 		headers: {
@@ -72,13 +68,14 @@ export async function serveBgmPublicIndex(
 	if (!userId || !bucket) {
 		return jsonError(503, "Bangumi public data unavailable.");
 	}
+	const etag = contentHashEtag(hash);
+	if (!etag) return jsonError(400, "Invalid index hash.");
+	const notModified = maybeNotModified(request, etag);
+	if (notModified) return notModified;
 	const key = indexObjectKey(userId, hash);
 	const data = await r2GetJson<BgmPublicIndex>(bucket, key);
 	if (!data) return jsonError(404, "Index not found.");
 	const body = JSON.stringify(data);
-	const etag = etagFor(body);
-	const notModified = maybeNotModified(request, etag);
-	if (notModified) return notModified;
 	return new Response(body, {
 		status: 200,
 		headers: {
@@ -101,13 +98,14 @@ export async function serveBgmPublicChunk(
 	if (!userId || !bucket) {
 		return jsonError(503, "Bangumi public data unavailable.");
 	}
+	const etag = contentHashEtag(hash);
+	if (!etag) return jsonError(400, "Invalid chunk hash.");
+	const notModified = maybeNotModified(request, etag);
+	if (notModified) return notModified;
 	const key = chunkObjectKey(userId, hash);
 	const data = await r2GetJson<BgmPublicChunk>(bucket, key);
 	if (!data) return jsonError(404, "Chunk not found.");
 	const body = JSON.stringify(data);
-	const etag = etagFor(body);
-	const notModified = maybeNotModified(request, etag);
-	if (notModified) return notModified;
 	return new Response(body, {
 		status: 200,
 		headers: {
@@ -124,12 +122,16 @@ export async function handleBgmPublicHead(
 	kind: "manifest" | "index" | "chunk",
 	hash?: string,
 ): Promise<Response> {
-	const resp =
-		kind === "manifest"
-			? await serveBgmPublicManifest(request, env)
-			: kind === "index"
-				? await serveBgmPublicIndex(request, env, hash!)
-				: await serveBgmPublicChunk(request, env, hash!);
+	let resp: Response;
+	if (kind === "manifest") {
+		resp = await serveBgmPublicManifest(request, env);
+	} else if (!hash) {
+		resp = jsonError(400, "Hash required.");
+	} else if (kind === "index") {
+		resp = await serveBgmPublicIndex(request, env, hash);
+	} else {
+		resp = await serveBgmPublicChunk(request, env, hash);
+	}
 	if (request.method === "HEAD" && resp.status !== 304) {
 		return new Response(null, {
 			status: resp.status,
