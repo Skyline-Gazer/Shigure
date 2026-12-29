@@ -4,6 +4,7 @@ import { formatDateI18nWithTime } from "@utils/date-utils";
 import { renderFeedEntries } from "@utils/feed-utils";
 import type { APIContext } from "astro";
 import { siteConfig } from "@/config";
+import { resolveRssGuidForPost } from "@/utils/article-stable-id";
 import pkg from "../../package.json";
 
 export const prerender = true;
@@ -12,13 +13,18 @@ export async function GET(context: APIContext): Promise<Response> {
 	const includeContent = (siteConfig.feed?.contentMode ?? "full") === "full";
 	const blog = await getSortedPosts({ mode: "feed" });
 	const entries = await renderFeedEntries(blog, { includeContent });
-	const feedItems: RSSFeedItem[] = entries.map((entry) => ({
-		title: entry.title,
-		pubDate: entry.published,
-		description: entry.description,
-		link: entry.link,
-		...(includeContent ? { content: entry.content } : {}),
-	}));
+	const site = context.site ?? siteConfig.site_url;
+	const feedItems: RSSFeedItem[] = entries.map((entry) => {
+		const guid = resolveRssGuidForPost(entry.post, site);
+		return {
+			title: entry.title,
+			pubDate: entry.published,
+			description: entry.description,
+			link: entry.link,
+			customData: `<guid isPermaLink="false">${guid}</guid>`,
+			...(includeContent ? { content: entry.content } : {}),
+		};
+	});
 	return rss({
 		title: siteConfig.title,
 		description: siteConfig.subtitle || "No description",

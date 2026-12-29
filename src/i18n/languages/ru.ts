@@ -333,6 +333,10 @@ export const ru: Translation = {
 	[Key.generatingPoster]: "Создание постера...",
 	[Key.copied]: "Скопировано",
 	[Key.copyLink]: "Копировать ссылку",
+	[Key.viewMarkdown]: "Открыть Markdown",
+	[Key.copyMarkdown]: "Копировать Markdown",
+	[Key.downloadMarkdown]: "Скачать",
+	[Key.postAttachments]: "Вложения",
 	[Key.savePoster]: "Сохранить постер",
 	[Key.scanToRead]: "Сканируйте, чтобы прочитать",
 

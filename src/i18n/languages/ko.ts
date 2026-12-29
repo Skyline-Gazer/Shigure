@@ -328,6 +328,10 @@ export const ko: Translation = {
 	[Key.generatingPoster]: "포스터 생성 중...",
 	[Key.copied]: "복사됨",
 	[Key.copyLink]: "링크 복사",
+	[Key.viewMarkdown]: "Markdown 보기",
+	[Key.copyMarkdown]: "Markdown 복사",
+	[Key.downloadMarkdown]: "다운로드",
+	[Key.postAttachments]: "첨부 파일",
 	[Key.savePoster]: "포스터 저장",
 	[Key.scanToRead]: "스캔하여 읽기",
 

@@ -1,0 +1,51 @@
+---
+import type { CollectionEntry } from "astro:content";
+import { Icon } from "astro-icon/components";
+import I18nKey from "@/i18n/i18nKey";
+import { i18n } from "@/i18n/translation";
+import { listPostAttachments } from "@/utils/post-attachment-delivery";
+import { siteConfig } from "@/config";
+
+interface Props {
+	entry: CollectionEntry<"posts">;
+}
+
+const { entry } = Astro.props;
+const origin = Astro.site?.origin ?? siteConfig.site_url;
+const files = listPostAttachments(entry, origin);
+---
+
+{
+	files.length > 0 && (
+		<div class="card-base p-6 mb-6 onload-animation">
+			<div class="flex items-center gap-2 mb-4">
+				<Icon
+					name="material-symbols:attachment-rounded"
+					class="text-2xl text-(--primary)"
+				/>
+				<h3 class="text-lg font-semibold text-(--btn-content)">
+					{i18n(I18nKey.postAttachments)}
+				</h3>
+			</div>
+			<ul class="space-y-2 text-sm">
+				{files.map((file) => (
+					<li class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+						<a
+							href={file.href}
+							class="text-(--primary) hover:underline font-medium"
+							download
+						>
+							{file.name}
+						</a>
+						{file.sha256 && (
+							<code class="text-xs text-(--content-meta) break-all">
+								SHA-256: {file.sha256}
+								{file.size != null ? ` (${file.size} B)` : ""}
+							</code>
+						)}
+					</li>
+				))}
+			</ul>
+		</div>
+	)
+}

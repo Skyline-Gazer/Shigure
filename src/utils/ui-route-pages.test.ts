@@ -28,6 +28,12 @@ describe("page toggles vs locale routes", () => {
 		expect(uiPath("/{page}/")).toBe(true);
 	});
 
+	it("excludes markdown mirrors from sitemap", () => {
+		expect(
+			shouldIncludePageInSitemap("https://example.com/posts/demo.md"),
+		).toBe(false);
+	});
+
 	it("filters localized URLs out of sitemap", () => {
 		expect(shouldIncludePageInSitemap("https://example.com/en/bangumi/")).toBe(
 			false,

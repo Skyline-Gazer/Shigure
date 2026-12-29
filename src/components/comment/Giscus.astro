@@ -1,6 +1,12 @@
 ---
 import { commentConfig } from "@/config";
 
+interface Props {
+	path: string;
+}
+
+const { path: commentPath } = Astro.props as Props;
+
 if (!commentConfig?.giscus) {
 	throw new Error("Giscus comments are not configured");
 }
@@ -20,7 +26,8 @@ const darkTheme = "dark";
   repoId={giscus.repoId}
   category={giscus.category}
   categoryId={giscus.categoryId}
-  mapping={giscus.mapping}
+  mapping="specific"
+  term={commentPath}
   strict={giscus.strict}
   reactionsEnabled={giscus.reactionsEnabled}
   emitMetadata={giscus.emitMetadata}

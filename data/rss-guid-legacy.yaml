@@ -1,0 +1,9 @@
+groups:
+  content/posts/code-examples: https://firefly.r7a.workers.dev/posts/code-examples/
+  content/posts/firefly: https://firefly.r7a.workers.dev/posts/firefly/
+  content/posts/katex-math-example: https://firefly.r7a.workers.dev/posts/katex-math-example/
+  content/posts/markdown-extended: https://firefly.r7a.workers.dev/posts/markdown-extended/
+  content/posts/markdown-mermaid: https://firefly.r7a.workers.dev/posts/markdown-mermaid/
+  content/posts/markdown-plantuml: https://firefly.r7a.workers.dev/posts/markdown-plantuml/
+  content/posts/markdown-tutorial: https://firefly.r7a.workers.dev/posts/markdown-tutorial/
+  content/posts/mdx-example: https://firefly.r7a.workers.dev/posts/mdx-example/

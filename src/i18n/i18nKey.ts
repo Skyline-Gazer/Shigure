@@ -317,6 +317,10 @@ enum I18nKey {
 	generatingPoster = "generatingPoster",
 	copied = "copied",
 	copyLink = "copyLink",
+	viewMarkdown = "viewMarkdown",
+	copyMarkdown = "copyMarkdown",
+	downloadMarkdown = "downloadMarkdown",
+	postAttachments = "postAttachments",
 	savePoster = "savePoster",
 	scanToRead = "scanToRead",
 
