@@ -1,0 +1,36 @@
+import type I18nKey from "./i18nKey";
+import { en } from "./languages/en";
+import { es } from "./languages/es";
+import { ja } from "./languages/ja";
+import { ko } from "./languages/ko";
+import { ru } from "./languages/ru";
+import { zh_CN } from "./languages/zh_CN";
+import { zh_TW } from "./languages/zh_TW";
+
+export type Translation = {
+	[K in I18nKey]: string;
+};
+
+export const defaultTranslation = en;
+
+const map: { [key: string]: Translation } = {
+	en: en,
+	en_us: en,
+	en_gb: en,
+	en_au: en,
+	zh_cn: zh_CN,
+	zh_tw: zh_TW,
+	ja: ja,
+	ja_jp: ja,
+	ru: ru,
+	ru_ru: ru,
+	ko: ko,
+	ko_kr: ko,
+	es: es,
+	es_es: es,
+};
+
+export function getTranslation(lang: string): Translation {
+	const code = lang.trim().toLowerCase().replace("-", "_");
+	return Object.hasOwn(map, code) ? map[code] : defaultTranslation;
+}

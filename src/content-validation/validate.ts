@@ -1,4 +1,5 @@
 import path from "node:path";
+import { EXPORT_PREVIEW_POSTS_DIR } from "@/constants/export-preview-posts";
 import {
 	KNOWN_POST_FM_KEYS,
 	KNOWN_PROJECT_FM_KEYS,
@@ -224,7 +225,10 @@ export async function validateContent(
 
 	const postSlugs = buildPostSlugIndex(postLikes);
 	const projectSlugs = buildProjectSlugIndex(projectLikes);
-	const contentPostsRoot = path.join(rootDir, "content/posts");
+	const contentPostsRoot =
+		process.env.EXPORT_POSTS_ONLY_PREVIEW === "1"
+			? path.join(rootDir, EXPORT_PREVIEW_POSTS_DIR)
+			: path.join(rootDir, "content/posts");
 
 	if (process.env.EXPORT_LOADER_INCLUDE_EXPORT_PREVIEW !== "1") {
 		for (const issue of validateArticleStableIdRegistry(rootDir, posts)) {

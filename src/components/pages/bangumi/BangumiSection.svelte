@@ -2,7 +2,7 @@
 import ClientPagination from "@/components/common/ClientPagination.svelte";
 import FilterControls from "@/components/common/FilterControls.svelte";
 import I18nKey from "@/i18n/i18nKey";
-import { i18n } from "@/i18n/translation";
+import { i18nClient } from "@/i18n/translation-client";
 import type { UserSubjectCollection } from "@/types/bangumi";
 import type { NsfwMode } from "@/types/nsfw";
 import { filterBangumiNsfw, isBangumiNsfw } from "@/utils/nsfw-utils";
@@ -46,40 +46,40 @@ function getFilterLabel(type: "collect" | "doing" | "wish"): string {
 	if (isGame) {
 		switch (type) {
 			case "collect":
-				return i18n(I18nKey.bangumiFilterGamePlayed);
+				return i18nClient(I18nKey.bangumiFilterGamePlayed);
 			case "doing":
-				return i18n(I18nKey.bangumiFilterGamePlaying);
+				return i18nClient(I18nKey.bangumiFilterGamePlaying);
 			case "wish":
-				return i18n(I18nKey.bangumiFilterGameWish);
+				return i18nClient(I18nKey.bangumiFilterGameWish);
 		}
 	}
 	if (isBook) {
 		switch (type) {
 			case "collect":
-				return i18n(I18nKey.bangumiFilterBookRead);
+				return i18nClient(I18nKey.bangumiFilterBookRead);
 			case "doing":
-				return i18n(I18nKey.bangumiFilterBookReading);
+				return i18nClient(I18nKey.bangumiFilterBookReading);
 			case "wish":
-				return i18n(I18nKey.bangumiFilterBookWish);
+				return i18nClient(I18nKey.bangumiFilterBookWish);
 		}
 	}
 	if (isMusic) {
 		switch (type) {
 			case "collect":
-				return i18n(I18nKey.bangumiFilterMusicListened);
+				return i18nClient(I18nKey.bangumiFilterMusicListened);
 			case "doing":
-				return i18n(I18nKey.bangumiFilterMusicListening);
+				return i18nClient(I18nKey.bangumiFilterMusicListening);
 			case "wish":
-				return i18n(I18nKey.bangumiFilterMusicWish);
+				return i18nClient(I18nKey.bangumiFilterMusicWish);
 		}
 	}
 	switch (type) {
 		case "collect":
-			return i18n(I18nKey.bangumiFilterWatched);
+			return i18nClient(I18nKey.bangumiFilterWatched);
 		case "doing":
-			return i18n(I18nKey.bangumiFilterWatching);
+			return i18nClient(I18nKey.bangumiFilterWatching);
 		case "wish":
-			return i18n(I18nKey.bangumiFilterWish);
+			return i18nClient(I18nKey.bangumiFilterWish);
 	}
 }
 
@@ -101,7 +101,7 @@ const filters = $derived(() => {
 	return [
 		{
 			value: "all",
-			label: i18n(I18nKey.bangumiFilterAll),
+			label: i18nClient(I18nKey.bangumiFilterAll),
 			count: safeItems.length,
 		},
 		{
@@ -117,12 +117,12 @@ const filters = $derived(() => {
 		{ value: "wish", label: getFilterLabel("wish"), count: counts.wish || 0 },
 		{
 			value: "on_hold",
-			label: i18n(I18nKey.bangumiFilterOnHold),
+			label: i18nClient(I18nKey.bangumiFilterOnHold),
 			count: counts.on_hold || 0,
 		},
 		{
 			value: "dropped",
-			label: i18n(I18nKey.bangumiFilterDropped),
+			label: i18nClient(I18nKey.bangumiFilterDropped),
 			count: counts.dropped || 0,
 		},
 	].filter((f) => f.value === "all" || f.count > 0);
@@ -198,8 +198,8 @@ function goToPage(page: number) {
     />
   {:else}
     <div class="text-center py-12">
-      <h3 class="text-xl font-medium text-gray-600 dark:text-gray-400 mb-2">{i18n(I18nKey.bangumiNoData)}</h3>
-      <p class="text-gray-500 dark:text-gray-500">{i18n(I18nKey.bangumiNoDataDescription)}</p>
+      <h3 class="text-xl font-medium text-gray-600 dark:text-gray-400 mb-2">{i18nClient(I18nKey.bangumiNoData)}</h3>
+      <p class="text-gray-500 dark:text-gray-500">{i18nClient(I18nKey.bangumiNoDataDescription)}</p>
     </div>
   {/if}
 </div>

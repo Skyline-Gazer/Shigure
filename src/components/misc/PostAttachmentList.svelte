@@ -1,7 +1,7 @@
 <script lang="ts">
 import Icon from "@/components/common/Icon.svelte";
 import I18nKey from "@i18n/i18nKey";
-import { i18n } from "@/i18n/translation";
+import { i18nClient } from "@/i18n/translation-client";
 
 export let files: Array<{
 	name: string;
@@ -57,14 +57,14 @@ async function copyDigest(hash: string) {
 						<button
 							type="button"
 							class="shrink-0 p-1 rounded hover:bg-(--enter-btn-bg)"
-							title={i18n(I18nKey.copyLink)}
+							title={i18nClient(I18nKey.copyLink)}
 							on:click={() => copyDigest(file.sha256!)}
 						>
 							<Icon icon="material-symbols:content-copy-outline" />
 						</button>
 					</div>
 					{#if copied === file.sha256}
-						<span class="text-xs text-(--primary)">{i18n(I18nKey.copied)}</span>
+						<span class="text-xs text-(--primary)">{i18nClient(I18nKey.copied)}</span>
 					{/if}
 				</details>
 			{/if}

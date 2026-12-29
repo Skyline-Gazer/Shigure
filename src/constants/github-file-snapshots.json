@@ -1,1 +1,15 @@
-{}
+{
+	"skyline-gazer/firefly|wrangler.jsonc|dev|1|0": {
+		"repo": "Skyline-Gazer/Firefly",
+		"path": "wrangler.jsonc",
+		"ref": "dev",
+		"startLine": 1,
+		"endLine": 24,
+		"commitSha": "88b940c1a94bddd906fb2e58d815c39b868f84d6",
+		"content": "{\n\t\"name\": \"firefly\",\n\t\"compatibility_date\": \"2025-01-01\",\n\t\"compatibility_flags\": [\"nodejs_compat\"],\n\t\"main\": \"worker/index.ts\",\n\t\"assets\": {\n\t\t\"directory\": \"./dist\",\n\t\t\"binding\": \"ASSETS\"\n\t},\n\t\"previews\": {},\n\t\"r2_buckets\": [\n\t\t{\n\t\t\t\"binding\": \"ANIME_CACHE\",\n\t\t\t\"bucket_name\": \"anime-cache\"\n\t\t}\n\t],\n\t\"triggers\": {\n\t\t\"crons\": [\"0 20 * * *\"]\n\t},\n\t\"vars\": {\n\t\t\"BGM_PUBLIC_GC_DRY_RUN\": \"1\"\n\t}\n}\n",
+		"language": null,
+		"commitMessage": "feat(agw): delayed GC for public BGM R2 objects (WP06) (#101)",
+		"commitDate": "2026-12-28T07:50:47Z",
+		"blobUrl": "https://github.com/Skyline-Gazer/Firefly/blob/88b940c1a94bddd906fb2e58d815c39b868f84d6/wrangler.jsonc#L1-L24"
+	}
+}

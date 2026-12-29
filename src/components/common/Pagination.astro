@@ -10,9 +10,10 @@ interface Props {
 	page: Page;
 	class?: string;
 	style?: string;
+	paginationBase?: string;
 }
 
-const { page, style } = Astro.props;
+const { page, style, paginationBase = "/" } = Astro.props;
 
 const HIDDEN = -1;
 
@@ -48,7 +49,11 @@ if (r < page.lastPage - 2) pages.push(HIDDEN);
 if (r === page.lastPage - 2) pages.push(page.lastPage - 1);
 if (r < page.lastPage) pages.push(page.lastPage);
 
-const getPageUrl = (p: number) => (p === 1 ? "/" : `/${p}/`);
+const basePath = (paginationBase || "/").replace(/\/?$/, "") || "";
+const getPageUrl = (p: number) => {
+	if (p === 1) return basePath ? `${basePath}/` : "/";
+	return `${basePath}/${p}/`;
+};
 
 const paginateNavHref = (href: string | undefined) => {
 	if (!href) return href;
@@ -61,8 +66,10 @@ const paginateNavHref = (href: string | undefined) => {
 };
 
 // 传给 PageJump island 的跳转模板。函数没法跨 island 边界传，只能给字符串
-const jumpHrefTemplate = url("/{page}/");
-const jumpHrefFirst = url("/");
+const jumpHrefTemplate = url(
+	basePath ? `${basePath}/{page}/` : "/{page}/",
+);
+const jumpHrefFirst = url(basePath ? `${basePath}/` : "/");
 ---
 
 <div class:list={[className, "pagination-wrapper flex flex-col gap-4 items-center"]} style={style}>

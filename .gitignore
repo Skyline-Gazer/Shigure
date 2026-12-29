@@ -4,6 +4,9 @@ dist/
 playwright-report/
 test-results/
 
+# Generated export acceptance fixtures (#94)
+fixtures/export-preview/
+
 
 # generated types
 .astro/

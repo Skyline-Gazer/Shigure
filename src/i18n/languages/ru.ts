@@ -283,6 +283,8 @@ export const ru: Translation = {
 	[Key.postListLayout]: "Макет списка сообщений",
 	[Key.postListLayoutList]: "Список",
 	[Key.postListLayoutGrid]: "Сетка",
+	[Key.postListSortPublished]: "Новые публикации",
+	[Key.postListSortUpdated]: "Недавно обновлённые",
 
 	// Страница спонсоров
 	[Key.sponsor]: "Спонсор",

@@ -281,6 +281,8 @@ export const es: Translation = {
 	[Key.postListLayout]: "Diseño de la lista de entradas",
 	[Key.postListLayoutList]: "Lista",
 	[Key.postListLayoutGrid]: "Cuadrícula",
+	[Key.postListSortPublished]: "Últimas publicaciones",
+	[Key.postListSortUpdated]: "Actualizadas recientemente",
 
 	// Sponsor Page
 	[Key.sponsor]: "Patrocinio",

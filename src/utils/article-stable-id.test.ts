@@ -73,4 +73,16 @@ describe("article-stable-id", () => {
 			"uuid-stable-1",
 		);
 	});
+
+	it("keeps translation group when file path or slug changes", () => {
+		const renamed = mockPost({
+			id: "renamed-dir/index.md",
+			translationKey: "hello.en",
+			slug: "new-public-slug",
+		});
+		expect(translationGroupKeyForPost(renamed)).toBe("hello.en");
+		expect(resolveRssGuidForPost(renamed, "https://example.com")).toBe(
+			"uuid-stable-1",
+		);
+	});
 });

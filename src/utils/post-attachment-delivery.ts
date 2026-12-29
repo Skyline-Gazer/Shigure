@@ -55,7 +55,7 @@ export function resolveAttachmentAbsolutePath(
 	contentRoot: string,
 ): string | null {
 	const normalizedId = post.id.replace(/\\/g, "/");
-	const postAbsPath = path.join(contentRoot, "posts", normalizedId);
+	const postAbsPath = path.join(contentRoot, normalizedId);
 	const bundleDir = /\.(md|mdx)$/i.test(normalizedId)
 		? path.dirname(postAbsPath)
 		: postAbsPath;
@@ -64,8 +64,22 @@ export function resolveAttachmentAbsolutePath(
 	if (!abs.startsWith(bundleDir + path.sep) && abs !== bundleDir) {
 		return null;
 	}
-	if (!fs.existsSync(abs) || !fs.statSync(abs).isFile()) return null;
-	return abs;
+	if (!fs.existsSync(abs)) return null;
+	let resolved: string;
+	try {
+		resolved = fs.realpathSync.native(abs);
+		const bundleReal = fs.realpathSync.native(bundleDir);
+		if (
+			!resolved.startsWith(bundleReal + path.sep) &&
+			resolved !== bundleReal
+		) {
+			return null;
+		}
+	} catch {
+		return null;
+	}
+	if (!fs.statSync(resolved).isFile()) return null;
+	return resolved;
 }
 
 export function sha256File(absPath: string): { sha256: string; size: number } {

@@ -1,6 +1,6 @@
 <script lang="ts">
 import I18nKey from "@i18n/i18nKey";
-import { i18n } from "@i18n/translation";
+import { i18nClient } from "@i18n/translation-client";
 import { onMount } from "svelte";
 import DropdownItem from "@/components/common/DropdownItem.svelte";
 import Icon from "@/components/common/Icon.svelte";
@@ -114,7 +114,7 @@ onMount(() => {
 </script>
 
 <div class="z-50">
-	<button aria-label={i18n(I18nKey.navThemeMode)} aria-haspopup="menu" aria-controls="theme-mode-panel" aria-expanded="false" class="relative btn-plain scale-animation rounded-lg h-11 w-11 active:scale-90" id="scheme-switch">
+	<button aria-label={i18nClient(I18nKey.navThemeMode)} aria-haspopup="menu" aria-controls="theme-mode-panel" aria-expanded="false" class="relative btn-plain scale-animation rounded-lg h-11 w-11 active:scale-90" id="scheme-switch">
         <div class="absolute inset-0 flex items-center justify-center" class:opacity-0={displayedMode !== LIGHT_MODE}>
             <Icon icon="material-symbols:wb-sunny-outline-rounded" class="text-[1.25rem]"></Icon>
         </div>
@@ -130,7 +130,7 @@ onMount(() => {
             onclick={() => switchScheme(LIGHT_MODE)}
         >
             <Icon icon="material-symbols:wb-sunny-outline-rounded" class="text-[1.25rem] mr-3"></Icon>
-            {i18n(I18nKey.lightMode)}
+            {i18nClient(I18nKey.lightMode)}
         </DropdownItem>
         <DropdownItem
             role="menuitem"
@@ -139,7 +139,7 @@ onMount(() => {
             onclick={() => switchScheme(DARK_MODE)}
         >
             <Icon icon="material-symbols:dark-mode-outline-rounded" class="text-[1.25rem] mr-3"></Icon>
-            {i18n(I18nKey.darkMode)}
+            {i18nClient(I18nKey.darkMode)}
         </DropdownItem>
         <DropdownItem
             role="menuitem"
@@ -148,7 +148,7 @@ onMount(() => {
             onclick={() => switchScheme(SYSTEM_MODE)}
         >
             <Icon icon="material-symbols:brightness-auto-outline-rounded" class="text-[1.25rem] mr-3"></Icon>
-            {i18n(I18nKey.systemMode)}
+            {i18nClient(I18nKey.systemMode)}
         </DropdownItem>
     </div>
 </div>

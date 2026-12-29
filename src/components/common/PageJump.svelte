@@ -1,6 +1,6 @@
 <script lang="ts">
 import I18nKey from "@/i18n/i18nKey";
-import { i18n } from "@/i18n/translation";
+import { i18nClient } from "@/i18n/translation-client";
 
 interface Props {
 	/**
@@ -36,7 +36,7 @@ let inputEl: HTMLInputElement | undefined = $state();
 // 输入框宽度按最大页码的位数写死，避免展开/收起时卡片宽度跳动
 const digits = $derived(String(lastPage).length);
 
-const label = i18n(I18nKey.paginationJump);
+const label = i18nClient(I18nKey.paginationJump);
 
 $effect(() => {
 	if (isOpen) {

@@ -275,6 +275,8 @@ export const zh_CN: Translation = {
 	[Key.postListLayout]: "文章布局",
 	[Key.postListLayoutList]: "列表",
 	[Key.postListLayoutGrid]: "网格",
+	[Key.postListSortPublished]: "最新发布",
+	[Key.postListSortUpdated]: "最近更新",
 
 	// 打赏页面
 	[Key.sponsor]: "打赏",

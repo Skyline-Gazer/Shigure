@@ -1,0 +1,28 @@
+---
+import type { GetStaticPaths } from "astro";
+import HomePaginatedView from "@/components/pages/HomePaginatedView.astro";
+import { siteConfig } from "@/config";
+import { otherLanguages } from "@/i18n/ui";
+import {
+	createHomePaginatedPaths,
+	type HomePageRouteProps,
+} from "@/utils/home-pagination";
+
+export const getStaticPaths = (async (ctx) => {
+	const paths = [];
+	for (const locale of otherLanguages(siteConfig.lang)) {
+		paths.push(...(await createHomePaginatedPaths("updated", locale)(ctx)));
+	}
+	return paths;
+}) satisfies GetStaticPaths;
+
+const { page, listSort, paginationBase, localePrefix } =
+	Astro.props as HomePageRouteProps;
+---
+
+<HomePaginatedView
+  page={page}
+  listSort={listSort}
+  paginationBase={paginationBase}
+  localePrefix={localePrefix}
+/>

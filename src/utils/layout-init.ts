@@ -18,7 +18,9 @@ import {
 	updateSidebarComponentsVisibility,
 } from "@/utils/grid-layout-utils";
 import { initIconLoader } from "@/utils/icon-loader";
+import { registerOutdatedCardLifecycle } from "@/utils/init-outdated-card";
 import { initImageLoadFadeIn } from "@/utils/lqip-utils";
+import { syncPostListSortFromStorage } from "@/utils/post-list-sort-sync";
 import { initScroll } from "@/utils/scroll-utils";
 import { initThemeListener, initWallpaperMode } from "@/utils/setting-utils";
 import { setupSwupTransitions } from "@/utils/swup-transitions";
@@ -26,6 +28,11 @@ import { initTouchCodeCopyReveal } from "@/utils/touch-copy-utils";
 
 /** 布局初始化编排（从 Layout.astro 迁出） */
 export function initLayout(): void {
+	syncPostListSortFromStorage();
+	const siteTimeZone =
+		document.documentElement.getAttribute("data-site-timezone") || "UTC";
+	registerOutdatedCardLifecycle(siteTimeZone);
+
 	// 防止 Swup 切页重跑模块化脚本时重复注册监听器/钩子（一次性注册；
 	// 切页后的页面状态刷新由下方 swup 钩子与一次性注册的 document 监听器负责）
 	if (window.__fireflyLayoutInit) return;

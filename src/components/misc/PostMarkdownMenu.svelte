@@ -1,7 +1,7 @@
 <script lang="ts">
 import Icon from "@/components/common/Icon.svelte";
 import I18nKey from "@i18n/i18nKey";
-import { i18n } from "@i18n/translation";
+import { i18nClient } from "@i18n/translation-client";
 
 export let markdownUrl: string = "";
 
@@ -48,7 +48,7 @@ function downloadMarkdown() {
 	</button>
 	{#if open}
 		<div
-			class="absolute right-0 mt-2 z-20 min-w-44 rounded-lg border border-(--line-divider) bg-(--card-bg) shadow-lg p-1"
+			class="absolute right-0 mt-2 z-[120] min-w-44 rounded-lg border border-(--line-divider) bg-(--card-bg) shadow-lg p-1"
 		>
 			<a
 				href={markdownUrl}
@@ -57,7 +57,7 @@ function downloadMarkdown() {
 				class="flex items-center gap-2 px-3 py-2 text-sm rounded-md hover:bg-(--enter-btn-bg)"
 			>
 				<Icon icon="material-symbols:visibility-outline" />
-				{i18n(I18nKey.viewMarkdown)}
+				{i18nClient(I18nKey.viewMarkdown)}
 			</a>
 			<button
 				type="button"
@@ -65,7 +65,7 @@ function downloadMarkdown() {
 				on:click={copyMarkdown}
 			>
 				<Icon icon="material-symbols:content-copy-outline" />
-				{copied ? i18n(I18nKey.copied) : i18n(I18nKey.copyMarkdown)}
+				{copied ? i18nClient(I18nKey.copied) : i18nClient(I18nKey.copyMarkdown)}
 			</button>
 			<button
 				type="button"
@@ -73,7 +73,7 @@ function downloadMarkdown() {
 				on:click={downloadMarkdown}
 			>
 				<Icon icon="material-symbols:download-outline" />
-				{i18n(I18nKey.downloadMarkdown)}
+				{i18nClient(I18nKey.downloadMarkdown)}
 			</button>
 		</div>
 	{/if}

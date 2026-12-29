@@ -2,31 +2,34 @@
 import { siteConfig } from "@/config";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
-import { getSortedPostsList } from "@/utils/content-utils";
+import { getSortedPostsList, postPermalinkSlug } from "@/utils/content-utils";
+import { isDateOnly } from "@/utils/date-utils";
+import type { PostListSortMode } from "@/utils/post-list-sort";
 import {
 	getConfiguredListSortMode,
 	postListSortTime,
 } from "@/utils/post-list-sort";
-import { isDateOnly } from "@/utils/date-utils";
-import { postPermalinkSlug } from "@/utils/content-utils";
-import { getPostUrlBySlug, url } from "@/utils/url-utils";
-import { buildLegacyArchiveRedirectMap } from "@/utils/taxonomy-service";
-import { getTaxonomyRegistry } from "@/utils/taxonomy-service";
 import { getPostContentLocale } from "@/utils/post-translation-identity";
+import {
+	buildLegacyArchiveRedirectMap,
+	getTaxonomyRegistry,
+} from "@/utils/taxonomy-service";
+import { getPostUrlBySlug, url } from "@/utils/url-utils";
+
+interface Props {
+	listSort?: PostListSortMode;
+}
+
+const { listSort: listSortProp } = Astro.props as Props;
 
 // 归档列表：全量按年分组，服务端渲染。筛选（?tag=/?category=/?uncategorized）
 // 与年份折叠由客户端脚本处理——数据本身在构建期已全部就绪。
-const sortedPostsList = await getSortedPostsList();
+const archiveSort = listSortProp ?? getConfiguredListSortMode();
+const sortedPostsList = await getSortedPostsList({ listSort: archiveSort });
 const taxonomyRegistry = await getTaxonomyRegistry();
 const legacyRedirects = await buildLegacyArchiveRedirectMap();
 
-const archiveSort = getConfiguredListSortMode();
-const posts = sortedPostsList
-	.slice()
-	.sort(
-		(a, b) =>
-			postListSortTime(b, archiveSort) - postListSortTime(a, archiveSort),
-	);
+const posts = sortedPostsList.slice();
 
 // 按年份分组（根据 siteConfig 时区配置计算，同时保留纯日历日期的原始日期，避免时区偏差导致归档年份或跨天漂移）
 const timezone = siteConfig.timezone || undefined;
@@ -47,9 +50,16 @@ function getPostYear(date: Date): number {
 	return Number(yearFormatter.format(date));
 }
 
+function sortDateForPost(
+	post: (typeof posts)[number],
+	mode: PostListSortMode,
+): Date {
+	return new Date(postListSortTime(post, mode));
+}
+
 const grouped = new Map<number, typeof posts>();
 for (const post of posts) {
-	const year = getPostYear(post.data.published);
+	const year = getPostYear(sortDateForPost(post, archiveSort));
 	if (!grouped.has(year)) grouped.set(year, []);
 	grouped.get(year)?.push(post);
 }
@@ -86,9 +96,10 @@ const tagsBaseUrl = url("/tags/");
 const categoriesBaseUrl = url("/categories/");
 const foldOnFilter = collapseAllButFirst;
 
-function taxonomySlugsForPost(
-	post: (typeof posts)[number],
-): { categorySlug: string; tagSlugs: string[] } {
+function taxonomySlugsForPost(post: (typeof posts)[number]): {
+	categorySlug: string;
+	tagSlugs: string[];
+} {
 	const row = {
 		id: post.id,
 		data: post.data,
@@ -171,7 +182,7 @@ function taxonomySlugsForPost(
               <div class="flex flex-row justify-start items-center h-full">
                 {/* date */}
                 <div class="w-[15%] md:w-[10%] transition text-sm text-right text-50">
-                  {formatDate(post.data.published)}
+                  {formatDate(sortDateForPost(post, archiveSort))}
                 </div>
 
                 {/* dot and line */}

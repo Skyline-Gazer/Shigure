@@ -35,7 +35,7 @@ import {
 	WALLPAPER_OVERLAY,
 } from "@constants/constants";
 import I18nKey from "@i18n/i18nKey";
-import { i18n } from "@i18n/translation";
+import { i18nClient } from "@i18n/translation-client";
 import {
 	getDefaultBannerCarouselEnabled,
 	getDefaultBannerTitleEnabled,
@@ -234,13 +234,13 @@ let visibleTabs = $derived.by(() => {
 		tabs.push({
 			key: "appearance",
 			icon: "material-symbols:palette",
-			label: i18n(I18nKey.settingsTabAppearance),
+			label: i18nClient(I18nKey.settingsTabAppearance),
 		});
 	if (hasWallpaperTab)
 		tabs.push({
 			key: "wallpaper",
 			icon: "material-symbols:wallpaper",
-			label: i18n(I18nKey.settingsTabWallpaper),
+			label: i18nClient(I18nKey.settingsTabWallpaper),
 		});
 	return tabs;
 });
@@ -272,9 +272,9 @@ let overlaySliderItems = $derived<OverlaySliderItem[]>([
 		// 全屏壁纸模式不需要背景透明度，隐藏该滑块（仍显示模糊与卡片透明度）
 		enabled:
 			isOverlayOpacitySwitchable && wallpaperMode !== WALLPAPER_FULLSCREEN,
-		label: i18n(I18nKey.overlayOpacity),
+		label: i18nClient(I18nKey.overlayOpacity),
 		displayValue: `${Math.round(overlayOpacity * 100)}%`,
-		ariaLabel: i18n(I18nKey.overlayOpacity),
+		ariaLabel: i18nClient(I18nKey.overlayOpacity),
 		min: 20,
 		max: 100,
 		step: 1,
@@ -289,9 +289,9 @@ let overlaySliderItems = $derived<OverlaySliderItem[]>([
 		enabled:
 			isOverlayBlurSwitchable &&
 			!(wallpaperMode === WALLPAPER_FULLSCREEN && !isFullscreenBlurRampEnabled),
-		label: i18n(I18nKey.overlayBlur),
+		label: i18nClient(I18nKey.overlayBlur),
 		displayValue: `${overlayBlur.toFixed(1)}px`,
-		ariaLabel: i18n(I18nKey.overlayBlur),
+		ariaLabel: i18nClient(I18nKey.overlayBlur),
 		min: 0,
 		max: 20,
 		step: 0.5,
@@ -303,9 +303,9 @@ let overlaySliderItems = $derived<OverlaySliderItem[]>([
 	{
 		key: "cardOpacity",
 		enabled: isOverlayCardOpacitySwitchable,
-		label: i18n(I18nKey.overlayCardOpacity),
+		label: i18nClient(I18nKey.overlayCardOpacity),
 		displayValue: `${Math.round(overlayCardOpacity * 100)}%`,
-		ariaLabel: i18n(I18nKey.overlayCardOpacity),
+		ariaLabel: i18nClient(I18nKey.overlayCardOpacity),
 		min: 20,
 		max: 100,
 		step: 1,
@@ -628,7 +628,7 @@ $effect(() => {
 
 {#if hasAnyContent}
 <div id="display-setting" class="float-panel float-panel-closed absolute transition-all w-80 right-4 px-3 pt-0 pb-3 max-h-[80vh] overflow-y-auto custom-scrollbar" data-floating-panel data-floating-panel-trigger="display-settings-switch" inert aria-hidden="true">
-	<div class="flex flex-wrap gap-2 pt-3 text-sm" role="group" aria-label={i18n(I18nKey.displaySettingsLanguage)}>
+	<div class="flex flex-wrap gap-2 pt-3 text-sm" role="group" aria-label={i18nClient(I18nKey.displaySettingsLanguage)}>
 		{#each Object.entries(languages) as [key, label]}
 			<button type="button" lang={key} aria-pressed={key === activeLanguage}
 				class="btn-plain rounded-lg px-2 py-1 aria-pressed:font-bold aria-pressed:underline"
@@ -658,15 +658,15 @@ $effect(() => {
 	{#if activeTab === "appearance"}
 		<!-- Theme Color Section -->
 		{#if showThemeColor}
-			<ThemeColorPicker label={i18n(I18nKey.themeColor)} />
+			<ThemeColorPicker label={i18nClient(I18nKey.themeColor)} />
 		{/if}
 
 		<!-- Layout Switch Section -->
 		{#if allowLayoutSwitch}
 		<div class="">
 			<div class="section-title">
-				{i18n(I18nKey.postListLayout)}
-				<button aria-label={i18n(I18nKey.settingsResetToDefault)} class="btn-regular rounded-md active:scale-90"
+				{i18nClient(I18nKey.postListLayout)}
+				<button aria-label={i18nClient(I18nKey.settingsResetToDefault)} class="btn-regular rounded-md active:scale-90"
 						class:opacity-0={currentLayout === effectiveDefaultLayout} class:pointer-events-none={currentLayout === effectiveDefaultLayout}
 						disabled={currentLayout === effectiveDefaultLayout} aria-hidden={currentLayout === effectiveDefaultLayout ? "true" : undefined} onclick={resetLayout}>
 					<div class="text-(--btn-content)">
@@ -676,32 +676,32 @@ $effect(() => {
 			</div>
 			<div class="flex gap-2">
 				<button
-					aria-label={i18n(I18nKey.postListLayoutList)}
+					aria-label={i18nClient(I18nKey.postListLayoutList)}
 					class="flex-1 btn-regular rounded-md py-2 px-3 flex items-center justify-center gap-2 active:scale-95 transition-all relative overflow-hidden"
 					class:opacity-60={currentLayout !== 'list'}
 					class:bg-(--btn-regular-bg-hover)={currentLayout === 'list'}
 					disabled={isSwitching}
 					onclick={switchLayout}
-					title={i18n(I18nKey.postListLayoutList)}
+					title={i18nClient(I18nKey.postListLayoutList)}
 				>
 					<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
 						<path d="M4 6h16v2H4zm0 5h16v2H4zm0 5h16v2H4z"/>
 					</svg>
-					<span class="text-xs font-medium">{i18n(I18nKey.postListLayoutList)}</span>
+					<span class="text-xs font-medium">{i18nClient(I18nKey.postListLayoutList)}</span>
 				</button>
 				<button
-					aria-label={i18n(I18nKey.postListLayoutGrid)}
+					aria-label={i18nClient(I18nKey.postListLayoutGrid)}
 					class="flex-1 btn-regular rounded-md py-2 px-3 flex items-center justify-center gap-2 active:scale-95 transition-all relative overflow-hidden"
 					class:opacity-60={currentLayout !== 'grid'}
 					class:bg-(--btn-regular-bg-hover)={currentLayout === 'grid'}
 					disabled={isSwitching}
 					onclick={switchLayout}
-					title={i18n(I18nKey.postListLayoutGrid)}
+					title={i18nClient(I18nKey.postListLayoutGrid)}
 				>
 					<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
 						<path d="M3 3h7v7H3V3zm0 11h7v7H3v-7zm11-11h7v7h-7V3zm0 11h7v7h-7v-7z"/>
 					</svg>
-					<span class="text-xs font-medium">{i18n(I18nKey.postListLayoutGrid)}</span>
+					<span class="text-xs font-medium">{i18nClient(I18nKey.postListLayoutGrid)}</span>
 				</button>
 			</div>
 		</div>
@@ -711,8 +711,8 @@ $effect(() => {
 		{#if isCardBorderSwitchable || isCardFollowThemeSwitchable}
 		<div>
 			<div class="section-title">
-				{i18n(I18nKey.cardSettings)}
-				<button aria-label={i18n(I18nKey.settingsResetToDefault)} class="btn-regular rounded-md active:scale-90"
+				{i18nClient(I18nKey.cardSettings)}
+				<button aria-label={i18nClient(I18nKey.settingsResetToDefault)} class="btn-regular rounded-md active:scale-90"
 						class:opacity-0={cardSettingsIsDefault} class:pointer-events-none={cardSettingsIsDefault}
 						disabled={cardSettingsIsDefault} aria-hidden={cardSettingsIsDefault ? "true" : undefined} onclick={resetCardSettings}>
 					<div class="text-(--btn-content)">
@@ -728,7 +728,7 @@ $effect(() => {
 					onclick={toggleCardBorderEnabled}
 				>
 					<Icon icon="material-symbols:border-outer-rounded" class="text-[1.25rem] shrink-0"></Icon>
-					<span class="text-sm flex-1">{i18n(I18nKey.cardBorder)}</span>
+					<span class="text-sm flex-1">{i18nClient(I18nKey.cardBorder)}</span>
 					<div class="w-10 h-5 rounded-full transition-all duration-200 relative"
 						 class:bg-(--primary)={cardBorderEnabled}
 						 class:bg-(--btn-regular-bg-active)={!cardBorderEnabled}>
@@ -745,7 +745,7 @@ $effect(() => {
 					onclick={toggleCardFollowThemeEnabled}
 				>
 					<Icon icon="material-symbols:palette" class="text-[1.25rem] shrink-0"></Icon>
-					<span class="text-sm flex-1">{i18n(I18nKey.cardFollowTheme)}</span>
+					<span class="text-sm flex-1">{i18nClient(I18nKey.cardFollowTheme)}</span>
 					<div class="w-10 h-5 rounded-full transition-all duration-200 relative"
 						 class:bg-(--primary)={cardFollowThemeEnabled}
 						 class:bg-(--btn-regular-bg-active)={!cardFollowThemeEnabled}>
@@ -766,8 +766,8 @@ $effect(() => {
 		{#if isWallpaperSwitchable}
 		<div>
 			<div class="section-title">
-				{i18n(I18nKey.wallpaperMode)}
-				<button aria-label={i18n(I18nKey.settingsResetToDefault)} class="btn-regular rounded-md active:scale-90"
+				{i18nClient(I18nKey.wallpaperMode)}
+				<button aria-label={i18nClient(I18nKey.settingsResetToDefault)} class="btn-regular rounded-md active:scale-90"
 						class:opacity-0={wallpaperMode === defaultWallpaperMode} class:pointer-events-none={wallpaperMode === defaultWallpaperMode}
 						disabled={wallpaperMode === defaultWallpaperMode} aria-hidden={wallpaperMode === defaultWallpaperMode ? "true" : undefined} onclick={resetWallpaperMode}>
 					<div class="text-(--btn-content)">
@@ -783,7 +783,7 @@ $effect(() => {
 					onclick={() => switchWallpaperMode(WALLPAPER_BANNER)}
 				>
 					<Icon icon="material-symbols:image-outline" class="text-[1.25rem] shrink-0"></Icon>
-					<span class="text-xs font-medium">{i18n(I18nKey.wallpaperBannerMode)}</span>
+					<span class="text-xs font-medium">{i18nClient(I18nKey.wallpaperBannerMode)}</span>
 				</button>
 				<button
 					class="btn-regular rounded-md py-2 px-3 flex items-center justify-center gap-2 active:scale-95 transition-all relative overflow-hidden"
@@ -792,7 +792,7 @@ $effect(() => {
 					onclick={() => switchWallpaperMode(WALLPAPER_FULLSCREEN)}
 				>
 					<Icon icon="material-symbols:wallpaper" class="text-[1.25rem] shrink-0"></Icon>
-					<span class="text-xs font-medium">{i18n(I18nKey.wallpaperFullscreenMode)}</span>
+					<span class="text-xs font-medium">{i18nClient(I18nKey.wallpaperFullscreenMode)}</span>
 				</button>
 				<button
 					class="btn-regular rounded-md py-2 px-3 flex items-center justify-center gap-2 active:scale-95 transition-all relative overflow-hidden"
@@ -801,7 +801,7 @@ $effect(() => {
 					onclick={() => switchWallpaperMode(WALLPAPER_OVERLAY)}
 				>
 					<Icon icon="material-symbols:full-coverage-outline-rounded" class="text-[1.25rem] shrink-0"></Icon>
-					<span class="text-xs font-medium">{i18n(I18nKey.wallpaperOverlayMode)}</span>
+					<span class="text-xs font-medium">{i18nClient(I18nKey.wallpaperOverlayMode)}</span>
 				</button>
 				<button
 					class="btn-regular rounded-md py-2 px-3 flex items-center justify-center gap-2 active:scale-95 transition-all relative overflow-hidden"
@@ -810,7 +810,7 @@ $effect(() => {
 					onclick={() => switchWallpaperMode(WALLPAPER_NONE)}
 				>
 					<Icon icon="material-symbols:hide-image-outline" class="text-[1.25rem] shrink-0"></Icon>
-					<span class="text-xs font-medium">{i18n(I18nKey.wallpaperNoneMode)}</span>
+					<span class="text-xs font-medium">{i18nClient(I18nKey.wallpaperNoneMode)}</span>
 				</button>
 			</div>
 		</div>
@@ -820,8 +820,8 @@ $effect(() => {
 		{#if isFullscreenLayoutSwitchable}
 		<div>
 			<div class="section-title">
-				{i18n(I18nKey.fullscreenLayout)}
-				<button aria-label={i18n(I18nKey.settingsResetToDefault)} class="btn-regular rounded-md active:scale-90"
+				{i18nClient(I18nKey.fullscreenLayout)}
+				<button aria-label={i18nClient(I18nKey.settingsResetToDefault)} class="btn-regular rounded-md active:scale-90"
 						class:opacity-0={fullscreenLayout === defaultFullscreenLayout} class:pointer-events-none={fullscreenLayout === defaultFullscreenLayout}
 						disabled={fullscreenLayout === defaultFullscreenLayout} aria-hidden={fullscreenLayout === defaultFullscreenLayout ? "true" : undefined} onclick={resetFullscreenLayout}>
 					<div class="text-(--btn-content)">
@@ -837,7 +837,7 @@ $effect(() => {
 					onclick={() => switchFullscreenLayout("classic")}
 				>
 					<Icon icon="material-symbols:view-day-outline" class="text-[1.25rem] shrink-0"></Icon>
-					<span class="text-xs font-medium">{i18n(I18nKey.fullscreenClassicLayout)}</span>
+					<span class="text-xs font-medium">{i18nClient(I18nKey.fullscreenClassicLayout)}</span>
 				</button>
 				<button
 					class="btn-regular rounded-md py-2 px-3 flex items-center justify-center gap-2 active:scale-95 transition-all relative overflow-hidden"
@@ -846,7 +846,7 @@ $effect(() => {
 					onclick={() => switchFullscreenLayout("hero")}
 				>
 					<Icon icon="material-symbols:desktop-landscape-outline-rounded" class="text-[1.25rem] shrink-0"></Icon>
-					<span class="text-xs font-medium">{i18n(I18nKey.fullscreenHeroLayout)}</span>
+					<span class="text-xs font-medium">{i18nClient(I18nKey.fullscreenHeroLayout)}</span>
 				</button>
 			</div>
 		</div>
@@ -856,8 +856,8 @@ $effect(() => {
 		{#if (wallpaperMode === WALLPAPER_OVERLAY || (wallpaperMode === WALLPAPER_FULLSCREEN && fullscreenLayout === "hero")) && hasOverlaySettings && hasVisibleOverlaySlider}
 		<div class="">
 			<div class="section-title">
-				{i18n(I18nKey.overlaySettings)}
-				<button aria-label={i18n(I18nKey.settingsResetToDefault)} class="btn-regular rounded-md active:scale-90"
+				{i18nClient(I18nKey.overlaySettings)}
+				<button aria-label={i18nClient(I18nKey.settingsResetToDefault)} class="btn-regular rounded-md active:scale-90"
 						class:opacity-0={overlaySettingsIsDefault} class:pointer-events-none={overlaySettingsIsDefault}
 						disabled={overlaySettingsIsDefault} aria-hidden={overlaySettingsIsDefault ? "true" : undefined} onclick={resetOverlaySettings}>
 					<div class="text-(--btn-content)">
@@ -894,8 +894,8 @@ $effect(() => {
 		{#if (wallpaperMode === WALLPAPER_BANNER || wallpaperMode === WALLPAPER_FULLSCREEN) && hasBannerSettings}
 		<div class="">
 			<div class="section-title">
-				{i18n(I18nKey.wallpaperSettings)}
-				<button aria-label={i18n(I18nKey.settingsResetToDefault)} class="btn-regular rounded-md active:scale-90"
+				{i18nClient(I18nKey.wallpaperSettings)}
+				<button aria-label={i18nClient(I18nKey.settingsResetToDefault)} class="btn-regular rounded-md active:scale-90"
 						class:opacity-0={bannerSettingsIsDefault} class:pointer-events-none={bannerSettingsIsDefault}
 						disabled={bannerSettingsIsDefault} aria-hidden={bannerSettingsIsDefault ? "true" : undefined} onclick={resetBannerSettings}>
 					<div class="text-(--btn-content)">
@@ -912,7 +912,7 @@ $effect(() => {
 					onclick={toggleBannerTitleEnabled}
 				>
 					<Icon icon="material-symbols:titlecase-rounded" class="text-[1.25rem] shrink-0"></Icon>
-					<span class="text-sm flex-1">{i18n(I18nKey.wallpaperTitle)}</span>
+					<span class="text-sm flex-1">{i18nClient(I18nKey.wallpaperTitle)}</span>
 					<div class="w-10 h-5 rounded-full transition-all duration-200 relative"
 						 class:bg-(--primary)={bannerTitleEnabled}
 						 class:bg-(--btn-regular-bg-active)={!bannerTitleEnabled}>
@@ -930,7 +930,7 @@ $effect(() => {
 					onclick={toggleBannerCarouselEnabled}
 				>
 					<Icon icon="material-symbols:view-carousel-outline" class="text-[1.25rem] shrink-0"></Icon>
-					<span class="text-sm flex-1">{i18n(I18nKey.wallpaperCarousel)}</span>
+					<span class="text-sm flex-1">{i18nClient(I18nKey.wallpaperCarousel)}</span>
 					<div class="w-10 h-5 rounded-full transition-all duration-200 relative"
 						 class:bg-(--primary)={bannerCarouselEnabled}
 						 class:bg-(--btn-regular-bg-active)={!bannerCarouselEnabled}>
@@ -948,7 +948,7 @@ $effect(() => {
 					onclick={toggleGradientEnabled}
 				>
 					<Icon icon="material-symbols:gradient" class="text-[1.25rem] shrink-0"></Icon>
-					<span class="text-sm flex-1">{i18n(I18nKey.gradientTransition)}</span>
+					<span class="text-sm flex-1">{i18nClient(I18nKey.gradientTransition)}</span>
 					<div class="w-10 h-5 rounded-full transition-all duration-200 relative"
 						 class:bg-(--primary)={gradientEnabled}
 						 class:bg-(--btn-regular-bg-active)={!gradientEnabled}>

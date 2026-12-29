@@ -2,6 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { glob } from "glob";
 import matter from "gray-matter";
+import { EXPORT_PREVIEW_POSTS_DIR } from "@/constants/export-preview-posts";
 import type { ContentCollectionName, ParsedContentEntry } from "./types";
 
 const COLLECTION_DIRS: Record<ContentCollectionName, string> = {
@@ -24,16 +25,17 @@ export async function loadContentEntries(
 		string,
 	][]) {
 		const exportPreviewOnly = process.env.EXPORT_POSTS_ONLY_PREVIEW === "1";
+		const postsDir =
+			collection === "posts" && exportPreviewOnly
+				? EXPORT_PREVIEW_POSTS_DIR
+				: relDir;
 		const pattern =
 			collection === "posts" && exportPreviewOnly
-				? `${relDir}/_export-preview/**/*.{md,mdx}`
+				? `${EXPORT_PREVIEW_POSTS_DIR}/**/*.{md,mdx}`
 				: `${relDir}/**/*.{md,mdx}`;
 		const ignore = ["**/_samples/wp05-fixtures/**"];
 		if (process.env.JOINT_LOADER_INCLUDE_JOINT_PREVIEW !== "1") {
 			ignore.push("**/_joint-preview/**");
-		}
-		if (process.env.EXPORT_LOADER_INCLUDE_EXPORT_PREVIEW !== "1") {
-			ignore.push("**/_export-preview/**");
 		}
 		const files = await glob(pattern, {
 			cwd: rootDir,
@@ -57,7 +59,7 @@ export async function loadContentEntries(
 					parseFailures.push(relFile);
 					continue;
 				}
-				const id = relFile.slice(`${relDir}/`.length);
+				const id = relFile.slice(`${postsDir}/`.length);
 				entries.push({
 					collection,
 					filePath: relFile,

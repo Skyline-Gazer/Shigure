@@ -1,0 +1,19 @@
+---
+import HomePaginatedView from "@/components/pages/HomePaginatedView.astro";
+import {
+	createHomePaginatedPaths,
+	type HomePageRouteProps,
+} from "@/utils/home-pagination";
+
+export const getStaticPaths = createHomePaginatedPaths("updated");
+
+const { page, listSort, paginationBase, localePrefix } =
+	Astro.props as HomePageRouteProps;
+---
+
+<HomePaginatedView
+  page={page}
+  listSort={listSort}
+  paginationBase={paginationBase}
+  localePrefix={localePrefix}
+/>

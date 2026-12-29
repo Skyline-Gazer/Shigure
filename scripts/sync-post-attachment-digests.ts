@@ -21,7 +21,6 @@ async function main() {
 		cwd: ROOT,
 		ignore: [
 			"**/_joint-preview/**",
-			"**/_export-preview/**",
 			"**/_samples/**",
 		],
 	});
@@ -41,7 +40,7 @@ async function main() {
 			const abs = resolveAttachmentAbsolutePath(
 				post,
 				att,
-				path.join(ROOT, "content"),
+				path.join(ROOT, "content/posts"),
 			);
 			if (!abs) {
 				console.warn(`Skip missing attachment ${rel} → ${att.path}`);

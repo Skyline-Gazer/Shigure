@@ -1,6 +1,6 @@
 <script lang="ts">
 import I18nKey from "@i18n/i18nKey";
-import { i18n } from "@i18n/translation";
+import { i18nClient } from "@i18n/translation-client";
 import { onMount } from "svelte";
 
 interface Tab {
@@ -50,7 +50,7 @@ function clickTab(tabId: string) {
 
 <div class="border-b border-(--line-divider) mb-3">
   <div class="overflow-x-auto" data-tab-scroll-container>
-    <nav class="flex min-w-max space-x-8" aria-label={i18n(I18nKey.navTabs)}>
+    <nav class="flex min-w-max space-x-8" aria-label={i18nClient(I18nKey.navTabs)}>
       {#each tabs as tab}
         <button
           class="whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-colors duration-200 {tab.id === activeTab

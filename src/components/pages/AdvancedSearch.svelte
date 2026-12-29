@@ -1,6 +1,6 @@
 <script lang="ts">
 import I18nKey from "@i18n/i18nKey";
-import { i18n } from "@i18n/translation";
+import { i18nClient } from "@i18n/translation-client";
 import { onMount } from "svelte";
 import Icon from "@/components/common/Icon.svelte";
 import type { SearchResult } from "@/global";
@@ -8,7 +8,7 @@ import { ensurePagefindLoaded, reloadPagefind } from "@/utils/pagefind-client";
 import { url as formatUrl } from "@/utils/url-utils";
 
 // --- Props ---
-export let title = i18n(I18nKey.search);
+export let title = i18nClient(I18nKey.search);
 export let description = "";
 
 // --- State ---
@@ -153,7 +153,7 @@ const handleInput = () => {
             <input
                 type="text"
                 class="block w-full p-4 pl-10 text-sm bg-transparent border border-black/10 dark:border-white/10 rounded-lg focus:ring-2 focus:ring-(--primary) focus:border-(--primary) hover:border-black/20 dark:hover:border-white/20 text-75 placeholder:opacity-50 transition-colors outline-hidden"
-                placeholder={i18n(I18nKey.search)}
+                placeholder={i18nClient(I18nKey.search)}
                 bind:value={keyword}
                 on:input={handleInput}
             >
@@ -185,18 +185,18 @@ const handleInput = () => {
             </div>
         {:else if searchUnavailable}
             <div class="card-base p-10 text-center text-50 rounded-(--radius-large)">
-                {i18n(I18nKey.searchUnavailable)}
+                {i18nClient(I18nKey.searchUnavailable)}
                 <button type="button" class="ml-2 text-(--primary) underline" on:click={retryLoad}>
-                    {i18n(I18nKey.searchRetry)}
+                    {i18nClient(I18nKey.searchRetry)}
                 </button>
             </div>
         {:else if keyword}
             <div class="card-base p-10 text-center text-50 rounded-(--radius-large)">
-                {i18n(I18nKey.searchNoResults)}
+                {i18nClient(I18nKey.searchNoResults)}
             </div>
         {:else}
              <div class="card-base p-10 text-center text-50 rounded-(--radius-large)">
-                {i18n(I18nKey.searchTypeSomething)}
+                {i18nClient(I18nKey.searchTypeSomething)}
             </div>
         {/if}
     </div>

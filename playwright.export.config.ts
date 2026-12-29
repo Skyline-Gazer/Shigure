@@ -3,7 +3,7 @@ import { defineConfig, devices } from "@playwright/test";
 const port = 4338;
 const baseURL = `http://127.0.0.1:${port}`;
 
-/** Export / LLM / Markdown preview dist (#94) — build includes _export-preview fixtures only. */
+/** Export / LLM / Markdown preview dist (#94) — build uses fixtures/export-preview only. */
 export default defineConfig({
 	testDir: "src/components/features",
 	testMatch: ["**/ExportPreviewAcceptance.spec.ts"],

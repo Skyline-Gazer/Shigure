@@ -1,5 +1,5 @@
 /**
- * Materialize isolated LLM/Markdown acceptance fixtures under content/posts/_export-preview/.
+ * Materialize isolated LLM/Markdown acceptance fixtures under fixtures/export-preview/.
  * Not loaded in production builds (see content.config.ts).
  */
 import fs from "node:fs";
@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import matter from "gray-matter";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
-const BASE = path.join(ROOT, "content/posts/_export-preview");
+const BASE = path.join(ROOT, "fixtures/export-preview");
 
 function write(rel: string, fm: Record<string, unknown>, body: string) {
 	const full = path.join(BASE, rel);
@@ -18,11 +18,16 @@ function write(rel: string, fm: Record<string, unknown>, body: string) {
 
 function main() {
 	const marker = path.join(BASE, ".fixtures-version");
-	const version = "3";
+	const version = "4";
 	if (fs.existsSync(marker) && fs.readFileSync(marker, "utf8").trim() === version) {
 		console.log("Export preview fixtures up to date");
 		return;
 	}
+
+	if (fs.existsSync(BASE)) {
+		fs.rmSync(BASE, { recursive: true, force: true });
+	}
+	fs.mkdirSync(BASE, { recursive: true });
 
 	for (let i = 1; i <= 22; i++) {
 		const d = new Date("2024-01-01");

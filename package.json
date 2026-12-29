@@ -21,6 +21,7 @@
     "check:stable-ids": "npx tsx scripts/sync-article-stable-ids.ts",
     "sync:attachment-digests": "npx tsx scripts/sync-post-attachment-digests.ts",
     "verify:no-pages-yml": "npx tsx scripts/verify-build-without-pages-yml.ts",
+    "verify:identity-build": "npx tsx scripts/verify-identity-build-output.ts",
     "astro": "astro",
     "type-check": "tsc --noEmit --isolatedDeclarations",
     "new-post": "node scripts/new-post.js",

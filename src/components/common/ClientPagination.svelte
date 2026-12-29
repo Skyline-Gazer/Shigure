@@ -1,7 +1,7 @@
 <script lang="ts">
 import PageJump from "@/components/common/PageJump.svelte";
 import I18nKey from "@/i18n/i18nKey";
-import { i18n } from "@/i18n/translation";
+import { i18nClient } from "@/i18n/translation-client";
 
 interface Props {
 	totalItems: number;
@@ -53,7 +53,7 @@ function goToPage(page: number) {
         class="btn-card overflow-hidden rounded-(--radius-large) text-(--primary) w-11 h-11 disabled:opacity-50 disabled:cursor-not-allowed"
         onclick={() => goToPage(currentPage - 1)}
         disabled={currentPage === 1}
-        aria-label={i18n(I18nKey.paginationPrev)}
+        aria-label={i18nClient(I18nKey.paginationPrev)}
       >
         <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
       </button>
@@ -69,7 +69,7 @@ function goToPage(page: number) {
         class="btn-card overflow-hidden rounded-(--radius-large) text-(--primary) w-11 h-11 disabled:opacity-50 disabled:cursor-not-allowed"
         onclick={() => goToPage(currentPage + 1)}
         disabled={currentPage === totalPages}
-        aria-label={i18n(I18nKey.paginationNext)}
+        aria-label={i18nClient(I18nKey.paginationNext)}
       >
         <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
       </button>
@@ -82,7 +82,7 @@ function goToPage(page: number) {
         class="btn-card overflow-hidden rounded-(--radius-large) text-(--primary) w-11 h-11 disabled:opacity-50 disabled:cursor-not-allowed"
         onclick={() => goToPage(currentPage - 1)}
         disabled={currentPage === 1}
-        aria-label={i18n(I18nKey.paginationPrev)}
+        aria-label={i18nClient(I18nKey.paginationPrev)}
       >
         <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
       </button>
@@ -110,7 +110,7 @@ function goToPage(page: number) {
         class="btn-card overflow-hidden rounded-(--radius-large) text-(--primary) w-11 h-11 disabled:opacity-50 disabled:cursor-not-allowed"
         onclick={() => goToPage(currentPage + 1)}
         disabled={currentPage === totalPages}
-        aria-label={i18n(I18nKey.paginationNext)}
+        aria-label={i18nClient(I18nKey.paginationNext)}
       >
         <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
       </button>
