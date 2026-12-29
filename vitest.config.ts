@@ -21,6 +21,7 @@ export default defineConfig({
 		environment: "node",
 		include: [
 			"modules/anime/server/**/*.test.ts",
+			"modules/anime/bangumi/client/**/*.test.ts",
 			"modules/github-card/server/**/*.test.ts",
 			"src/i18n/**/*.test.ts",
 			"src/utils/**/*.test.ts",

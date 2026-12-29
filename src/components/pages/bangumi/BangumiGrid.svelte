@@ -6,6 +6,8 @@ import {
 	loadCategoryColdStartPublic,
 	loadFullCategoryByKeyPublic,
 	loadManifest,
+	statusFilterCountsFromManifest,
+	type BgmPublicManifest,
 } from "@anime/bangumi/client/public-loader";
 import { onMount } from "svelte";
 import GridSkeleton from "@/components/common/GridSkeleton.svelte";
@@ -71,6 +73,8 @@ let dynamicTabs = $state<Array<{ id: string; name: string; count: number }>>(
 );
 let dynamicData = $state<Record<string, UserSubjectCollection[]>>({});
 let partialCategories = $state<Record<string, boolean>>({});
+let publicManifest = $state<BgmPublicManifest | null>(null);
+const categoryFullLoads = new Map<string, Promise<void>>();
 
 const tabs = $derived(staticTabs || dynamicTabs);
 const bangumiData = $derived(staticData || dynamicData);
@@ -85,30 +89,39 @@ const categoryMap: Record<string, { name: string; subjectType: number }> = {
 
 async function ensureCategoryFull(catKey: string) {
 	if (!fetchConfig?.usePublicLayer || !partialCategories[catKey]) return;
-	fetchLoading = true;
-	try {
-		const full = await loadFullCategoryByKeyPublic(
-			fetchConfig.apiUrl,
-			catKey,
-			nsfwMode,
-		);
-		dynamicData = { ...dynamicData, [catKey]: full };
-		partialCategories = { ...partialCategories, [catKey]: false };
-	} catch (err) {
-		categoryErrors = {
-			...categoryErrors,
-			[catKey]: err instanceof Error ? err.message : String(err),
-		};
-	} finally {
-		fetchLoading = false;
-	}
+	const inFlight = categoryFullLoads.get(catKey);
+	if (inFlight) return inFlight;
+	const loadPromise = (async () => {
+		try {
+			const full = await loadFullCategoryByKeyPublic(
+				fetchConfig.apiUrl,
+				catKey,
+				nsfwMode,
+			);
+			dynamicData = { ...dynamicData, [catKey]: full };
+			partialCategories = { ...partialCategories, [catKey]: false };
+		} catch (err) {
+			categoryErrors = {
+				...categoryErrors,
+				[catKey]: err instanceof Error ? err.message : String(err),
+			};
+		} finally {
+			categoryFullLoads.delete(catKey);
+		}
+	})();
+	categoryFullLoads.set(catKey, loadPromise);
+	return loadPromise;
 }
 
 async function handleTabChange(tabId: string) {
 	activeTab = tabId;
-	if (!fetchConfig?.usePublicLayer || dynamicData[tabId]?.length) return;
+	if (!fetchConfig?.usePublicLayer) return;
 	if (!categoryMap[tabId]) return;
-	fetchLoading = true;
+	if (partialCategories[tabId]) {
+		await ensureCategoryFull(tabId);
+		return;
+	}
+	if (dynamicData[tabId]?.length) return;
 	try {
 		const full = await loadFullCategoryByKeyPublic(
 			fetchConfig.apiUrl,
@@ -116,16 +129,18 @@ async function handleTabChange(tabId: string) {
 			nsfwMode,
 		);
 		dynamicData = { ...dynamicData, [tabId]: full };
-		partialCategories[tabId] = false;
 		const tab = dynamicTabs.find((t) => t.id === tabId);
-		if (tab) tab.count = full.length;
+		if (tab) {
+			tab.count =
+				publicManifest && fetchConfig.usePublicLayer
+					? categoryCountFromManifest(publicManifest, tabId, nsfwMode)
+					: full.length;
+		}
 	} catch (err) {
 		categoryErrors = {
 			...categoryErrors,
 			[tabId]: err instanceof Error ? err.message : String(err),
 		};
-	} finally {
-		fetchLoading = false;
 	}
 }
 
@@ -298,6 +313,7 @@ async function loadDynamicData() {
 	if (fetchConfig.usePublicLayer) {
 		try {
 			manifest = await loadManifest(apiUrl);
+			publicManifest = manifest;
 			applyPublicTabCounts(manifest, keys);
 			dynamicTabs = [...newTabs];
 		} catch (err) {
@@ -429,6 +445,11 @@ onMount(async () => {
       {subjectBaseUrl}
       nsfw={nsfwMode}
       partialData={!!partialCategories[tab.id]}
+      manifestFilterCounts={
+        partialCategories[tab.id] && publicManifest
+          ? statusFilterCountsFromManifest(publicManifest, tab.id, nsfwMode)
+          : null
+      }
       onNeedFullData={() => ensureCategoryFull(tab.id)}
     />
   {/each}

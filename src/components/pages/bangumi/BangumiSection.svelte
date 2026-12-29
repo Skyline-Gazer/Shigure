@@ -3,6 +3,7 @@ import ClientPagination from "@/components/common/ClientPagination.svelte";
 import FilterControls from "@/components/common/FilterControls.svelte";
 import I18nKey from "@/i18n/i18nKey";
 import { i18nClient } from "@/i18n/translation-client";
+import type { BangumiStatusFilterCounts } from "@anime/bangumi/client/public-loader";
 import type { UserSubjectCollection } from "@/types/bangumi";
 import type { NsfwMode } from "@/types/nsfw";
 import { filterBangumiNsfw, isBangumiNsfw } from "@/utils/nsfw-utils";
@@ -17,6 +18,7 @@ interface Props {
 	nsfw?: NsfwMode; // NSFW 处理："off" | "blur" | "hide"
 	onNeedFullData?: () => void | Promise<void>;
 	partialData?: boolean;
+	manifestFilterCounts?: BangumiStatusFilterCounts | null;
 }
 
 const {
@@ -28,6 +30,7 @@ const {
 	nsfw = "off",
 	onNeedFullData,
 	partialData = false,
+	manifestFilterCounts = null,
 }: Props = $props();
 
 const STATUS_MAP: Record<number, string> = {
@@ -97,33 +100,52 @@ const statusCounts = $derived(() => {
 });
 
 const filters = $derived(() => {
+	const useManifest =
+		partialData &&
+		manifestFilterCounts &&
+		(manifestFilterCounts.statusBreakdownTrusted ||
+			manifestFilterCounts.all > 0);
 	const counts = statusCounts();
+	const allCount = useManifest
+		? manifestFilterCounts!.all
+		: safeItems.length;
+	const statusCount = (key: keyof typeof counts, manifestKey: keyof BangumiStatusFilterCounts) => {
+		if (useManifest && manifestFilterCounts!.statusBreakdownTrusted) {
+			const v = manifestFilterCounts![manifestKey];
+			return typeof v === "number" ? v : 0;
+		}
+		return counts[key] || 0;
+	};
 	return [
 		{
 			value: "all",
 			label: i18nClient(I18nKey.bangumiFilterAll),
-			count: safeItems.length,
+			count: allCount,
 		},
 		{
 			value: "collect",
 			label: getFilterLabel("collect"),
-			count: counts.collect || 0,
+			count: statusCount("collect", "collect"),
 		},
 		{
 			value: "doing",
 			label: getFilterLabel("doing"),
-			count: counts.doing || 0,
+			count: statusCount("doing", "doing"),
 		},
-		{ value: "wish", label: getFilterLabel("wish"), count: counts.wish || 0 },
+		{
+			value: "wish",
+			label: getFilterLabel("wish"),
+			count: statusCount("wish", "wish"),
+		},
 		{
 			value: "on_hold",
 			label: i18nClient(I18nKey.bangumiFilterOnHold),
-			count: counts.on_hold || 0,
+			count: statusCount("on_hold", "on_hold"),
 		},
 		{
 			value: "dropped",
 			label: i18nClient(I18nKey.bangumiFilterDropped),
-			count: counts.dropped || 0,
+			count: statusCount("dropped", "dropped"),
 		},
 	].filter((f) => f.value === "all" || f.count > 0);
 });

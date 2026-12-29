@@ -46,6 +46,8 @@ export type BgmPublicCategoryRef = {
 	total: number;
 	visible: number;
 	stats: Record<string, number>;
+	/** Per-status counts for visible (non-NSFW) items when hide mode needs accurate tabs. */
+	visibleStats?: Record<string, number>;
 	/** Content hash of ordered visible-first cards (anime hide cold start). */
 	firstPageHash?: string;
 };
@@ -244,7 +246,8 @@ export async function publishBgmPublicCategory(
 		items,
 		subjectType,
 	);
-	const visible = items.filter(isVisible).length;
+	const visibleItems = items.filter(isVisible);
+	const visible = visibleItems.length;
 	const firstPage =
 		catKey === "anime"
 			? await buildFirstPageVisible(items, subjectType)
@@ -255,6 +258,7 @@ export async function publishBgmPublicCategory(
 		total: items.length,
 		visible,
 		stats: collectionStats(items),
+		visibleStats: collectionStats(visibleItems),
 		firstPageHash: firstPage?.hash,
 	};
 
