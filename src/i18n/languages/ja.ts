@@ -331,6 +331,10 @@ export const ja: Translation = {
 	[Key.generatingPoster]: "ポスター生成中...",
 	[Key.copied]: "コピーしました",
 	[Key.copyLink]: "リンクをコピー",
+	[Key.viewMarkdown]: "Markdown を表示",
+	[Key.copyMarkdown]: "Markdown をコピー",
+	[Key.downloadMarkdown]: "ダウンロード",
+	[Key.postAttachments]: "添付ファイル",
 	[Key.savePoster]: "ポスターを保存",
 	[Key.scanToRead]: "QRコードで読む",
 

@@ -29,6 +29,8 @@ import CoverImage from "@/components/common/CoverImage.astro";
 import PostMetadata from "@/components/layout/PostMeta.astro";
 import RecommendedPost from "@/components/misc/RecommendedPost.astro";
 import SeriesNav from "@/components/misc/SeriesNav.astro";
+import PostAttachments from "@/components/misc/PostAttachments.astro";
+import PostMarkdownMenu from "@/components/misc/PostMarkdownMenu.svelte";
 import SharePoster from "@/components/misc/SharePoster.svelte";
 import { coverImageConfig } from "@/config/coverImageConfig";
 import { licenseConfig } from "@/config/licenseConfig";
@@ -50,6 +52,7 @@ import {
 	serializeJsonLd,
 	toAbsoluteUrl,
 } from "@/utils/schema-utils";
+import { postMarkdownUrlPath } from "@/utils/post-markdown-url";
 import { url } from "@/utils/url-utils";
 
 const showSponsorButton =
@@ -82,6 +85,10 @@ export async function getStaticPaths() {
 }
 
 const { entry, translations, permalinkById } = Astro.props;
+const markdownMirrorUrl = new URL(
+	postMarkdownUrlPath(postPermalinkSlug(entry)),
+	Astro.site ?? siteConfig.site_url,
+).href;
 const languageLinks = translations.map(
 	({ id, locale, label }: { id: string; locale: string; label: string }) => ({
 		href: getPostUrlBySlug(
@@ -442,6 +449,10 @@ const seriesData = await getSeriesPosts(entry);
       }
 
       {languageLinks.length > 1 && <ArticleLanguages links={languageLinks} />}
+      <div class="flex justify-end mb-3 onload-animation">
+        <PostMarkdownMenu client:load markdownUrl={markdownMirrorUrl} />
+      </div>
+      <PostAttachments entry={entry} />
       <Markdown class="mb-6 markdown-content onload-animation">
         <Content />
       </Markdown>
@@ -479,7 +490,7 @@ const seriesData = await getSeriesPosts(entry);
                     </p>
                   </div>
                 </div>
-                <div class="flex items-center gap-3">
+                <div class="flex items-center gap-3 flex-wrap justify-end">
                   {
                     siteConfig.post.share && (
                       <SharePoster
@@ -537,7 +548,15 @@ const seriesData = await getSeriesPosts(entry);
     siteConfig.post.showLastModified && (() => {
       const lastModified = dayjs(entry.data.updated || entry.data.published);
       const dateStr = lastModified.format("YYYY-MM-DD");
-      const outdatedThreshold = siteConfig.post.outdatedThreshold ?? 1;
+      const postOutdated = entry.data.outdatedAfter;
+      const effectiveThreshold =
+        postOutdated === false
+          ? undefined
+          : postOutdated ?? siteConfig.post.outdatedThreshold;
+
+      if (effectiveThreshold === undefined) {
+        return null;
+      }
 
       // 1. 預設加上 hidden 隱藏，並把時間與閾值綁在 data-* 屬性
       return (
@@ -545,7 +564,7 @@ const seriesData = await getSeriesPosts(entry);
           id="outdated-card" 
           class="card-base p-6 mb-4 hidden" 
           data-date={lastModified.toISOString()} 
-          data-threshold={outdatedThreshold}
+          data-threshold={effectiveThreshold}
         >
           <div class="flex items-center gap-2">
             <div class="transition h-9 w-9 rounded-lg overflow-hidden relative flex items-center justify-center mr-0">

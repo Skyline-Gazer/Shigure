@@ -324,6 +324,10 @@ export const zh_CN: Translation = {
 	[Key.generatingPoster]: "海报生成中...",
 	[Key.copied]: "已复制",
 	[Key.copyLink]: "复制链接",
+	[Key.viewMarkdown]: "查看 Markdown",
+	[Key.copyMarkdown]: "复制 Markdown",
+	[Key.downloadMarkdown]: "下载",
+	[Key.postAttachments]: "附件",
 	[Key.savePoster]: "保存海报",
 	[Key.scanToRead]: "扫码阅读文章",
 

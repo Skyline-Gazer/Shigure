@@ -4,6 +4,7 @@ import { commentConfig } from "@/config/commentConfig";
 import Key from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import { isCommentFeatureActive } from "@/utils/optional-features";
+import { commentThreadPath } from "@/utils/comment-thread-id";
 import { removeFileExtension } from "@/utils/url-utils";
 
 interface Props {
@@ -24,7 +25,7 @@ const path = customPath
 	? customPath
 	: post
 		? post.collection === "posts"
-			? `/posts/${slug}`
+			? commentThreadPath(post)
 			: `/${slug}`
 		: `/${slug}`;
 const url = `${Astro.site?.href}${path}`;
@@ -76,9 +77,13 @@ const Artalk =
       <div class="relative z-10 pl-2 pr-2">
         {Twikoo && <Twikoo path={path} />}
         {Waline && <Waline path={path} />}
-        {Giscus && <Giscus />}
+        {Giscus && <Giscus path={path} />}
         {Disqus && (
-          <Disqus identifier={slug} url={url} title={customTitle || postTitle || slug} />
+          <Disqus
+            identifier={post?.collection === "posts" ? path : slug}
+            url={url}
+            title={customTitle || postTitle || slug}
+          />
         )}
         {Artalk && <Artalk path={path} />}
       </div>

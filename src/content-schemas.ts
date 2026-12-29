@@ -1,5 +1,11 @@
 import { z, type ZodType } from "astro/zod";
 
+export type PostAttachment = {
+	name: string;
+	path: string;
+	sharedAcrossLocales?: boolean;
+};
+
 export type PostFrontmatter = {
 	title: string;
 	published: Date;
@@ -21,6 +27,9 @@ export type PostFrontmatter = {
 	seriesOrder?: number;
 	slug?: string;
 	aliases?: string[];
+	rssGuid?: string;
+	attachments?: PostAttachment[];
+	outdatedAfter?: number | false;
 	prevTitle: string;
 	prevSlug: string;
 	nextTitle: string;
@@ -74,6 +83,18 @@ export const postFrontmatterSchema: ZodType<PostFrontmatter> = z.object({
 	seriesOrder: z.number().optional(),
 	slug: z.string().trim().optional(),
 	aliases: z.array(z.string()).optional().default([]),
+	rssGuid: z.string().trim().optional(),
+	attachments: z
+		.array(
+			z.object({
+				name: z.string().min(1),
+				path: z.string().min(1),
+				sharedAcrossLocales: z.boolean().optional(),
+			}),
+		)
+		.optional()
+		.default([]),
+	outdatedAfter: z.union([z.number().int().positive(), z.literal(false)]).optional(),
 	prevTitle: z.string().default(""),
 	prevSlug: z.string().default(""),
 	nextTitle: z.string().default(""),
@@ -132,6 +153,9 @@ const POST_FM_KEY_LIST = [
 	"seriesOrder",
 	"slug",
 	"aliases",
+	"rssGuid",
+	"attachments",
+	"outdatedAfter",
 	"prevTitle",
 	"prevSlug",
 	"nextTitle",

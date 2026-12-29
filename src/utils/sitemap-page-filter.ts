@@ -1,5 +1,6 @@
 import { siteConfig } from "@/config";
 import { routeInfo, uiPath } from "@/i18n/ui";
+import { isPostMarkdownMirrorPath } from "@/utils/post-markdown-url";
 import {
 	isUiRouteSegmentEnabled,
 	type UI_ROUTE_SEGMENTS,
@@ -19,6 +20,11 @@ export function shouldIncludePageInSitemap(pageUrl: string): boolean {
 	}
 
 	const { path } = routeInfo(pathname);
+	if (isPostMarkdownMirrorPath(path)) return false;
+	if (path.includes("/posts/_thread/")) return false;
+	if (/\.(txt|xml)$/.test(pathname) && /llms(-full)?\.txt$/.test(pathname)) {
+		return false;
+	}
 	const segment = uiSegmentFromPath(path);
 	if (
 		segment &&

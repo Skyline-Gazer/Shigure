@@ -331,6 +331,10 @@ export const es: Translation = {
 	[Key.generatingPoster]: "Generando póster...",
 	[Key.copied]: "Copiado",
 	[Key.copyLink]: "Copiar enlace",
+	[Key.viewMarkdown]: "Ver Markdown",
+	[Key.copyMarkdown]: "Copiar Markdown",
+	[Key.downloadMarkdown]: "Descargar",
+	[Key.postAttachments]: "Adjuntos",
 	[Key.savePoster]: "Guardar póster",
 	[Key.scanToRead]: "Escanea para leer",
 
