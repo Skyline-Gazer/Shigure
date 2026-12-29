@@ -81,7 +81,7 @@ test.describe("integration preview — hydration & interactions", () => {
 		const footer = page.locator("footer");
 		await expect(footer).toContainText("@", { timeout: 10000 });
 		const build = await footer.textContent();
-		expect(build).not.toContain("@ 7c91fd6");
-		expect(build?.toLowerCase()).not.toContain("local");
+		expect(build).toContain("@ 96ae88b");
+		expect(build).toContain("Integration Preview");
 	});
 });

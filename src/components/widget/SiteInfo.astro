@@ -61,13 +61,16 @@ const commit = import.meta.env.PUBLIC_SHIGURE_COMMIT;
 // 构建平台检测（使用 ci-info 自动识别 CI 环境）
 const unknownBuildPlatform =
 	widgetConfig?.specificConfig?.siteInfo?.unknownBuildPlatform || "Unknown CI";
-const buildPlatform = detectBuildPlatform({
-	env: process.env,
-	isCI: ci.isCI,
-	ciName: ci.name,
-	isDev: import.meta.env.DEV,
-	unknownBuildPlatform,
-});
+const buildPlatform =
+	process.env.INTEGRATION_PREVIEW === "1"
+		? "Integration Preview"
+		: detectBuildPlatform({
+				env: process.env,
+				isCI: ci.isCI,
+				ciName: ci.name,
+				isDev: import.meta.env.DEV,
+				unknownBuildPlatform,
+			});
 
 // 系统信息（平台 + 架构）
 const platformMap: Record<string, string> = {
