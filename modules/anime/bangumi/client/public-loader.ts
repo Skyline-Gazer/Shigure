@@ -4,16 +4,29 @@ import { formatCacheTimestamp } from "@/utils/client-json-cache";
 import { fetchJsonWithOneRetry } from "@/utils/network-fetch";
 import { filterBangumiNsfw } from "@/utils/nsfw-utils";
 
-type BgmPublicCategoryRef = {
+export type BgmPublicCategoryRef = {
 	indexHash: string;
 	total: number;
 	visible: number;
+	stats?: Record<string, number>;
+	visibleStats?: Record<string, number>;
 	firstPageHash?: string;
 };
 
-type BgmPublicManifest = {
+export type BgmPublicManifest = {
 	revision: string;
 	categories: Record<string, BgmPublicCategoryRef>;
+};
+
+export type BangumiStatusFilterCounts = {
+	all: number;
+	wish: number;
+	collect: number;
+	doing: number;
+	on_hold: number;
+	dropped: number;
+	/** False when hide mode and manifest lacks visibleStats (only `all` is reliable). */
+	statusBreakdownTrusted: boolean;
 };
 
 type BgmPublicIndex = {
@@ -95,6 +108,59 @@ export function categoryCountFromManifest(
 	const ref = manifest.categories[catKey];
 	if (!ref) return 0;
 	return nsfwMode === "hide" ? ref.visible : ref.total;
+}
+
+function statsToFilterCounts(
+	stats: Record<string, number>,
+	all: number,
+	statusBreakdownTrusted: boolean,
+): BangumiStatusFilterCounts {
+	return {
+		all,
+		wish: stats["1"] ?? 0,
+		collect: stats["2"] ?? 0,
+		doing: stats["3"] ?? 0,
+		on_hold: stats["4"] ?? 0,
+		dropped: stats["5"] ?? 0,
+		statusBreakdownTrusted,
+	};
+}
+
+/** Status filter counts for a category from manifest (full collection, not first page). */
+export function statusFilterCountsFromManifest(
+	manifest: BgmPublicManifest,
+	catKey: string,
+	nsfwMode: NsfwMode,
+): BangumiStatusFilterCounts | null {
+	const ref = manifest.categories[catKey];
+	if (!ref) return null;
+	const useVisible = nsfwMode === "hide";
+	const all = useVisible ? ref.visible : ref.total;
+	if (useVisible && ref.visibleStats) {
+		return statsToFilterCounts(ref.visibleStats, all, true);
+	}
+	if (!useVisible && ref.stats) {
+		return statsToFilterCounts(ref.stats, all, true);
+	}
+	if (useVisible && ref.stats) {
+		const sum = Object.values(ref.stats).reduce((acc, n) => acc + n, 0);
+		if (sum === all) {
+			return statsToFilterCounts(ref.stats, all, true);
+		}
+		return {
+			all,
+			wish: 0,
+			collect: 0,
+			doing: 0,
+			on_hold: 0,
+			dropped: 0,
+			statusBreakdownTrusted: false,
+		};
+	}
+	if (ref.stats) {
+		return statsToFilterCounts(ref.stats, all, true);
+	}
+	return null;
 }
 
 export async function loadManifest(

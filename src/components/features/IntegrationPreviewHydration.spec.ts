@@ -121,24 +121,74 @@ test.describe("integration preview — hydration & interactions", () => {
 		await expect(page.locator("#theme-mode-panel")).toBeVisible();
 	});
 
-	test("Bangumi totals and footer commit", async ({ page, baseURL }) => {
+	test("Bangumi cold-start counts and first filter apply", async ({
+		page,
+		baseURL,
+	}) => {
+		const jsonKinds: string[] = [];
+		page.on("request", (req) => {
+			const url = req.url();
+			if (!url.includes("/agw/bgm/")) return;
+			if (url.endsWith("/manifest.json")) jsonKinds.push("manifest");
+			if (url.includes("/firstpages/")) jsonKinds.push("firstpage");
+		});
+
 		await page.goto(`${baseURL}/bangumi/`, {
 			waitUntil: "domcontentloaded",
 			timeout: 90000,
 		});
+		await expect(page.locator("[data-section=anime]")).toBeVisible({
+			timeout: 30000,
+		});
+
 		const animeTab = page.getByRole("tab", { name: /动画|anime/i });
-		if ((await animeTab.count()) > 0) {
-			const label = await animeTab.first().textContent();
-			const m = label?.match(/(\d+)/);
-			expect(m?.[1] ? Number(m[1]) : 0).toBeGreaterThan(100);
-		}
-		const watchedTab = page.getByRole("tab", { name: /看过|watched|看过/i });
-		if ((await watchedTab.count()) > 0) {
-			await watchedTab.first().click();
-			await expect(
-				page.locator("[data-bangumi-grid], .bangumi-section, article"),
-			).toBeVisible({ timeout: 15000 });
-		}
+		await expect(animeTab.first()).toBeVisible();
+		const animeLabel = await animeTab.first().textContent();
+		const animeTotal = Number(animeLabel?.match(/(\d+)/)?.[1] ?? 0);
+		expect(animeTotal).toBeGreaterThan(100);
+
+		const allFilter = page
+			.locator("[data-section=anime] button")
+			.filter({ hasText: /全部|all/i })
+			.first();
+		await expect(allFilter).toBeVisible();
+		const allLabel = await allFilter.textContent();
+		const allCount = Number(allLabel?.match(/\((\d+)\)/)?.[1] ?? 0);
+		expect(allCount).toBe(animeTotal);
+
+		const doingFilter = page
+			.locator("[data-section=anime] button")
+			.filter({ hasText: /在看|watching/i })
+			.first();
+		await expect(doingFilter).toBeVisible();
+		await doingFilter.click();
+
+		await expect
+			.poll(
+				async () => {
+					const items = page.locator(
+						"[data-section=anime] .media-item[data-item-status]",
+					);
+					const n = await items.count();
+					if (n === 0) return 0;
+					const statuses = await items.evaluateAll((nodes) =>
+						nodes.map((el) => el.getAttribute("data-item-status")),
+					);
+					return statuses.every((s) => s === "doing") ? n : -1;
+				},
+				{ timeout: 120000 },
+			)
+			.toBeGreaterThan(0);
+
+		expect(jsonKinds.filter((k) => k === "manifest").length).toBe(1);
+		expect(jsonKinds.filter((k) => k === "firstpage").length).toBe(1);
+	});
+
+	test("Bangumi footer commit on preview", async ({ page, baseURL }) => {
+		await page.goto(`${baseURL}/bangumi/`, {
+			waitUntil: "domcontentloaded",
+			timeout: 90000,
+		});
 		const footer = page.locator("footer");
 		await expect(footer).toContainText("@", { timeout: 10000 });
 		const build = await footer.textContent();
