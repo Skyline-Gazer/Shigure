@@ -1,0 +1,53 @@
+{
+  "measuredAt": "2026-12-29T06:36:16.531Z",
+  "node": "v24.22.3",
+  "results": [
+    {
+      "label": "cold-with-force",
+      "force": true,
+      "ms": 22768,
+      "exit": 0,
+      "distDigest": "6bb2b3dff168ca78"
+    },
+    {
+      "label": "repeat-with-force",
+      "force": true,
+      "ms": 22250,
+      "exit": 0,
+      "distDigest": "9d66dcd4ff9e9667"
+    },
+    {
+      "label": "touch-post-with-force",
+      "force": true,
+      "ms": 21944,
+      "exit": 0,
+      "distDigest": "8a8c5305e07a84d6"
+    },
+    {
+      "label": "cold-no-force",
+      "force": false,
+      "ms": 20096,
+      "exit": 0,
+      "distDigest": "338f487777bdc6e3"
+    },
+    {
+      "label": "repeat-no-force",
+      "force": false,
+      "ms": 19627,
+      "exit": 0,
+      "distDigest": "c502b5553395ddfa"
+    },
+    {
+      "label": "touch-post-no-force",
+      "force": false,
+      "ms": 19910,
+      "exit": 0,
+      "distDigest": "9a7763b8a404839c"
+    }
+  ],
+  "distParity": {
+    "forceRepeat": false,
+    "noForceRepeat": false,
+    "forceVsNoForceCold": false
+  }
+}

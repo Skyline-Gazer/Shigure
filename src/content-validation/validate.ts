@@ -25,6 +25,7 @@ import {
 	findProjectPermalinkConflicts,
 	findSameLocalePermalinkConflicts,
 } from "./permalink";
+import { validateArticleStableIdRegistry } from "./article-stable-ids";
 import { findTaxonomySlugConflicts, normalizeTags } from "./taxonomy-slug";
 import type {
 	ParsedContentEntry,
@@ -224,6 +225,16 @@ export async function validateContent(
 	const postSlugs = buildPostSlugIndex(postLikes);
 	const projectSlugs = buildProjectSlugIndex(projectLikes);
 	const contentPostsRoot = path.join(rootDir, "content/posts");
+
+	if (process.env.EXPORT_LOADER_INCLUDE_EXPORT_PREVIEW !== "1") {
+		for (const issue of validateArticleStableIdRegistry(rootDir, posts)) {
+			errors.push({
+				level: "error",
+				code: issue.code,
+				message: issue.message,
+			});
+		}
+	}
 
 	for (const entry of entries) {
 		if (entry.collection !== "posts" && entry.collection !== "projects") {

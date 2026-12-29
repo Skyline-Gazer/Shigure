@@ -3,6 +3,7 @@ import {
 	loadArticleStableIds,
 	translationGroupKeyForPost,
 } from "@/utils/article-stable-id";
+import { loadCommentThreadLegacy } from "@/utils/comment-thread-legacy";
 
 /**
  * Shared comment thread for all translations of the same article group.
@@ -15,6 +16,8 @@ export function commentThreadPath(
 		return `/${slug}`;
 	}
 	const groupKey = translationGroupKeyForPost(post);
+	const legacyPath = loadCommentThreadLegacy()[groupKey];
+	if (legacyPath) return legacyPath;
 	const stable = loadArticleStableIds().groups[groupKey];
 	if (stable) return `/posts/_thread/${stable}`;
 	const safe = encodeURIComponent(groupKey);

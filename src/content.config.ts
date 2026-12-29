@@ -18,14 +18,20 @@ type ContentCollection<T> = CollectionConfig<
 
 const includeJointPreview =
 	process.env.JOINT_LOADER_INCLUDE_JOINT_PREVIEW === "1";
+const includeExportPreview =
+	process.env.EXPORT_LOADER_INCLUDE_EXPORT_PREVIEW === "1";
+const exportPreviewOnly = process.env.EXPORT_POSTS_ONLY_PREVIEW === "1";
 
 const postsCollection: ContentCollection<PostFrontmatter> = defineCollection({
 	loader: glob({
-		pattern: [
-			"**/*.{md,mdx}",
-			"!**/_samples/wp05-fixtures/**",
-			...(includeJointPreview ? [] : ["!**/_joint-preview/**"]),
-		],
+		pattern: exportPreviewOnly
+			? ["_export-preview/**/*.{md,mdx}"]
+			: [
+					"**/*.{md,mdx}",
+					"!**/_samples/wp05-fixtures/**",
+					...(includeJointPreview ? [] : ["!**/_joint-preview/**"]),
+					...(includeExportPreview ? [] : ["!**/_export-preview/**"]),
+				],
 		base: "./content/posts",
 	}),
 	schema: postFrontmatterSchema,

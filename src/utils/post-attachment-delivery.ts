@@ -54,9 +54,11 @@ export function resolveAttachmentAbsolutePath(
 	attachment: PostAttachment,
 	contentRoot: string,
 ): string | null {
-	const bundleDir = path.dirname(
-		path.join(contentRoot, "posts", post.id.replace(/\\/g, "/")),
-	);
+	const normalizedId = post.id.replace(/\\/g, "/");
+	const postAbsPath = path.join(contentRoot, "posts", normalizedId);
+	const bundleDir = /\.(md|mdx)$/i.test(normalizedId)
+		? path.dirname(postAbsPath)
+		: postAbsPath;
 	const rel = attachment.path.replace(/^\.\//, "");
 	const abs = path.resolve(bundleDir, rel);
 	if (!abs.startsWith(bundleDir + path.sep) && abs !== bundleDir) {
@@ -72,6 +74,13 @@ export function sha256File(absPath: string): { sha256: string; size: number } {
 	return { sha256, size: buf.length };
 }
 
+function guessMime(name: string): string {
+	if (name.endsWith(".txt")) return "text/plain";
+	if (name.endsWith(".pdf")) return "application/pdf";
+	if (name.endsWith(".zip")) return "application/zip";
+	return "application/octet-stream";
+}
+
 export function listPostAttachments(
 	post: CollectionEntry<"posts">,
 	siteOrigin: string,
@@ -80,6 +89,7 @@ export function listPostAttachments(
 	href: string;
 	sha256?: string;
 	size?: number;
+	mime?: string;
 }> {
 	const items = post.data.attachments ?? [];
 	if (!items.length) return [];
@@ -96,6 +106,7 @@ export function listPostAttachments(
 			href,
 			sha256: meta?.sha256,
 			size: meta?.size,
+			mime: guessMime(item.name),
 		};
 	});
 }

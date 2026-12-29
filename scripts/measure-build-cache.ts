@@ -1,73 +1,81 @@
 /**
- * WP06: Compare cold build, no-change rebuild, and single-post touch rebuild.
- * Does not change build flags; records timings only.
+ * WP06: Compare astro build with and without --force.
  */
 import { spawnSync } from "node:child_process";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+const REPORT = path.join(ROOT, "docs/wp06-build-cache-measurements.json");
 
-function run(label: string, env: NodeJS.ProcessEnv = {}) {
+function hashTree(dir: string): string {
+	const h = crypto.createHash("sha256");
+	const walk = (rel: string) => {
+		const abs = path.join(dir, rel);
+		const st = fs.statSync(abs);
+		if (st.isDirectory()) {
+			for (const name of fs.readdirSync(abs).sort()) {
+				if (name === "pagefind" || name === ".astro") continue;
+				walk(path.join(rel, name));
+			}
+			return;
+		}
+		h.update(rel);
+		h.update(fs.readFileSync(abs));
+	};
+	if (fs.existsSync(dir)) walk("");
+	return h.digest("hex").slice(0, 16);
+}
+
+function astroBuild(label: string, force: boolean, touchPost?: boolean) {
+	if (touchPost) {
+		const p = path.join(ROOT, "content/posts/markdown-extended.md");
+		const text = fs.readFileSync(p, "utf8");
+		fs.writeFileSync(p, `${text}\n<!-- cache-probe -->\n`, "utf8");
+	}
 	const started = Date.now();
-	const r = spawnSync("pnpm", ["exec", "astro", "build", "--force"], {
+	const args = ["exec", "astro", "build", ...(force ? ["--force"] : [])];
+	const r = spawnSync("pnpm", args, {
 		cwd: ROOT,
-		env: { ...process.env, ...env },
+		env: process.env,
 		stdio: "inherit",
 	});
 	const ms = Date.now() - started;
-	console.log(`[${label}] ${ms}ms exit=${r.status}`);
-	return { label, ms, exit: r.status ?? 1 };
+	const digest = hashTree(path.join(ROOT, "dist"));
+	if (touchPost) {
+		const p = path.join(ROOT, "content/posts/markdown-extended.md");
+		fs.writeFileSync(
+			p,
+			fs.readFileSync(p, "utf8").replace(/\n<!-- cache-probe -->\n$/, "\n"),
+			"utf8",
+		);
+	}
+	return { label, force, ms, exit: r.status ?? 1, distDigest: digest };
 }
 
-async function main() {
-	const out: Array<{ label: string; ms: number; exit: number }> = [];
-	out.push(run("cold-force"));
-	out.push(run("no-change-force"));
-	const touchTarget = path.join(ROOT, "content/posts/markdown-extended.md");
-	if (fs.existsSync(touchTarget)) {
-		const t = fs.readFileSync(touchTarget);
-		fs.utimesSync(touchTarget, new Date(), new Date());
-		out.push(run("touch-one-post-force"));
-		fs.writeFileSync(touchTarget, t);
-	}
-	const report = {
+function main() {
+	const results = [
+		astroBuild("cold-with-force", true, false),
+		astroBuild("repeat-with-force", true, false),
+		astroBuild("touch-post-with-force", true, true),
+		astroBuild("cold-no-force", false, false),
+		astroBuild("repeat-no-force", false, false),
+		astroBuild("touch-post-no-force", false, true),
+	];
+	const payload = {
 		measuredAt: new Date().toISOString(),
 		node: process.version,
-		results: out,
-		note: "Uses astro build --force per repo pipeline; incremental cache gains require separate experiment without --force.",
+		results,
+		distParity: {
+			forceRepeat: results[0].distDigest === results[1].distDigest,
+			noForceRepeat: results[3].distDigest === results[4].distDigest,
+			forceVsNoForceCold: results[0].distDigest === results[3].distDigest,
+		},
 	};
-	const docPath = path.join(
-		ROOT,
-		"docs/wp06-build-cache-assessment-2026-12-29.md",
-	);
-	const body = `---
-title: WP06 build cache assessment
-date: 2026-12-29
----
-
-## Measurements (local)
-
-| Scenario | Duration (ms) | Exit |
-|----------|---------------|------|
-${out.map((r) => `| ${r.label} | ${r.ms} | ${r.exit} |`).join("\n")}
-
-## Conclusion (draft)
-
-- Production \`pnpm build\` still uses \`astro build --force\` for deterministic output; timings above characterize full rebuild cost.
-- No low-cost incremental cache change was applied in this pass without dist parity proof against a non-force build.
-- Revisit only if a staged experiment shows consistent wall-clock reduction without artifact drift.
-
-\`\`\`json
-${JSON.stringify(report, null, 2)}
-\`\`\`
-`;
-	fs.writeFileSync(docPath, body, "utf8");
-	console.log(`Wrote ${docPath}`);
+	fs.writeFileSync(REPORT, JSON.stringify(payload, null, 2), "utf8");
+	console.log(`Wrote ${REPORT}`);
 }
 
-main().catch((err) => {
-	console.error(err);
-	process.exit(1);
-});
+main();

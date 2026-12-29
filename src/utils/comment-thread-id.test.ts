@@ -2,7 +2,12 @@ import type { CollectionEntry } from "astro:content";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/utils/root-yaml", () => ({
-	loadRootYaml: () => ({ groups: { hello: "11111111-2222-4333-8444-555555555555" } }),
+	loadRootYaml: (file: string) => {
+		if (file.includes("comment-thread-legacy")) {
+			return { groups: { hello: "/posts/hello-legacy" } };
+		}
+		return { groups: { hello: "11111111-2222-4333-8444-555555555555" } };
+	},
 }));
 
 import { commentThreadPath } from "@/utils/comment-thread-id";
@@ -16,9 +21,7 @@ function mockPost(): CollectionEntry<"posts"> {
 }
 
 describe("comment-thread-id", () => {
-	it("uses stable uuid thread path", () => {
-		expect(commentThreadPath(mockPost())).toBe(
-			"/posts/_thread/11111111-2222-4333-8444-555555555555",
-		);
+	it("prefers legacy comment path for historical threads", () => {
+		expect(commentThreadPath(mockPost())).toBe("/posts/hello-legacy");
 	});
 });

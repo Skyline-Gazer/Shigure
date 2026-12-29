@@ -3,6 +3,10 @@ import { siteConfig } from "@/config";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import { getSortedPostsList } from "@/utils/content-utils";
+import {
+	getConfiguredListSortMode,
+	postListSortTime,
+} from "@/utils/post-list-sort";
 import { isDateOnly } from "@/utils/date-utils";
 import { postPermalinkSlug } from "@/utils/content-utils";
 import { getPostUrlBySlug, url } from "@/utils/url-utils";
@@ -16,10 +20,13 @@ const sortedPostsList = await getSortedPostsList();
 const taxonomyRegistry = await getTaxonomyRegistry();
 const legacyRedirects = await buildLegacyArchiveRedirectMap();
 
-// 严格按发布时间倒序（不受置顶影响），镜像原 Svelte 版行为
+const archiveSort = getConfiguredListSortMode();
 const posts = sortedPostsList
 	.slice()
-	.sort((a, b) => b.data.published.getTime() - a.data.published.getTime());
+	.sort(
+		(a, b) =>
+			postListSortTime(b, archiveSort) - postListSortTime(a, archiveSort),
+	);
 
 // 按年份分组（根据 siteConfig 时区配置计算，同时保留纯日历日期的原始日期，避免时区偏差导致归档年份或跨天漂移）
 const timezone = siteConfig.timezone || undefined;
