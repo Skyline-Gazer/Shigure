@@ -16,7 +16,6 @@ import {
 	getSeriesPosts,
 	postPermalinkSlug,
 } from "@utils/content-utils";
-import { getPostRouteSlugCandidates } from "@/utils/content-permalink";
 import {
 	getCategoryUrl,
 	getFileDirFromPath,
@@ -27,19 +26,22 @@ import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc";
 import CoverImage from "@/components/common/CoverImage.astro";
 import PostMetadata from "@/components/layout/PostMeta.astro";
-import RecommendedPost from "@/components/misc/RecommendedPost.astro";
-import SeriesNav from "@/components/misc/SeriesNav.astro";
 import PostAttachments from "@/components/misc/PostAttachments.astro";
 import PostMarkdownMenu from "@/components/misc/PostMarkdownMenu.svelte";
+import RecommendedPost from "@/components/misc/RecommendedPost.astro";
+import SeriesNav from "@/components/misc/SeriesNav.astro";
 import SharePoster from "@/components/misc/SharePoster.svelte";
 import { coverImageConfig } from "@/config/coverImageConfig";
 import { licenseConfig } from "@/config/licenseConfig";
 import { profileConfig } from "@/config/profileConfig";
 import { siteConfig } from "@/config/siteConfig";
 import { sponsorConfig } from "@/config/sponsorConfig";
+import { getPostRouteSlugCandidates } from "@/utils/content-permalink";
 import { formatDateToYYYYMMDD } from "@/utils/date-utils";
-import { isCommentFeatureActive } from "@/utils/optional-features";
 import { getApiUrlList, processCoverImageSync } from "@/utils/image-utils";
+import { isCommentFeatureActive } from "@/utils/optional-features";
+import { resolveOutdatedThresholdDays } from "@/utils/outdated-days";
+import { postMarkdownUrlPath } from "@/utils/post-markdown-url";
 import {
 	getAuthorAvatarUrl,
 	getSiteLogo,
@@ -52,7 +54,6 @@ import {
 	serializeJsonLd,
 	toAbsoluteUrl,
 } from "@/utils/schema-utils";
-import { postMarkdownUrlPath } from "@/utils/post-markdown-url";
 import { url } from "@/utils/url-utils";
 
 const showSponsorButton =
@@ -91,9 +92,7 @@ const markdownMirrorUrl = new URL(
 ).href;
 const languageLinks = translations.map(
 	({ id, locale, label }: { id: string; locale: string; label: string }) => ({
-		href: getPostUrlBySlug(
-			permalinkById[id] ?? postPermalinkSlug(entry),
-		),
+		href: getPostUrlBySlug(permalinkById[id] ?? postPermalinkSlug(entry)),
 		locale,
 		label,
 		current: id === entry.id,
@@ -548,11 +547,10 @@ const seriesData = await getSeriesPosts(entry);
     siteConfig.post.showLastModified && (() => {
       const lastModified = dayjs(entry.data.updated || entry.data.published);
       const dateStr = lastModified.format("YYYY-MM-DD");
-      const postOutdated = entry.data.outdatedAfter;
-      const effectiveThreshold =
-        postOutdated === false
-          ? undefined
-          : postOutdated ?? siteConfig.post.outdatedThreshold;
+      const effectiveThreshold = resolveOutdatedThresholdDays(
+        entry.data.outdatedAfter,
+        siteConfig.post.outdatedThreshold,
+      );
 
       if (effectiveThreshold === undefined) {
         return null;
@@ -588,37 +586,6 @@ const seriesData = await getSeriesPosts(entry);
       );
     })()
   }
-
-  <script>
-    const card = document.getElementById('outdated-card');
-    const dateStr = card?.dataset.date;
-
-    if (card && dateStr) {
-      // 讀取伺服器給的日期，用原生 Date 算出差異天數（避免向客戶端打包整個 dayjs）
-      const lastModified = new Date(dateStr);
-      const daysDiff = Math.floor(
-        (Date.now() - lastModified.getTime()) / 86400000,
-      );
-      const threshold = Number(card.dataset.threshold);
-
-      // 如果超過閾值，就顯示卡片與提示文字
-      if (daysDiff >= threshold) {
-        card.classList.remove('hidden');
-
-        if (daysDiff >= 1) {
-          const textEl = document.getElementById('days-ago-text');
-          if (textEl && textEl.dataset.template) {
-            textEl.textContent = `，${textEl.dataset.template.replace("{days}", daysDiff.toString())}`;
-          }
-
-          const warningEl = document.getElementById('outdated-warning');
-          if (warningEl) {
-            warningEl.classList.remove('hidden');
-          }
-        }
-      }
-    }
-  </script>
 
   {
     siteConfig.post.postNavigation && (

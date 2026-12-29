@@ -2,7 +2,7 @@
 import ClientPagination from "@/components/common/ClientPagination.svelte";
 import FilterControls from "@/components/common/FilterControls.svelte";
 import I18nKey from "@/i18n/i18nKey";
-import { i18n } from "@/i18n/translation";
+import { i18nClient } from "@/i18n/translation-client";
 import type { MalListItem } from "@/types/mal";
 import type { NsfwMode } from "@/types/nsfw";
 import {
@@ -46,7 +46,7 @@ const filters = $derived.by(() => {
 	return [
 		{
 			value: "all",
-			label: i18n(I18nKey.malFilterAll),
+			label: i18nClient(I18nKey.malFilterAll),
 			count: safeItems.length,
 		},
 		...getMalStatusOrder(kind)
@@ -120,8 +120,8 @@ function goToPage(page: number) {
     />
   {:else}
     <div class="text-center py-12">
-      <h3 class="text-xl font-medium text-gray-600 dark:text-gray-400 mb-2">{i18n(I18nKey.malNoData)}</h3>
-      <p class="text-gray-500 dark:text-gray-500">{i18n(I18nKey.malNoDataDescription)}</p>
+      <h3 class="text-xl font-medium text-gray-600 dark:text-gray-400 mb-2">{i18nClient(I18nKey.malNoData)}</h3>
+      <p class="text-gray-500 dark:text-gray-500">{i18nClient(I18nKey.malNoDataDescription)}</p>
     </div>
   {/if}
 </div>

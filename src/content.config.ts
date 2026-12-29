@@ -2,6 +2,7 @@ import { defineCollection } from "astro:content";
 import type { CollectionConfig } from "astro/content/config";
 import { glob } from "astro/loaders";
 import type { ZodType } from "astro/zod";
+import { EXPORT_PREVIEW_POSTS_DIR } from "./constants/export-preview-posts";
 import {
 	type PostFrontmatter,
 	type ProjectFrontmatter,
@@ -18,21 +19,20 @@ type ContentCollection<T> = CollectionConfig<
 
 const includeJointPreview =
 	process.env.JOINT_LOADER_INCLUDE_JOINT_PREVIEW === "1";
-const includeExportPreview =
-	process.env.EXPORT_LOADER_INCLUDE_EXPORT_PREVIEW === "1";
 const exportPreviewOnly = process.env.EXPORT_POSTS_ONLY_PREVIEW === "1";
 
 const postsCollection: ContentCollection<PostFrontmatter> = defineCollection({
 	loader: glob({
 		pattern: exportPreviewOnly
-			? ["_export-preview/**/*.{md,mdx}"]
+			? ["**/*.{md,mdx}"]
 			: [
 					"**/*.{md,mdx}",
 					"!**/_samples/wp05-fixtures/**",
 					...(includeJointPreview ? [] : ["!**/_joint-preview/**"]),
-					...(includeExportPreview ? [] : ["!**/_export-preview/**"]),
 				],
-		base: "./content/posts",
+		base: exportPreviewOnly
+			? `./${EXPORT_PREVIEW_POSTS_DIR}`
+			: "./content/posts",
 	}),
 	schema: postFrontmatterSchema,
 });

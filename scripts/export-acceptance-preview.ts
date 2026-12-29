@@ -1,8 +1,16 @@
 import { execSync } from "node:child_process";
 import fs from "node:fs/promises";
 import path from "node:path";
+import {
+	assertMissingTranslationExportPolicy,
+	assertNoCrossLocaleFakeTranslation,
+	countExportPostRefs,
+	pagefindIndexesMarkdownMirrorPath,
+	sitemapIndexesMarkdownMirrors,
+} from "../src/utils/export-acceptance-checks.ts";
 
 const root = process.cwd();
+const ZH_ONLY_TITLE = "ZH only export group";
 
 const env = {
 	...process.env,
@@ -19,18 +27,63 @@ async function readText(rel: string) {
 	return fs.readFile(path.join(root, rel), "utf8");
 }
 
+async function readOptional(rel: string): Promise<string | null> {
+	try {
+		return await readText(rel);
+	} catch {
+		return null;
+	}
+}
+
+async function assertPagefindExcludesMdMirrors() {
+	const pagefindDir = path.join(root, "dist/pagefind");
+	let pagefindMeta = "";
+	try {
+		pagefindMeta = await fs.readFile(
+			path.join(pagefindDir, "pagefind-entry.json"),
+			"utf8",
+		);
+	} catch {
+		const files = await fs.readdir(pagefindDir).catch(() => []);
+		for (const name of files) {
+			if (name.endsWith(".pf_meta")) {
+				pagefindMeta += await fs.readFile(path.join(pagefindDir, name), "utf8");
+			}
+		}
+	}
+	if (pagefindIndexesMarkdownMirrorPath(pagefindMeta)) {
+		throw new Error("pagefind indexed markdown mirror path");
+	}
+
+	async function scanPagefindDir(dir: string) {
+		const entries = await fs.readdir(dir, { withFileTypes: true }).catch(() => []);
+		for (const entry of entries) {
+			const full = path.join(dir, entry.name);
+			if (entry.isDirectory()) {
+				await scanPagefindDir(full);
+				continue;
+			}
+			const text = await fs.readFile(full, "utf8").catch(() => "");
+			if (text.includes("export-post-01.md") || text.includes("/posts/rich-features.md")) {
+				throw new Error(`pagefind asset indexes .md mirror: ${entry.name}`);
+			}
+		}
+	}
+	await scanPagefindDir(pagefindDir);
+}
+
 async function main() {
-	console.log("=== Export / LLM / Markdown acceptance (#94 WP01–02) ===\n");
+	console.log("=== Export / LLM / Markdown acceptance (#94 WP01–03) ===\n");
 	run("npx tsx scripts/ensure-export-preview-fixtures.ts");
 	run("npx tsx scripts/validate-content.ts");
 	run("npx astro build --force");
 	run("npx tsx scripts/run-pagefind.ts");
 
 	const llms = await readText("dist/llms.txt");
-	const bulkMatches = llms.match(/export-post/g) ?? [];
-	if (bulkMatches.length < 22) {
+	const bulkCount = countExportPostRefs(llms);
+	if (bulkCount < 22) {
 		throw new Error(
-			`llms.txt lists ${bulkMatches.length} export-post refs, expected >= 22`,
+			`llms.txt lists ${bulkCount} export-post refs, expected >= 22`,
 		);
 	}
 
@@ -38,6 +91,33 @@ async function main() {
 	if (!llmsFull.includes("Export bulk post 22")) {
 		throw new Error("llms-full.txt missing bulk post 22");
 	}
+
+	const enLlms = await readText("dist/en/llms.txt");
+	const enLlmsFull = await readText("dist/en/llms-full.txt");
+	if (enLlms.includes("Export bulk post")) {
+		throw new Error("en/llms.txt must not list default-language bulk fixtures");
+	}
+	if (enLlmsFull.includes("Export bulk post 22")) {
+		throw new Error("en/llms-full.txt must not include ZH-only bulk bodies");
+	}
+	if (!enLlmsFull.includes("Rich EN only body")) {
+		throw new Error("en/llms-full.txt missing EN translation body");
+	}
+
+	assertMissingTranslationExportPolicy({
+		defaultLlms: llms,
+		enLlms,
+		zhOnlyTitle: ZH_ONLY_TITLE,
+	});
+
+	const enRichMd =
+		(await readOptional("dist/en/posts/rich-features.md")) ??
+		(await readOptional("dist/en/posts/indexen.md")) ??
+		"";
+	if (!enRichMd) {
+		throw new Error("Missing localized EN markdown mirror for rich-features group");
+	}
+	assertNoCrossLocaleFakeTranslation({ enLlms, enRichMd });
 
 	const md = await readText("dist/posts/rich-features.md");
 	if (
@@ -49,18 +129,17 @@ async function main() {
 		throw new Error("Markdown mirror missing mermaid/math content");
 	}
 
+	const bulkMd = await readText("dist/posts/export-post-22.md");
+	if (!bulkMd.includes("Bulk 22") && !bulkMd.includes("Export bulk post 22")) {
+		throw new Error("Per-post .md mirror for export-post-22 missing expected body");
+	}
+
 	const sitemap = await readText("dist/sitemap-0.xml");
-	if (sitemap.includes(".md</loc>") || sitemap.includes(".md<")) {
+	if (sitemapIndexesMarkdownMirrors(sitemap)) {
 		throw new Error("sitemap indexes .md mirror URLs");
 	}
 
-	const pagefindMeta = await fs.readFile(
-		path.join(root, "dist/pagefind/pagefind-entry.json"),
-		"utf8",
-	).catch(() => "{}");
-	if (pagefindMeta.includes("export-post-01.md")) {
-		throw new Error("pagefind indexed markdown mirror path");
-	}
+	await assertPagefindExcludesMdMirrors();
 
 	console.log("\nExport acceptance checks passed.");
 }

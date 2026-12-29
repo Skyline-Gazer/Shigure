@@ -24,4 +24,22 @@ describe("comment-thread-id", () => {
 	it("prefers legacy comment path for historical threads", () => {
 		expect(commentThreadPath(mockPost())).toBe("/posts/hello-legacy");
 	});
+
+	it("shares comment path across translations in the same group", () => {
+		const en = mockPost();
+		const zh = {
+			...mockPost(),
+			id: "hello.zh-CN.md",
+		} as CollectionEntry<"posts">;
+		expect(commentThreadPath(en)).toBe(commentThreadPath(zh));
+	});
+
+	it("falls back to encoded thread slug without legacy or stable row", () => {
+		const bare = {
+			id: "solo.md",
+			collection: "posts",
+			data: { translationKey: "solo/weird" },
+		} as CollectionEntry<"posts">;
+		expect(commentThreadPath(bare)).toBe("/posts/_thread/solo%2Fweird");
+	});
 });

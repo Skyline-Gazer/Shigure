@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { commentConfig } from "@/config/commentConfig";
+import { commentProviderExternalUrls } from "./comment-provider-urls";
 import {
 	isAdvertisementFeatureActive,
 	isAnalyticsFeatureActive,
@@ -15,6 +17,7 @@ describe("optional-features", () => {
 
 	it("reports disabled comment and analytics as inactive with default config", () => {
 		expect(isCommentFeatureActive()).toBe(false);
+		expect(commentProviderExternalUrls(commentConfig)).toEqual([]);
 		expect(isAnalyticsFeatureActive()).toBe(false);
 	});
 

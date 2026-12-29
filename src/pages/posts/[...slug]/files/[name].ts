@@ -1,15 +1,14 @@
 import type { GetStaticPaths } from "astro";
 import fs from "node:fs";
 import path from "node:path";
-import {
-	resolveAttachmentAbsolutePath,
-} from "@/utils/post-attachment-delivery";
+import { resolvePostsContentRoot } from "@/constants/export-preview-posts";
+import { resolveAttachmentAbsolutePath } from "@/utils/post-attachment-delivery";
 import { getPublishedPostEntriesForRouting, postPermalinkSlug } from "@/utils/content-utils";
 export const prerender = true;
 
 export const getStaticPaths = (async () => {
 	const posts = await getPublishedPostEntriesForRouting();
-	const contentRoot = path.join(process.cwd(), "content");
+	const contentRoot = resolvePostsContentRoot();
 	const paths: Array<{
 		params: { slug: string; name: string };
 		props: { absPath: string; fileName: string };

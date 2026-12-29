@@ -281,6 +281,8 @@ export const ja: Translation = {
 	[Key.postListLayout]: "投稿リストレイアウト",
 	[Key.postListLayoutList]: "リスト",
 	[Key.postListLayoutGrid]: "グリッド",
+	[Key.postListSortPublished]: "最新公開",
+	[Key.postListSortUpdated]: "最近更新",
 
 	// スポンサーページ
 	[Key.sponsor]: "スポンサー",

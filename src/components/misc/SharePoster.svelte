@@ -5,7 +5,7 @@ import { siteConfig } from "@/config";
 import iconsData from "@/constants/icons-data.json";
 import { url as withBase } from "@/utils/url-utils";
 import I18nKey from "../../i18n/i18nKey";
-import { i18n } from "../../i18n/translation";
+import { i18nClient } from "@i18n/translation-client";
 
 export let title: string;
 export let author: string;
@@ -532,7 +532,7 @@ async function generatePoster() {
 		ctx.textBaseline = "top";
 		ctx.fillStyle = "#9ca3af";
 		ctx.font = `${12 * scale}px 'Roboto', sans-serif`;
-		ctx.fillText(i18n(I18nKey.author), authorTextX, textCenterY - 20 * scale);
+		ctx.fillText(i18nClient(I18nKey.author), authorTextX, textCenterY - 20 * scale);
 
 		ctx.fillStyle = "#1f2937";
 		ctx.font = `700 ${20 * scale}px 'Roboto', sans-serif`;
@@ -572,7 +572,7 @@ async function generatePoster() {
 		ctx.fillStyle = "#9ca3af";
 		ctx.font = `${10 * scale}px 'Roboto', sans-serif`;
 		ctx.fillText(
-			fitText(ctx, i18n(I18nKey.scanToRead), qrSize),
+			fitText(ctx, i18nClient(I18nKey.scanToRead), qrSize),
 			qrX + qrSize / 2,
 			footerY + qrSize + 6 * scale,
 		);
@@ -624,10 +624,10 @@ function portal(node: HTMLElement) {
 <button 
   class="btn-regular rounded-lg h-12 px-6 gap-2 hover:scale-105 active:scale-95 whitespace-nowrap"
   on:click={generatePoster}
-  aria-label={i18n(I18nKey.shareGeneratePoster)}
+  aria-label={i18nClient(I18nKey.shareGeneratePoster)}
 >
   <Icon icon="material-symbols:share" />
-  <span>{i18n(I18nKey.shareArticle)}</span>
+  <span>{i18nClient(I18nKey.shareArticle)}</span>
 </button>
 
 
@@ -645,7 +645,7 @@ function portal(node: HTMLElement) {
         {:else}
            <div class="flex flex-col items-center gap-3">
              <div class="w-8 h-8 border-2 border-gray-200 rounded-full animate-spin" style="border-top-color: {themeColor}"></div>
-             <span class="text-sm text-gray-500">{i18n(I18nKey.generatingPoster)}</span>
+             <span class="text-sm text-gray-500">{i18nClient(I18nKey.generatingPoster)}</span>
            </div>
         {/if}
       </div>
@@ -657,10 +657,10 @@ function portal(node: HTMLElement) {
         >
           {#if copied}
             <Icon icon="material-symbols:check" />
-            <span>{i18n(I18nKey.copied)}</span>
+            <span>{i18nClient(I18nKey.copied)}</span>
           {:else}
             <Icon icon="material-symbols:link" />
-            <span>{i18n(I18nKey.copyLink)}</span>
+            <span>{i18nClient(I18nKey.copyLink)}</span>
           {/if}
         </button>
         <button 
@@ -670,7 +670,7 @@ function portal(node: HTMLElement) {
           disabled={!posterImage}
         >
           <Icon icon="material-symbols:download" />
-          {i18n(I18nKey.savePoster)}
+          {i18nClient(I18nKey.savePoster)}
         </button>
       </div>
     </div>

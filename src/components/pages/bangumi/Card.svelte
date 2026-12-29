@@ -1,6 +1,6 @@
 <script lang="ts">
 import I18nKey from "@/i18n/i18nKey";
-import { i18n } from "@/i18n/translation";
+import { i18nClient } from "@/i18n/translation-client";
 import type { UserSubjectCollection } from "@/types/bangumi";
 import type { NsfwMode } from "@/types/nsfw";
 import { getFailedCovers, markCoverFailed } from "@/utils/failed-covers";
@@ -32,26 +32,26 @@ function getStatusText(type: number): string {
 	const subjectType = item.subject?.type;
 	switch (type) {
 		case 1:
-			if (subjectType === 1) return i18n(I18nKey.bangumiStatusBookWish);
-			if (subjectType === 3) return i18n(I18nKey.bangumiStatusMusicWish);
-			if (subjectType === 4) return i18n(I18nKey.bangumiStatusGameWish);
-			return i18n(I18nKey.bangumiStatusWish);
+			if (subjectType === 1) return i18nClient(I18nKey.bangumiStatusBookWish);
+			if (subjectType === 3) return i18nClient(I18nKey.bangumiStatusMusicWish);
+			if (subjectType === 4) return i18nClient(I18nKey.bangumiStatusGameWish);
+			return i18nClient(I18nKey.bangumiStatusWish);
 		case 2:
-			if (subjectType === 1) return i18n(I18nKey.bangumiStatusBookRead);
-			if (subjectType === 3) return i18n(I18nKey.bangumiStatusMusicListened);
-			if (subjectType === 4) return i18n(I18nKey.bangumiStatusGamePlayed);
-			return i18n(I18nKey.bangumiStatusWatched);
+			if (subjectType === 1) return i18nClient(I18nKey.bangumiStatusBookRead);
+			if (subjectType === 3) return i18nClient(I18nKey.bangumiStatusMusicListened);
+			if (subjectType === 4) return i18nClient(I18nKey.bangumiStatusGamePlayed);
+			return i18nClient(I18nKey.bangumiStatusWatched);
 		case 3:
-			if (subjectType === 1) return i18n(I18nKey.bangumiStatusBookReading);
-			if (subjectType === 3) return i18n(I18nKey.bangumiStatusMusicListening);
-			if (subjectType === 4) return i18n(I18nKey.bangumiStatusGamePlaying);
-			return i18n(I18nKey.bangumiStatusWatching);
+			if (subjectType === 1) return i18nClient(I18nKey.bangumiStatusBookReading);
+			if (subjectType === 3) return i18nClient(I18nKey.bangumiStatusMusicListening);
+			if (subjectType === 4) return i18nClient(I18nKey.bangumiStatusGamePlaying);
+			return i18nClient(I18nKey.bangumiStatusWatching);
 		case 4:
-			return i18n(I18nKey.bangumiStatusOnHold);
+			return i18nClient(I18nKey.bangumiStatusOnHold);
 		case 5:
-			return i18n(I18nKey.bangumiStatusDropped);
+			return i18nClient(I18nKey.bangumiStatusDropped);
 		default:
-			return i18n(I18nKey.bangumiStatusUnknown);
+			return i18nClient(I18nKey.bangumiStatusUnknown);
 	}
 }
 

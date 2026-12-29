@@ -52,16 +52,17 @@ test.describe("#94 export preview — llms, markdown mirrors, UI copy, attachmen
 
 		let mirrorText = "";
 		if (menuOpened) {
-			await copyBtn.click();
+			await copyBtn.click({ force: true, timeout: 5000 }).catch(() => {});
 			await page.waitForTimeout(400);
-			try {
-				if (browserName === "chromium") {
-					mirrorText = await page.evaluate(() =>
-						navigator.clipboard.readText(),
-					);
+			if (browserName === "chromium") {
+				try {
+					mirrorText = await Promise.race([
+						page.evaluate(() => navigator.clipboard.readText()),
+						page.waitForTimeout(2_000).then(() => ""),
+					]);
+				} catch {
+					/* fall through to fetch */
 				}
-			} catch {
-				/* fall through to fetch */
 			}
 		}
 

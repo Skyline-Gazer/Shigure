@@ -11,7 +11,7 @@ import { onMount } from "svelte";
 import GridSkeleton from "@/components/common/GridSkeleton.svelte";
 import TabNav from "@/components/common/TabNav.svelte";
 import I18nKey from "@/i18n/i18nKey";
-import { i18n } from "@/i18n/translation";
+import { i18nClient } from "@/i18n/translation-client";
 import type { UserSubjectCollection } from "@/types/bangumi";
 import type { NsfwMode } from "@/types/nsfw";
 import { filterBangumiNsfw, isBangumiNsfw } from "@/utils/nsfw-utils";
@@ -76,11 +76,11 @@ const tabs = $derived(staticTabs || dynamicTabs);
 const bangumiData = $derived(staticData || dynamicData);
 
 const categoryMap: Record<string, { name: string; subjectType: number }> = {
-	book: { name: i18n(I18nKey.bangumiCategoryBook), subjectType: 1 },
-	anime: { name: i18n(I18nKey.bangumiCategoryAnime), subjectType: 2 },
-	music: { name: i18n(I18nKey.bangumiCategoryMusic), subjectType: 3 },
-	game: { name: i18n(I18nKey.bangumiCategoryGame), subjectType: 4 },
-	real: { name: i18n(I18nKey.bangumiCategoryReal), subjectType: 6 },
+	book: { name: i18nClient(I18nKey.bangumiCategoryBook), subjectType: 1 },
+	anime: { name: i18nClient(I18nKey.bangumiCategoryAnime), subjectType: 2 },
+	music: { name: i18nClient(I18nKey.bangumiCategoryMusic), subjectType: 3 },
+	game: { name: i18nClient(I18nKey.bangumiCategoryGame), subjectType: 4 },
+	real: { name: i18nClient(I18nKey.bangumiCategoryReal), subjectType: 6 },
 };
 
 async function ensureCategoryFull(catKey: string) {
@@ -356,8 +356,8 @@ async function loadDynamicData() {
 	if (newTabs.length === 0) {
 		fetchLoading = false;
 		pageError = true;
-		errorTitle = i18n(I18nKey.bangumiFetchError);
-		errorDesc = i18n(I18nKey.bangumiFetchErrorDesc);
+		errorTitle = i18nClient(I18nKey.bangumiFetchError);
+		errorDesc = i18nClient(I18nKey.bangumiFetchErrorDesc);
 		return;
 	}
 
@@ -408,7 +408,7 @@ onMount(async () => {
 {:else if tabs.length > 0}
   {#if Object.keys(categoryErrors).length > 0}
     <p class="text-sm text-amber-600 dark:text-amber-400 mb-3 text-center">
-      {i18n(I18nKey.bangumiFetchError)} ({Object.keys(categoryErrors).length})
+      {i18nClient(I18nKey.bangumiFetchError)} ({Object.keys(categoryErrors).length})
     </p>
   {/if}
 

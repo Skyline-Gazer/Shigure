@@ -17,7 +17,7 @@ async function main() {
 	const write = process.argv.includes("--write");
 	const files = await glob("content/posts/**/*.{md,mdx}", {
 		cwd: ROOT,
-		ignore: ["**/_joint-preview/**", "**/_export-preview/**", "**/_samples/**"],
+		ignore: ["**/_joint-preview/**", "**/_samples/**"],
 	});
 	const legacy: Record<string, string> = {};
 	const commentPaths: Record<string, string> = {};

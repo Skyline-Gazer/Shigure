@@ -30,6 +30,7 @@ import {
 } from "@/i18n/ui";
 import type { Favicon } from "@/types/config";
 import { isHomePage } from "@/utils/layout-utils";
+import { isAnalyticsFeatureActive } from "@/utils/optional-features";
 import { getAuthorAvatarUrl, getSiteLogo } from "@/utils/schema-image";
 import {
 	buildSiteGraph,
@@ -41,7 +42,6 @@ import {
 	isUiRouteSegmentEnabled,
 	uiSegmentFromPath,
 } from "@/utils/ui-route-pages";
-import { isAnalyticsFeatureActive } from "@/utils/optional-features";
 import { getCanonicalUrl, url } from "@/utils/url-utils";
 
 const analyticsFeatureActive = isAnalyticsFeatureActive();
@@ -193,7 +193,7 @@ const ogImageAlt = propsOgImageAlt ?? pageTitle;
 ---
 
 <!doctype html>
-<html lang={siteLang} class="bg-(--page-bg) text-[14px] md:text-[16px]" data-wallpaper-mode={backgroundWallpaper.mode} data-fullscreen-layout={fullscreenLayout} data-has-wallpaper={hasWallpaper ? "" : undefined} data-tag-style={siteConfig.tagStyle ?? "pill"} data-category-style={siteConfig.categoryStyle ?? "rectangle"}>
+<html lang={siteLang} class="bg-(--page-bg) text-[14px] md:text-[16px]" data-wallpaper-mode={backgroundWallpaper.mode} data-fullscreen-layout={fullscreenLayout} data-has-wallpaper={hasWallpaper ? "" : undefined} data-tag-style={siteConfig.tagStyle ?? "pill"} data-category-style={siteConfig.categoryStyle ?? "rectangle"} data-site-timezone={siteConfig.timezone ?? "UTC"}>
   <head>
     <meta charset="UTF-8" />
     <style is:inline>
@@ -515,6 +515,7 @@ const ogImageAlt = propsOgImageAlt ?? pageTitle;
     <FontSetup />
   </head>
   <body
+    data-site-timezone={siteConfig.timezone}
     class="min-h-screen"
     class:list={[
       {
