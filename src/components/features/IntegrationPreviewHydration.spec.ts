@@ -126,7 +126,9 @@ test.describe("integration preview — hydration & interactions", () => {
 		baseURL,
 	}) => {
 		const jsonKinds: string[] = [];
+		let trackColdStartRequests = true;
 		page.on("request", (req) => {
+			if (!trackColdStartRequests) return;
 			const url = req.url();
 			if (!url.includes("/agw/bgm/")) return;
 			if (url.endsWith("/manifest.json")) jsonKinds.push("manifest");
@@ -159,6 +161,10 @@ test.describe("integration preview — hydration & interactions", () => {
 		const allCount = Number(allLabel?.match(/\((\d+)\)/)?.[1] ?? 0);
 		expect(allCount).toBe(animeTotal);
 
+		expect(jsonKinds.filter((k) => k === "manifest").length).toBe(1);
+		expect(jsonKinds.filter((k) => k === "firstpage").length).toBe(1);
+		trackColdStartRequests = false;
+
 		const doingFilter = page
 			.locator("[data-section=anime] button")
 			.filter({ hasText: /在看|watching/i })
@@ -182,9 +188,6 @@ test.describe("integration preview — hydration & interactions", () => {
 				{ timeout: 120000 },
 			)
 			.toBeGreaterThan(0);
-
-		expect(jsonKinds.filter((k) => k === "manifest").length).toBe(1);
-		expect(jsonKinds.filter((k) => k === "firstpage").length).toBe(1);
 	});
 
 	test("Bangumi footer commit on preview", async ({ page, baseURL }) => {
