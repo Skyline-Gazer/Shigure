@@ -1,0 +1,9 @@
+groups:
+  code-examples: /posts/code-examples
+  firefly: /posts/firefly
+  katex-math-example: /posts/katex-math-example
+  markdown-extended: /posts/markdown-extended
+  markdown-mermaid: /posts/markdown-mermaid
+  markdown-plantuml: /posts/markdown-plantuml
+  markdown-tutorial: /posts/markdown-tutorial
+  mdx-example: /posts/mdx-example

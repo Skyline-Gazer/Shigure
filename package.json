@@ -10,13 +10,16 @@
     "dev": "astro dev",
     "start": "astro dev",
     "check": "astro check",
-    "build": "npx tsx scripts/generate-github-ghc-manifest.ts && npx tsx scripts/generate-anime-gateway-manifest.ts && npx tsx scripts/generate-github-card-data.ts && npx tsx scripts/generate-github-file-snapshots.ts && npx tsx scripts/generate-lqips.ts && npx tsx scripts/sync-article-stable-ids.ts && npx tsx scripts/sync-post-attachment-digests.ts && npx tsx scripts/validate-content.ts && npx tsx scripts/stage-optional-pages.ts stage && astro build --force && npx tsx scripts/stage-optional-pages.ts restore && npx tsx scripts/write-cloudflare-routes.ts && npx tsx scripts/subset-fonts.ts && npx tsx scripts/minify-inline-scripts.ts && npx tsx scripts/run-pagefind.ts",
+    "build": "npx tsx scripts/generate-github-ghc-manifest.ts && npx tsx scripts/generate-anime-gateway-manifest.ts && npx tsx scripts/generate-github-card-data.ts && npx tsx scripts/generate-github-file-snapshots.ts && npx tsx scripts/generate-lqips.ts && npx tsx scripts/validate-content.ts && npx tsx scripts/stage-optional-pages.ts stage && astro build --force && npx tsx scripts/stage-optional-pages.ts restore && npx tsx scripts/write-cloudflare-routes.ts && npx tsx scripts/subset-fonts.ts && npx tsx scripts/minify-inline-scripts.ts && npx tsx scripts/run-pagefind.ts",
     "test": "vitest run",
     "test:ghc": "vitest run modules/github-card/server",
     "test:agw": "vitest run modules/anime/server",
     "pages:dev": "npx tsx scripts/pages-dev.ts",
     "preview": "astro preview",
     "build:joint-preview": "npx tsx scripts/joint-acceptance-preview.ts",
+    "build:export-preview": "npx tsx scripts/export-acceptance-preview.ts",
+    "check:stable-ids": "npx tsx scripts/sync-article-stable-ids.ts",
+    "sync:attachment-digests": "npx tsx scripts/sync-post-attachment-digests.ts",
     "verify:no-pages-yml": "npx tsx scripts/verify-build-without-pages-yml.ts",
     "astro": "astro",
     "type-check": "tsc --noEmit --isolatedDeclarations",
@@ -28,7 +31,8 @@
     "github-cards": "npx tsx scripts/generate-github-card-data.ts",
     "test:code-groups": "playwright test",
     "test:browser": "playwright test",
-    "test:joint-browser": "playwright test -c playwright.joint.config.ts"
+    "test:joint-browser": "playwright test -c playwright.joint.config.ts",
+    "test:export-browser": "playwright test -c playwright.export.config.ts"
   },
   "dependencies": {
     "@astrojs/check": "^0.9.12",

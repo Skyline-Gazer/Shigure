@@ -6,7 +6,10 @@ const baseURL = `http://127.0.0.1:${port}`;
 export default defineConfig({
 	testDir: "src/components/features",
 	testMatch: ["**/*.spec.ts"],
-	testIgnore: ["**/JointTaxonomySwup.spec.ts"],
+	testIgnore: [
+		"**/JointTaxonomySwup.spec.ts",
+		"**/ExportPreviewAcceptance.spec.ts",
+	],
 	timeout: 90000,
 	expect: { timeout: 10000 },
 	workers: 1,

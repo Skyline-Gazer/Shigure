@@ -16,6 +16,11 @@ import {
 	getProjectPermalinkSlug,
 } from "@/utils/content-permalink";
 import {
+	comparePostsForList,
+	getConfiguredListSortMode,
+	type PostListSortMode,
+} from "@/utils/post-list-sort";
+import {
 	effectiveUiLocale,
 	getTranslationGroupKey,
 } from "@/utils/post-translation-identity";
@@ -26,17 +31,8 @@ async function getRawSortedPosts() {
 		return import.meta.env.PROD ? data.draft !== true : true;
 	});
 
-	const sorted = allBlogPosts.sort((a, b) => {
-		// 首先按置顶状态排序，置顶文章在前
-		if (a.data.pinned && !b.data.pinned) return -1;
-		if (!a.data.pinned && b.data.pinned) return 1;
-
-		// 如果置顶状态相同，则按发布日期排序
-		const dateA = new Date(a.data.published);
-		const dateB = new Date(b.data.published);
-		return dateA > dateB ? -1 : 1;
-	});
-	return sorted;
+	const mode = getConfiguredListSortMode();
+	return allBlogPosts.sort((a, b) => comparePostsForList(a, b, mode));
 }
 
 /** All published posts (every locale file) for routing and machine-readable feeds. */
@@ -51,14 +47,15 @@ export type GetSortedPostsOptions = {
 	uiLocale?: string;
 	/** `ui` applies locale-first deduplication; `feed` keeps default-language sources only. */
 	mode?: "ui" | "feed";
+	listSort?: PostListSortMode;
 };
 
-function sortPosts(a: CollectionEntry<"posts">, b: CollectionEntry<"posts">) {
-	if (a.data.pinned && !b.data.pinned) return -1;
-	if (!a.data.pinned && b.data.pinned) return 1;
-	const dateA = new Date(a.data.published);
-	const dateB = new Date(b.data.published);
-	return dateA > dateB ? -1 : 1;
+function sortPosts(
+	a: CollectionEntry<"posts">,
+	b: CollectionEntry<"posts">,
+	mode: PostListSortMode,
+) {
+	return comparePostsForList(a, b, mode);
 }
 
 function attachPrevNext(posts: CollectionEntry<"posts">[]) {
@@ -99,14 +96,17 @@ async function getPostsForMode(
 	options?: GetSortedPostsOptions,
 ): Promise<CollectionEntry<"posts">[]> {
 	const raw = await getRawSortedPosts();
+	const mode = options?.listSort ?? getConfiguredListSortMode();
 	if (options?.mode === "feed") {
 		return filterPostsForDefaultContentLanguage(raw, siteConfig.lang).sort(
-			sortPosts,
+			(a, b) => sortPosts(a, b, mode),
 		);
 	}
 	const uiLocale = activeUiLocale(options?.uiLocale);
 	const resolved = resolvePostsForUiLocale(raw, uiLocale, siteConfig.lang);
-	return resolved.map((item) => item.post).sort(sortPosts);
+	return resolved
+		.map((item) => item.post)
+		.sort((a, b) => sortPosts(a, b, mode));
 }
 
 export async function getSortedPosts(
@@ -127,15 +127,16 @@ export async function getSortedPostsList(
 	options?: GetSortedPostsOptions,
 ): Promise<PostForList[]> {
 	const raw = await getRawSortedPosts();
+	const mode = options?.listSort ?? getConfiguredListSortMode();
 	if (options?.mode === "feed") {
 		return filterPostsForDefaultContentLanguage(raw, siteConfig.lang)
-			.sort(sortPosts)
+			.sort((a, b) => sortPosts(a, b, mode))
 			.map((post) => ({ id: post.id, data: post.data }));
 	}
 	const uiLocale = activeUiLocale(options?.uiLocale);
 	const resolved = resolvePostsForUiLocale(raw, uiLocale, siteConfig.lang);
 	return resolved
-		.sort((a, b) => sortPosts(a.post, b.post))
+		.sort((a, b) => sortPosts(a.post, b.post, mode))
 		.map((item) => ({
 			id: item.post.id,
 			data: item.post.data,

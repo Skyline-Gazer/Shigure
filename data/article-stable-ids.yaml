@@ -1,10 +1,10 @@
 groups:
-  _samples/wp05-fixtures/post-colon-title: 935a430d-eaf2-4258-9937-433b01296371
-  content/posts/code-examples: e9ccb8b1-c656-41d2-b212-f8eb51a4a67e
-  content/posts/firefly: 242d7dec-511d-435e-a628-e3955b0300b8
-  content/posts/katex-math-example: 61321f27-b600-4c94-9afd-a12761ca62b3
-  content/posts/markdown-extended: d832c237-4f2b-423b-af46-dd001efacfa9
-  content/posts/markdown-mermaid: 3bebdb8d-7297-4378-8ea5-8f963c196779
-  content/posts/markdown-plantuml: 25e18d81-a640-4227-89ec-8f92225e33f6
-  content/posts/markdown-tutorial: df4bf1c7-5988-44b7-9797-7cb18ca40a9c
-  content/posts/mdx-example: 55aa1ad6-f5bd-4c6c-aa7d-ef550d2e02c1
+  _samples/wp05-fixtures/post-colon-title: d2d919e6-dde0-47c5-81f9-846d761b99e3
+  code-examples: e9ccb8b1-c656-41d2-b212-f8eb51a4a67e
+  firefly: 242d7dec-511d-435e-a628-e3955b0300b8
+  katex-math-example: 61321f27-b600-4c94-9afd-a12761ca62b3
+  markdown-extended: d832c237-4f2b-423b-af46-dd001efacfa9
+  markdown-mermaid: 3bebdb8d-7297-4378-8ea5-8f963c196779
+  markdown-plantuml: 25e18d81-a640-4227-89ec-8f92225e33f6
+  markdown-tutorial: df4bf1c7-5988-44b7-9797-7cb18ca40a9c
+  mdx-example: 55aa1ad6-f5bd-4c6c-aa7d-ef550d2e02c1

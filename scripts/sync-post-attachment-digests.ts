@@ -19,7 +19,11 @@ const POSTS_GLOB = "content/posts/**/*.{md,mdx}";
 async function main() {
 	const files = await glob(POSTS_GLOB, {
 		cwd: ROOT,
-		ignore: ["**/_joint-preview/**", "**/_samples/**"],
+		ignore: [
+			"**/_joint-preview/**",
+			"**/_export-preview/**",
+			"**/_samples/**",
+		],
 	});
 	const out: Record<string, { sha256: string; size: number }> = {};
 	for (const rel of files) {
@@ -29,7 +33,7 @@ async function main() {
 		const attachments = data.attachments;
 		if (!Array.isArray(attachments) || !attachments.length) continue;
 		const post = {
-			id: rel.replace(/\\/g, "/"),
+			id: rel.replace(/\\/g, "/").replace(/^content\/posts\//, ""),
 			data: { slug: data.slug, attachments },
 		} as Parameters<typeof attachmentDigestKey>[0];
 		for (const att of attachments) {

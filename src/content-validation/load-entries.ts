@@ -23,10 +23,17 @@ export async function loadContentEntries(
 		ContentCollectionName,
 		string,
 	][]) {
-		const pattern = `${relDir}/**/*.{md,mdx}`;
+		const exportPreviewOnly = process.env.EXPORT_POSTS_ONLY_PREVIEW === "1";
+		const pattern =
+			collection === "posts" && exportPreviewOnly
+				? `${relDir}/_export-preview/**/*.{md,mdx}`
+				: `${relDir}/**/*.{md,mdx}`;
 		const ignore = ["**/_samples/wp05-fixtures/**"];
 		if (process.env.JOINT_LOADER_INCLUDE_JOINT_PREVIEW !== "1") {
 			ignore.push("**/_joint-preview/**");
+		}
+		if (process.env.EXPORT_LOADER_INCLUDE_EXPORT_PREVIEW !== "1") {
+			ignore.push("**/_export-preview/**");
 		}
 		const files = await glob(pattern, {
 			cwd: rootDir,
