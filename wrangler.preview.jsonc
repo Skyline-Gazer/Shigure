@@ -6,12 +6,15 @@
 	"main": "worker/index.ts",
 	"assets": {
 		"directory": "./dist",
-		"binding": "ASSETS"
+		"binding": "ASSETS",
+		"run_worker_first": true
 	},
 	"vars": {
 		"BGM_PUBLIC_GC_DRY_RUN": "1",
 		"INTEGRATION_PREVIEW": "1"
 	},
+	// Read-only use of production anime-cache: INTEGRATION_PREVIEW blocks all R2 writes
+	// (sync, GC, image backfill, cursor). No cron triggers on this Worker.
 	"r2_buckets": [
 		{
 			"binding": "ANIME_CACHE",

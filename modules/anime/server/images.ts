@@ -16,6 +16,7 @@ import {
 	type ImageProvider,
 } from "./image-core";
 import { cachedImageResponse } from "./cache-layer";
+import { integrationPreviewWritesBlocked } from "./preview-guard";
 
 export type ImageIndexEntry = {
 	sourceUrl: string;
@@ -201,6 +202,9 @@ export async function storeImageFromUpstream(
 		const buffer = await resp.arrayBuffer();
 		if (buffer.byteLength > MAX_IMAGE_BYTES) return existing ?? null;
 
+		if (integrationPreviewWritesBlocked()) {
+			return existing ?? null;
+		}
 		const ext = extFromContentType(contentType);
 		const objectKey = imageObjectKey(provider, imageId, ext);
 		await bucket.put(objectKey, buffer, {
@@ -253,7 +257,7 @@ export async function serveCdnImage(
 				bucket,
 				imageIndexKey(provider, imageId),
 			);
-			if (!index && provider === "bgm") {
+			if (!index && provider === "bgm" && !integrationPreviewWritesBlocked()) {
 				const sourceUrl = await resolveBgmSourceUrl(bucket, imageId);
 				if (sourceUrl) {
 					await ensureImageIndexStub(bucket, "bgm", sourceUrl);

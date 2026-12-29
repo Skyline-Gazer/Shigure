@@ -30,6 +30,7 @@ import {
 } from "../bangumi/nsfw";
 import { runBgmPublicGc } from "../publish/bgm-public-gc";
 import { publishBgmPublicCategory } from "../publish/bgm-public";
+import { assertAgwWritesAllowed } from "../preview-guard";
 import {
 	releaseSyncLock,
 	tryAcquireSyncLock,
@@ -52,6 +53,7 @@ export async function runAgwSync(
 	manifest: AgwManifest,
 	ctx?: AgwExecutionContext,
 ): Promise<{ ok: boolean; message: string }> {
+	assertAgwWritesAllowed(env);
 	if (!isAgwRuntimeEnabled(manifest, env)) {
 		return { ok: false, message: "Anime gateway disabled or not configured." };
 	}

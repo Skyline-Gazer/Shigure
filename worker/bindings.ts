@@ -9,4 +9,5 @@ export interface WorkerEnv {
 	AGW_UPSTREAM_MAL?: string;
 	AGW_SYNC_SECRET?: string;
 	BGM_PUBLIC_GC_DRY_RUN?: string;
+	INTEGRATION_PREVIEW?: string;
 }

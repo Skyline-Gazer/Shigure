@@ -10,6 +10,7 @@
     "dev": "astro dev",
     "start": "astro dev",
     "check": "astro check",
+    "build:integration-preview": "INTEGRATION_PREVIEW=1 pnpm build",
     "build": "npx tsx scripts/generate-github-ghc-manifest.ts && npx tsx scripts/generate-anime-gateway-manifest.ts && npx tsx scripts/generate-github-card-data.ts && npx tsx scripts/generate-github-file-snapshots.ts && npx tsx scripts/generate-lqips.ts && npx tsx scripts/validate-content.ts && npx tsx scripts/stage-optional-pages.ts stage && astro build --force && npx tsx scripts/stage-optional-pages.ts restore && npx tsx scripts/write-cloudflare-routes.ts && npx tsx scripts/subset-fonts.ts && npx tsx scripts/minify-inline-scripts.ts && npx tsx scripts/run-pagefind.ts",
     "test": "vitest run",
     "test:ghc": "vitest run modules/github-card/server",

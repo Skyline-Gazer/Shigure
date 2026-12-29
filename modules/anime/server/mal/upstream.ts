@@ -1,8 +1,5 @@
 import type { MalListItem } from "@/types/mal";
-import {
-	MAL_ANIME_FIELDS,
-	MAL_MANGA_FIELDS,
-} from "@/utils/mal-utils";
+import { MAL_ANIME_FIELDS, MAL_MANGA_FIELDS } from "./fields";
 
 const DEFAULT_MAL = "https://api.myanimelist.net/v2";
 
