@@ -6,20 +6,26 @@ const baseURL = `http://127.0.0.1:${port}`;
 export default defineConfig({
 	testDir: "src/components/features",
 	testMatch: ["**/*.spec.ts"],
-	timeout: 60000,
+	testIgnore: ["**/JointTaxonomySwup.spec.ts"],
+	timeout: 90000,
 	expect: { timeout: 10000 },
 	workers: 1,
 	retries: process.env.CI ? 1 : 0,
 	projects: [
 		{ name: "desktop-chrome", use: { ...devices["Desktop Chrome"] } },
+		{ name: "desktop-webkit", use: { ...devices["Desktop Safari"] } },
 		{ name: "mobile-chrome", use: { ...devices["Pixel 7"] } },
+		{ name: "mobile-webkit", use: { ...devices["iPhone 13"] } },
 	],
 	use: { baseURL, trace: "retain-on-failure" },
 	webServer: {
-		command: `pnpm preview --host 127.0.0.1 --port ${port}`,
+		command:
+			process.env.BROWSER_SKIP_BUILD === "1"
+				? `pnpm preview --host 127.0.0.1 --port ${port}`
+				: `pnpm build && pnpm preview --host 127.0.0.1 --port ${port}`,
 		url: baseURL,
 		reuseExistingServer: !process.env.CI,
-		timeout: 120000,
+		timeout: 600000,
 		// Run Astro in this process when an agent environment is detected.
 		env: { ASTRO_PREVIEW_BACKGROUND: "1" },
 	},

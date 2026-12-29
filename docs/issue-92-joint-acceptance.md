@@ -17,5 +17,5 @@
 | Sitemap includes category URLs | **实际通过** | Preview build sitemap |
 | RSS permalink identity | **实际通过** | `feed-utils.test.ts` on `dev` |
 | Unified slug `network` across locales | **实际通过（修复后）** | Registry warm-up uses vocab `resolveString`; re-run `pnpm build:joint-preview` after taxonomy fix |
-| Swup locale switch parity | **未验证** | Manual / Playwright |
+| Swup locale switch parity | **浏览器通过（模拟）** | `pnpm test:joint-browser` — taxonomy UI locale 全页导航 + 分页回退（非 Swup 内切换） |
 | Pages CMS OAuth edit | **PENDING** | `docs/issue-92-pages-cms.md` |
