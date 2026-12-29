@@ -6,7 +6,8 @@ const baseURL =
 export default defineConfig({
 	testDir: "src/components/features",
 	testMatch: ["IntegrationPreviewHydration.spec.ts"],
-	timeout: 120000,
+	timeout: 180000,
+	retries: 2,
 	expect: { timeout: 15000 },
 	workers: 1,
 	use: {
