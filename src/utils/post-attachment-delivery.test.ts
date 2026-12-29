@@ -4,9 +4,10 @@ import path from "node:path";
 import type { CollectionEntry } from "astro:content";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+/** Same shape as `resolvePostsContentRoot()` — posts collection base, not repo `content/`. */
 const FIXTURE_CONTENT_ROOT = path.join(
 	import.meta.dirname,
-	"__fixtures__/wp05-attachments",
+	"__fixtures__/wp05-attachments/posts",
 );
 
 let digestStore: Record<string, { sha256: string; size: number }> = {};
