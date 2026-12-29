@@ -18,6 +18,7 @@ import {
 	manifestEtag,
 	notModifiedResponse,
 } from "./public-etag";
+import { enrichBgmPublicManifestVisibleStats } from "./public-manifest-enrich";
 
 const MANIFEST_MAX_AGE = 3600;
 const IMMUTABLE_MAX_AGE = 31_536_000;
@@ -47,7 +48,12 @@ export async function serveBgmPublicManifest(
 	if (!etag) return jsonError(500, "Invalid manifest revision.");
 	const notModified = maybeNotModified(request, etag);
 	if (notModified) return notModified;
-	const raw = JSON.stringify(data);
+	const enriched = await enrichBgmPublicManifestVisibleStats(
+		bucket,
+		userId,
+		data,
+	);
+	const raw = JSON.stringify(enriched);
 	return new Response(raw, {
 		status: 200,
 		headers: {

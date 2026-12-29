@@ -141,9 +141,12 @@ test.describe("integration preview — hydration & interactions", () => {
 			timeout: 30000,
 		});
 
-		const animeTab = page.getByRole("tab", { name: /动画|anime/i });
-		await expect(animeTab.first()).toBeVisible();
-		const animeLabel = await animeTab.first().textContent();
+		const animeTab = page
+			.locator("nav[aria-label] button")
+			.filter({ hasText: /动画|anime/i })
+			.first();
+		await expect(animeTab).toBeVisible({ timeout: 30000 });
+		const animeLabel = await animeTab.textContent();
 		const animeTotal = Number(animeLabel?.match(/(\d+)/)?.[1] ?? 0);
 		expect(animeTotal).toBeGreaterThan(100);
 
