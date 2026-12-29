@@ -6,16 +6,21 @@ import { getPostUrlBySlug } from "@/utils/url-utils";
 import { getTranslationGroupKey } from "@/utils/post-translation-identity";
 import { loadRootYaml } from "@/utils/root-yaml";
 
-const stableIdsSchema = z.object({
+export type ArticleStableIdStore = {
+	groups: Record<string, string>;
+};
+
+export type ArticleLegacyGuidStore = {
+	groups: Record<string, string>;
+};
+
+const stableIdsSchema: z.ZodType<ArticleStableIdStore> = z.object({
 	groups: z.record(z.string(), z.string()).default({}),
 });
 
-const legacyGuidsSchema = z.object({
+const legacyGuidsSchema: z.ZodType<ArticleLegacyGuidStore> = z.object({
 	groups: z.record(z.string(), z.string()).default({}),
 });
-
-export type ArticleStableIdStore = z.infer<typeof stableIdsSchema>;
-export type ArticleLegacyGuidStore = z.infer<typeof legacyGuidsSchema>;
 
 export function loadArticleStableIds(): ArticleStableIdStore {
 	return (

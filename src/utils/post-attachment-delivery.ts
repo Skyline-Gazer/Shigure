@@ -7,7 +7,11 @@ import { getPostPermalinkSlug } from "@/utils/content-permalink";
 import { loadRootYaml } from "@/utils/root-yaml";
 import { z } from "astro/zod";
 
-const digestSchema = z.object({
+export type AttachmentDigestStore = {
+	files: Record<string, { sha256: string; size: number }>;
+};
+
+const digestSchema: z.ZodType<AttachmentDigestStore> = z.object({
 	files: z
 		.record(
 			z.string(),
@@ -18,8 +22,6 @@ const digestSchema = z.object({
 		)
 		.default({}),
 });
-
-export type AttachmentDigestStore = z.infer<typeof digestSchema>;
 
 export function loadAttachmentDigests(): AttachmentDigestStore {
 	return (
@@ -95,9 +97,20 @@ function guessMime(name: string): string {
 	return "application/octet-stream";
 }
 
+export function attachmentFileMetadata(
+	post: CollectionEntry<"posts">,
+	attachment: PostAttachment,
+	contentRoot: string,
+): { sha256: string; size: number } | null {
+	const abs = resolveAttachmentAbsolutePath(post, attachment, contentRoot);
+	if (!abs) return null;
+	return sha256File(abs);
+}
+
 export function listPostAttachments(
 	post: CollectionEntry<"posts">,
 	siteOrigin: string,
+	options?: { contentRoot?: string },
 ): Array<{
 	name: string;
 	href: string;
@@ -108,9 +121,15 @@ export function listPostAttachments(
 	const items = post.data.attachments ?? [];
 	if (!items.length) return [];
 	const digests = loadAttachmentDigests().files;
+	const contentRoot = options?.contentRoot;
 	return items.map((item) => {
 		const key = attachmentDigestKey(post, item);
-		const meta = digests[key];
+		const yamlMeta = digests[key];
+		const computed =
+			!yamlMeta && contentRoot
+				? attachmentFileMetadata(post, item, contentRoot)
+				: null;
+		const meta = yamlMeta ?? computed ?? undefined;
 		const href = new URL(
 			attachmentPublicPath(post, item),
 			siteOrigin,

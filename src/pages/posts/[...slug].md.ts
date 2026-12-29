@@ -5,13 +5,13 @@ import { renderPostMarkdownBody } from "@/utils/post-markdown-export";
 
 export const prerender = true;
 
-export const getStaticPaths = (async () => {
+export const getStaticPaths: GetStaticPaths = async () => {
 	const items = await enumerateDefaultLocaleMarkdownPaths();
 	return items.map(({ params, props }) => ({
 		params,
 		props,
 	}));
-}) satisfies GetStaticPaths;
+};
 
 export const GET: APIRoute = async ({ props, site }) => {
 	const { post } = props;

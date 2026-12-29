@@ -67,19 +67,16 @@ describe("post-attachment-delivery", () => {
 		expect(digest.size).toBe(buf.length);
 		expect(digest.sha256).toMatch(/^[a-f0-9]{64}$/);
 
+		const entry = post("safe-bundle/index.md", {
+			attachments: [{ name: "ok.txt", path: "./ok.txt" }],
+		});
 		const slug = "safe-bundle";
-		digestStore = {
-			[`${slug}::ok.txt::./ok.txt`]: {
-				sha256: digest.sha256,
-				size: digest.size,
-			},
-		};
+		digestStore = {};
 
 		const listed = listPostAttachments(
-			post("safe-bundle/index.md", {
-				attachments: [{ name: "ok.txt", path: "./ok.txt" }],
-			}),
+			entry,
 			"https://example.com",
+			{ contentRoot: FIXTURE_CONTENT_ROOT },
 		);
 		expect(listed).toHaveLength(1);
 		expect(listed[0]?.name).toBe("ok.txt");
@@ -89,6 +86,15 @@ describe("post-attachment-delivery", () => {
 		expect(listed[0]?.href).toBe(
 			`https://example.com/posts/${slug}/files/ok.txt`,
 		);
+
+		digestStore = {
+			[`${slug}::ok.txt::./ok.txt`]: {
+				sha256: digest.sha256,
+				size: digest.size,
+			},
+		};
+		const fromYaml = listPostAttachments(entry, "https://example.com");
+		expect(fromYaml[0]?.sha256).toBe(digest.sha256);
 	});
 
 	it("returns null for undeclared missing files (not published as download route)", () => {

@@ -1,5 +1,6 @@
 /**
- * Build-time digest index for explicitly authorized post attachments.
+ * Optional: regenerate digest overrides in data/post-attachment-digests.yaml.
+ * Normal builds compute SHA-256/size at render time; run this only for legacy overrides.
  */
 import fs from "node:fs/promises";
 import path from "node:path";

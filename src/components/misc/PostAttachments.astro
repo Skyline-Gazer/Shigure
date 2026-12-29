@@ -4,6 +4,7 @@ import { Icon } from "astro-icon/components";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import PostAttachmentList from "@/components/misc/PostAttachmentList.svelte";
+import { resolvePostsContentRoot } from "@/constants/export-preview-posts";
 import { listPostAttachments } from "@/utils/post-attachment-delivery";
 import { siteConfig } from "@/config";
 
@@ -13,7 +14,9 @@ interface Props {
 
 const { entry } = Astro.props;
 const origin = Astro.site?.origin ?? siteConfig.site_url;
-const files = listPostAttachments(entry, origin);
+const files = listPostAttachments(entry, origin, {
+	contentRoot: resolvePostsContentRoot(),
+});
 ---
 
 {

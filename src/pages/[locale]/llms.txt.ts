@@ -5,12 +5,12 @@ import { standardUiLanguageKey } from "@/i18n/ui-language";
 
 export const prerender = true;
 
-export const getStaticPaths = (() => {
+export const getStaticPaths: GetStaticPaths = () => {
 	const standard = standardUiLanguageKey();
 	return listUiLocalesForLlms()
 		.filter((locale) => locale !== standard)
 		.map((locale) => ({ params: { locale } }));
-}) satisfies GetStaticPaths;
+};
 
 export const GET: APIRoute = async (context) => {
 	const locale = context.params.locale;
