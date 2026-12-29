@@ -212,8 +212,9 @@ export async function loadBangumiFirstPagePublic(
 export async function loadAnimeHideColdStartPublic(
 	apiBase: string,
 	signal?: AbortSignal,
+	manifestOverride?: BgmPublicManifest,
 ): Promise<{ manifest: BgmPublicManifest; items: UserSubjectCollection[] }> {
-	const manifest = await loadManifest(apiBase, signal);
+	const manifest = manifestOverride ?? (await loadManifest(apiBase, signal));
 	const ref = manifest.categories.anime;
 	if (!ref?.firstPageHash) {
 		throw new Error("FIRST_PAGE_UNAVAILABLE");
@@ -280,13 +281,14 @@ export async function loadCategoryColdStartPublic(
 	apiBase: string,
 	catKey: string,
 	nsfwMode: NsfwMode,
-	options?: { signal?: AbortSignal },
+	options?: { signal?: AbortSignal; manifest?: BgmPublicManifest },
 ): Promise<UserSubjectCollection[]> {
 	if (catKey === "anime" && nsfwMode === "hide") {
 		try {
 			const { items } = await loadAnimeHideColdStartPublic(
 				apiBase,
 				options?.signal,
+				options?.manifest,
 			);
 			return items;
 		} catch (err) {

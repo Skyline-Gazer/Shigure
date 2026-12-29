@@ -239,6 +239,7 @@ async function loadDynamicData() {
 					apiUrl,
 					catKey,
 					nsfwMode,
+					manifest ? { manifest } : undefined,
 				);
 				return {
 					catKey,
