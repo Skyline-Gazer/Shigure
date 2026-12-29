@@ -1,5 +1,6 @@
+import type { APIRoute } from "astro";
 import { createLlmsTxtHandler } from "@/utils/llms-routes";
 
 export const prerender = true;
 
-export const GET = createLlmsTxtHandler().GET;
+export const GET: APIRoute = createLlmsTxtHandler().GET;

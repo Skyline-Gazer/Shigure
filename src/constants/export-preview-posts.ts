@@ -4,7 +4,7 @@ import path from "node:path";
 export const EXPORT_PREVIEW_POSTS_DIR = "fixtures/export-preview";
 
 /** Directory holding post collection sources (production or export-preview). */
-export function resolvePostsContentRoot(cwd = process.cwd()): string {
+export function resolvePostsContentRoot(cwd: string = process.cwd()): string {
 	if (process.env.EXPORT_POSTS_ONLY_PREVIEW === "1") {
 		return path.join(cwd, EXPORT_PREVIEW_POSTS_DIR);
 	}

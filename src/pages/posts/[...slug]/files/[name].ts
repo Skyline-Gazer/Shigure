@@ -1,4 +1,4 @@
-import type { GetStaticPaths } from "astro";
+import type { APIRoute, GetStaticPaths } from "astro";
 import fs from "node:fs";
 import path from "node:path";
 import { resolvePostsContentRoot } from "@/constants/export-preview-posts";
@@ -6,7 +6,7 @@ import { resolveAttachmentAbsolutePath } from "@/utils/post-attachment-delivery"
 import { getPublishedPostEntriesForRouting, postPermalinkSlug } from "@/utils/content-utils";
 export const prerender = true;
 
-export const getStaticPaths = (async () => {
+export const getStaticPaths: GetStaticPaths = async () => {
 	const posts = await getPublishedPostEntriesForRouting();
 	const contentRoot = resolvePostsContentRoot();
 	const paths: Array<{
@@ -31,18 +31,18 @@ export const getStaticPaths = (async () => {
 		}
 	}
 	return paths;
-}) satisfies GetStaticPaths;
+};
 
-export const GET = async ({
-	props,
-}: {
-	props: { absPath: string; fileName: string };
-}) => {
-	const buf = fs.readFileSync(props.absPath);
+export const GET: APIRoute = async ({ props }) => {
+	const { absPath, fileName } = props as {
+		absPath: string;
+		fileName: string;
+	};
+	const buf = fs.readFileSync(absPath);
 	return new Response(buf, {
 		headers: {
 			"Content-Type": "application/octet-stream",
-			"Content-Disposition": `attachment; filename="${props.fileName}"`,
+			"Content-Disposition": `attachment; filename="${fileName}"`,
 			"Cache-Control": "public, max-age=31536000, immutable",
 		},
 	});

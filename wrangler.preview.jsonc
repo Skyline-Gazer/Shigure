@@ -1,0 +1,21 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "shigure-integration-preview",
+	"compatibility_date": "2025-01-01",
+	"compatibility_flags": ["nodejs_compat"],
+	"main": "worker/index.ts",
+	"assets": {
+		"directory": "./dist",
+		"binding": "ASSETS"
+	},
+	"vars": {
+		"BGM_PUBLIC_GC_DRY_RUN": "1",
+		"INTEGRATION_PREVIEW": "1"
+	},
+	"r2_buckets": [
+		{
+			"binding": "ANIME_CACHE",
+			"bucket_name": "anime-cache"
+		}
+	]
+}

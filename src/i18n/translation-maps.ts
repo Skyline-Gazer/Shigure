@@ -11,7 +11,7 @@ export type Translation = {
 	[K in I18nKey]: string;
 };
 
-export const defaultTranslation = en;
+export const defaultTranslation: Translation = en;
 
 const map: { [key: string]: Translation } = {
 	en: en,
