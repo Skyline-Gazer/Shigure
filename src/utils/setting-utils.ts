@@ -18,8 +18,8 @@ import {
 	displaySettingsConfig,
 	expressiveCodeConfig,
 	siteConfig,
-} from "../config";
-import { isHomePage as checkIsHomePage } from "./layout-utils";
+} from "../config/browser";
+import { isHomePage as checkIsHomePage } from "./layout-utils-client";
 
 // Declare global functions
 declare global {

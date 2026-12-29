@@ -1,6 +1,6 @@
-import { siteConfig } from "@/config";
-import { routeInfo } from "@/i18n/ui";
+import { siteConfig } from "@/config/browser";
 import { standardUiLanguageKey } from "@/i18n/ui-language";
+import { routeInfo } from "@/i18n/ui-locale-core";
 import type { TaxonomyKind } from "@/types/taxonomy";
 import { getTaxonomyTermPath } from "@/utils/taxonomy-url";
 import {

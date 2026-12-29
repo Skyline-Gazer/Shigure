@@ -1,5 +1,5 @@
-import { routeInfo } from "@/i18n/ui";
-import { url as formatSiteUrl } from "@/utils/url-utils";
+import { routeInfo } from "@/i18n/ui-locale-core";
+import { url as formatSiteUrl } from "@/utils/url-client";
 
 /**
  * 导航工具函数

@@ -6,7 +6,7 @@ import {
 	computeGridColumns,
 	gridColumnVarsToStyle,
 } from "@/utils/responsive-utils";
-import { isArticleDetailPage } from "@/utils/url-utils";
+import { isArticleDetailPage } from "@/utils/url-client";
 
 const sidebarStickyState: Record<
 	"left" | "right",

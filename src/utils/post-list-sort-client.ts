@@ -1,5 +1,5 @@
 import type { PostListSortMode } from "@/utils/post-list-sort";
-import { url } from "@/utils/url-utils";
+import { url } from "@/utils/url-client";
 
 export const POST_LIST_SORT_STORAGE_KEY = "postListSort";
 

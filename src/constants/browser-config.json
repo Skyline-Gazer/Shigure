@@ -1,0 +1,351 @@
+{
+	"version": 1,
+	"siteConfig": {
+		"lang": "zh_CN",
+		"title": "Shigure",
+		"site_url": "https://firefly.r7a.workers.dev",
+		"themeColor": {
+			"hue": 165,
+			"defaultMode": "system"
+		},
+		"pages": {
+			"friends": true,
+			"projects": true,
+			"bangumi": true,
+			"mal": false,
+			"sponsor": true
+		},
+		"card": {
+			"border": false,
+			"followTheme": false
+		},
+		"postListLayout": {
+			"defaultMode": "list",
+			"mobileDefaultMode": "grid",
+			"coverPosition": "right",
+			"descriptionLines": 2,
+			"showStatsIcons": true,
+			"tagsPosition": "bottom",
+			"tagsBottomStyle": "chip",
+			"meta": {
+				"showPublished": true,
+				"showCategory": true,
+				"showTags": true,
+				"tagCount": 3,
+				"showWords": false,
+				"showReadingTime": false
+			},
+			"stats": {
+				"showPublished": true,
+				"showWords": true,
+				"showReadingTime": true
+			},
+			"grid": {
+				"masonry": false,
+				"columnWidth": 320,
+				"coverFullWidth": false
+			}
+		},
+		"post": {
+			"immersiveReading": {
+				"enable": true,
+				"defaultOn": false,
+				"tocEnabled": true,
+				"tocPosition": "left"
+			}
+		},
+		"navbar": {
+			"logo": {
+				"type": "image",
+				"value": "assets/images/logo/firefly-light.png",
+				"valueDark": "assets/images/logo/firefly-dark.png",
+				"alt": "🍀"
+			}
+		}
+	},
+	"profileConfig": {
+		"name": "Mark"
+	},
+	"backgroundWallpaper": {
+		"mode": "banner",
+		"credit": {
+			"enable": true,
+			"fullscreen": true,
+			"items": {
+				"assets/images/DesktopWallpaper/d1.avif": {
+					"author": "Placeholder",
+					"title": "Desktop Wallpaper 01",
+					"url": "https://example.com/"
+				},
+				"assets/images/MobileWallpaper/m1.avif": {
+					"author": "Placeholder",
+					"title": "Mobile Wallpaper 01",
+					"url": "https://example.com/"
+				},
+				"assets/images/DesktopWallpaper/d2.avif": {
+					"author": "Placeholder",
+					"title": "Desktop Wallpaper 02",
+					"url": "https://example.com/"
+				},
+				"assets/images/MobileWallpaper/m2.avif": {
+					"author": "Placeholder",
+					"title": "Mobile Wallpaper 02",
+					"url": "https://example.com/"
+				},
+				"assets/images/DesktopWallpaper/d3.avif": {
+					"author": "Placeholder",
+					"title": "Desktop Wallpaper 03",
+					"url": "https://example.com/"
+				},
+				"assets/images/DesktopWallpaper/d4.avif": {
+					"author": "Placeholder",
+					"title": "Desktop Wallpaper 04",
+					"url": "https://example.com/"
+				},
+				"assets/images/DesktopWallpaper/d5.avif": {
+					"author": "Placeholder",
+					"title": "Desktop Wallpaper 05",
+					"url": "https://example.com/"
+				},
+				"assets/images/DesktopWallpaper/d6.avif": {
+					"author": "Placeholder",
+					"title": "Desktop Wallpaper 06",
+					"url": "https://example.com/"
+				},
+				"assets/images/MobileWallpaper/m3.avif": {
+					"author": "Placeholder",
+					"title": "Mobile Wallpaper 03",
+					"url": "https://example.com/"
+				},
+				"assets/images/MobileWallpaper/m4.avif": {
+					"author": "Placeholder",
+					"title": "Mobile Wallpaper 04",
+					"url": "https://example.com/"
+				},
+				"assets/images/MobileWallpaper/m5.avif": {
+					"author": "Placeholder",
+					"title": "Mobile Wallpaper 05",
+					"url": "https://example.com/"
+				},
+				"assets/images/MobileWallpaper/m6.avif": {
+					"author": "Placeholder",
+					"title": "Mobile Wallpaper 06",
+					"url": "https://example.com/"
+				}
+			}
+		},
+		"src": {
+			"desktop": [
+				"assets/images/DesktopWallpaper/d1.avif",
+				"assets/images/DesktopWallpaper/d2.avif",
+				"assets/images/DesktopWallpaper/d3.avif",
+				"assets/images/DesktopWallpaper/d4.avif",
+				"assets/images/DesktopWallpaper/d5.avif",
+				"assets/images/DesktopWallpaper/d6.avif"
+			],
+			"mobile": [
+				"assets/images/MobileWallpaper/m1.avif",
+				"assets/images/MobileWallpaper/m2.avif",
+				"assets/images/MobileWallpaper/m3.avif",
+				"assets/images/MobileWallpaper/m4.avif",
+				"assets/images/MobileWallpaper/m5.avif",
+				"assets/images/MobileWallpaper/m6.avif"
+			]
+		},
+		"common": {
+			"dimOpacity": 0.2,
+			"homeText": {
+				"enable": true,
+				"title": "Lovely firefly!",
+				"titleSize": "4.5rem",
+				"subtitle": [
+					"In Reddened Chrysalis, I Once Rest",
+					"From Shattered Sky, I Free Fall",
+					"Amidst Silenced Stars, I Deep Sleep",
+					"Upon Lighted Fyrefly, I Soon Gaze",
+					"From Undreamt Night, I Thence Shine",
+					"In Finalized Morrow, I Full Bloom"
+				],
+				"subtitleSize": "1.5rem",
+				"linksEnable": true,
+				"links": [
+					{
+						"name": "RSS",
+						"icon": "fa7-solid:rss",
+						"url": "/rss/"
+					}
+				]
+			},
+			"carousel": {
+				"enable": false,
+				"interval": 5000,
+				"transitionEffect": "zoom"
+			},
+			"gradient": {
+				"enable": {
+					"desktop": true,
+					"mobile": true
+				},
+				"height": "10%"
+			}
+		},
+		"banner": {
+			"position": "0% 20%",
+			"postInfo": {
+				"mode": "description"
+			},
+			"navbar": {
+				"transparentMode": "semi",
+				"blur": 12
+			}
+		},
+		"overlay": {
+			"zIndex": -1,
+			"opacity": 0.8,
+			"blur": 10,
+			"cardOpacity": 0.6
+		},
+		"fullscreen": {
+			"layout": "classic",
+			"position": "center",
+			"navbar": {
+				"transparentMode": "semifull",
+				"blur": 12
+			},
+			"blurRamp": {
+				"enable": {
+					"desktop": true,
+					"mobile": true
+				}
+			}
+		}
+	},
+	"displaySettingsConfig": {
+		"enable": true,
+		"themeColorSwitchable": true,
+		"layoutSwitchable": true,
+		"cardBorderSwitchable": true,
+		"cardFollowThemeSwitchable": true,
+		"wallpaperModeSwitchable": true,
+		"fullscreenLayoutSwitchable": true,
+		"gradientSwitchable": true,
+		"bannerTitleSwitchable": true,
+		"bannerCarouselSwitchable": true,
+		"overlaySwitchable": {
+			"opacity": true,
+			"blur": true,
+			"cardOpacity": true
+		}
+	},
+	"expressiveCodeConfig": {
+		"lightTheme": "one-light",
+		"darkTheme": "one-dark-pro"
+	},
+	"navbarMode": "dynamic",
+	"sidebarLayoutConfig": {
+		"enable": true,
+		"position": "both",
+		"tabletSidebar": "left",
+		"hideSidebarOnPostPage": false,
+		"noSidebarContentWidth": 0.6,
+		"leftComponents": [
+			{
+				"type": "profile",
+				"enable": true,
+				"position": "top",
+				"showOnPostPage": true
+			},
+			{
+				"type": "categories",
+				"enable": true,
+				"position": "sticky",
+				"showOnPostPage": true,
+				"specificConfig": {
+					"collapseThreshold": 5
+				}
+			},
+			{
+				"type": "tags",
+				"enable": true,
+				"position": "sticky",
+				"showOnPostPage": true,
+				"specificConfig": {
+					"collapseThreshold": 10
+				}
+			}
+		],
+		"rightComponents": [
+			{
+				"type": "sidebarToc",
+				"enable": true,
+				"position": "sticky",
+				"showOnPostPage": true,
+				"hideOnNonPostPage": true
+			},
+			{
+				"type": "advertisement",
+				"enable": false,
+				"showTitle": false,
+				"position": "sticky",
+				"showOnPostPage": true,
+				"specificConfig": {
+					"ad": {
+						"image": {
+							"src": "/assets/images/ad/ad1.webp",
+							"alt": "广告横幅",
+							"link": "https://haoka.lot-ml.com/plugreg.html?agentid=1423316",
+							"external": true
+						},
+						"closable": false,
+						"displayCount": -1,
+						"padding": {
+							"all": "1rem"
+						}
+					}
+				}
+			},
+			{
+				"type": "advertisement",
+				"enable": false,
+				"position": "sticky",
+				"showOnPostPage": true,
+				"specificConfig": {
+					"ad": {
+						"title": "支持博主",
+						"content": "如果您觉得本站内容对您有帮助，欢迎支持我们的创作！您的支持是我们持续更新的动力。",
+						"link": {
+							"text": "支持一下",
+							"url": "about/",
+							"external": false
+						},
+						"closable": false,
+						"displayCount": -1
+					}
+				}
+			}
+		],
+		"mobileBottomComponents": [
+			{
+				"type": "profile",
+				"enable": true,
+				"showOnPostPage": true
+			},
+			{
+				"type": "categories",
+				"enable": true,
+				"showOnPostPage": true,
+				"specificConfig": {
+					"collapseThreshold": 5
+				}
+			},
+			{
+				"type": "tags",
+				"enable": true,
+				"showOnPostPage": true,
+				"specificConfig": {
+					"collapseThreshold": 10
+				}
+			}
+		]
+	}
+}

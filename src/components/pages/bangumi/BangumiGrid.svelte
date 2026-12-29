@@ -277,13 +277,19 @@ async function loadDynamicData() {
 		if ("skipped" in value) return;
 		newData[value.catKey] = value.filtered;
 		const existing = newTabs.find((t) => t.id === value.catKey);
+		const manifestCount =
+			fetchConfig.usePublicLayer && manifest
+				? categoryCountFromManifest(manifest, value.catKey, nsfwMode)
+				: value.filtered.length;
 		if (existing) {
-			existing.count = value.filtered.length;
+			if (!fetchConfig.usePublicLayer) {
+				existing.count = value.filtered.length;
+			}
 		} else {
 			newTabs.push({
 				id: value.catKey,
 				name: value.name,
-				count: value.filtered.length,
+				count: manifestCount,
 			});
 		}
 	}

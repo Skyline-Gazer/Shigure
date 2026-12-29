@@ -1,4 +1,4 @@
-import { routeInfo } from "@/i18n/ui";
+import { routeInfo } from "@/i18n/ui-locale-core";
 import { patchClientI18n } from "@/utils/client-i18n-patch";
 import {
 	registerContentOverflowListeners,

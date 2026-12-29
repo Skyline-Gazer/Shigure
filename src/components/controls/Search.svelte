@@ -7,7 +7,7 @@ import Icon from "@/components/common/Icon.svelte";
 import type { SearchResult } from "@/global";
 import { FLOATING_PANEL_CLOSE_EVENT } from "@/utils/floating-panel-utils";
 import { ensurePagefindLoaded, reloadPagefind } from "@/utils/pagefind-client";
-import { url as formatUrl, getSearchUrl } from "@/utils/url-utils";
+import { url as formatUrl, getSearchUrl } from "@/utils/url-client";
 
 // --- State ---
 let keywordDesktop = "";
