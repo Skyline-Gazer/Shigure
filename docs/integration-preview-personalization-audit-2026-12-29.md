@@ -8,6 +8,12 @@
 
 This audit flags **demo / upstream placeholders** and **inconsistent branding** for a Shigure-oriented integration preview. It does **not** prescribe edits to committed post/spec bodies here — suggested actions are **keep / replace / remove (pending owner)**.
 
+## Owner verdict (2026-12-29)
+
+- **P01–P10:** retain current `dev` defaults; **no** personalization change work in this integration-preview phase.
+- Do **not** clean demo content, replace brand/user assets, or require Owner profile backfill for preview sign-off.
+- This document remains reference only; items below are **not** blockers for public integration preview acceptance.
+
 ---
 
 ## Executive summary

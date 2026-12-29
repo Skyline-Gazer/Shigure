@@ -1,4 +1,4 @@
-import { sidebarLayoutConfig } from "@/config";
+import { sidebarLayoutConfig } from "@/config/browser";
 
 /** 侧栏列宽，全仓库唯一字面值出处 */
 const SIDEBAR_WIDTH = "17.5rem";

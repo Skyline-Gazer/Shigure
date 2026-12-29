@@ -1,4 +1,8 @@
-import { expressiveCodeConfig, navbarMode, siteConfig } from "@/config";
+import {
+	expressiveCodeConfig,
+	navbarMode,
+	siteConfig,
+} from "@/config/browser";
 import type { WALLPAPER_MODE } from "@/types/config";
 import { scheduleContentOverflowEnhancements } from "@/utils/content-overflow-utils";
 import { initializeFloatingPanels } from "@/utils/floating-panel-utils";
@@ -16,7 +20,7 @@ import {
 	syncBannerHomeTextVisibility,
 	updateNavbarTransparency,
 } from "@/utils/setting-utils";
-import { pathsEqual, url } from "@/utils/url-utils";
+import { pathsEqual, url } from "@/utils/url-client";
 
 /**
  * 进度条：WAAPI 驱动 transform/opacity（合成线程动画）。

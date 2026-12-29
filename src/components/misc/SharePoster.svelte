@@ -1,9 +1,9 @@
 <script lang="ts">
 import { onMount } from "svelte";
 import Icon from "@/components/common/Icon.svelte";
-import { siteConfig } from "@/config";
+import { siteConfig } from "@/config/browser";
 import iconsData from "@/constants/icons-data.json";
-import { url as withBase } from "@/utils/url-utils";
+import { url as withBase } from "@/utils/url-client";
 import I18nKey from "../../i18n/i18nKey";
 import { i18nClient } from "@i18n/translation-client";
 

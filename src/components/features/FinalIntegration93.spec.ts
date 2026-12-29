@@ -1,6 +1,9 @@
 import { expect, test } from "@playwright/test";
 
-test.beforeEach(async ({}, testInfo) => {
+test.beforeEach(async ({ page }, testInfo) => {
+	page.on("pageerror", (err) => {
+		throw new Error(`pageerror: ${err.message}`);
+	});
 	testInfo.annotations.push({
 		type: "device-class",
 		description:

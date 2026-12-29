@@ -4,9 +4,9 @@ export {
 	UI_ROUTE_SEGMENTS,
 } from "@/utils/ui-route-pages";
 
-export const UI_LANGUAGE_STORAGE_KEY = "shigure.uiLanguage";
 export {
 	UI_LANGUAGE_COOKIE_KEY,
+	UI_LANGUAGE_STORAGE_KEY,
 	languages,
 	languageKey,
 	routeInfo,

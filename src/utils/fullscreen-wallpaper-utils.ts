@@ -1,5 +1,5 @@
-import { backgroundWallpaper } from "@/config";
-import { pathsEqual, url } from "@/utils/url-utils";
+import { backgroundWallpaper } from "@/config/browser";
+import { pathsEqual, url } from "@/utils/url-client";
 
 // 全屏壁纸模式：首页标题随滚动平滑上移并渐变消失（首屏完整显示，下滑淡出；壁纸保持 fixed）
 const TITLE_FADE_RATIO = 0.5; // 滚动到半个视口高度后标题完全淡出

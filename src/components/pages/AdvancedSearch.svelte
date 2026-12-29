@@ -5,7 +5,7 @@ import { onMount } from "svelte";
 import Icon from "@/components/common/Icon.svelte";
 import type { SearchResult } from "@/global";
 import { ensurePagefindLoaded, reloadPagefind } from "@/utils/pagefind-client";
-import { url as formatUrl } from "@/utils/url-utils";
+import { url as formatUrl } from "@/utils/url-client";
 
 // --- Props ---
 export let title = i18nClient(I18nKey.search);

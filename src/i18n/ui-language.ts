@@ -1,14 +1,14 @@
-import { siteConfig } from "@/config";
+import { siteConfig } from "@/config/browser";
 import { parseTaxonomyTermRoute } from "@/utils/taxonomy-route";
 import { resolveTaxonomyTermLanguageNavigation } from "@/utils/taxonomy-i18n-seo";
 import { getTaxonomyTermPath } from "@/utils/taxonomy-url";
 import { clearUiLanguageCookie, writeUiLanguageCookie } from "./ui-cookies";
+import { uiPath } from "./ui-client";
 import {
 	languageKey,
 	routeInfo,
 	UI_LANGUAGE_STORAGE_KEY,
-	uiPath,
-} from "./ui";
+} from "./ui-locale-core";
 
 export function writeStoredUiLanguage(key: string): void {
 	try {

@@ -1,4 +1,4 @@
-import { navbarMode } from "@/config";
+import { navbarMode } from "@/config/browser";
 import {
 	BANNER_HEIGHT,
 	BANNER_HEIGHT_HOME,

@@ -1,5 +1,6 @@
 /** UI locale helpers without site config (safe for client islands). */
 
+export const UI_LANGUAGE_STORAGE_KEY = "shigure.uiLanguage";
 export const UI_LANGUAGE_COOKIE_KEY = "shigure.uiLanguage";
 
 export const languages = {

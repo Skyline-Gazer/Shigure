@@ -11,8 +11,9 @@
 | **Public URL** | https://shigure-integration-preview.r7a.workers.dev |
 | **Production** `firefly` Worker / domain | **Not used** (per Owner constraint). |
 
-**Deploy:** `pnpm build:integration-preview && npx wrangler deploy -c wrangler.preview.jsonc`  
-Preview responses include `X-Robots-Tag: noindex, nofollow` and `X-Firefly-Integration-Preview: 1`.
+**Deploy:** `pnpm deploy:integration-preview` (clean `dist`, `FIREFLY_BUILD_PLATFORM=Integration Preview`, Wrangler deploy).  
+Preview responses include `X-Robots-Tag: noindex, nofollow` and `X-Firefly-Integration-Preview: 1`.  
+**Browser islands:** `src/constants/browser-config.json` (via `scripts/emit-browser-config.ts`) — no runtime YAML/`resolveRepoRoot` in client bundles.
 
 **Build SHA for artifacts:** commit on merge of integration PR (see § Tests).
 
@@ -44,8 +45,8 @@ Preview responses include `X-Robots-Tag: noindex, nofollow` and `X-Firefly-Integ
 
 - Cloudflare integration preview URL **live** (see § Preview environment); redeploy after merges with `build:integration-preview`.
 - Physical **Safari** not exercised.
-- Bangumi/GHC **runtime** needs Worker deployment or mocked acceptance.
-- Personalization: see `docs/integration-preview-personalization-audit-2026-12-29.md`.
+- Bangumi/GHC **runtime** verified on public preview Worker (HTTPS spot checks).
+- **Personalization:** Owner **P01–P10 keep `dev` defaults** — not a preview blocker; audit doc is reference only.
 
 ## Screenshots (local `pnpm preview` @ port 4323, build from integration branch)
 
@@ -55,10 +56,10 @@ Preview responses include `X-Robots-Tag: noindex, nofollow` and `X-Firefly-Integ
 | `docs/integration-preview-screenshots/home-mobile-light.png` | 390×844, light |
 | `docs/integration-preview-screenshots/home-desktop-dark.png` | 1280×720, dark |
 
-Owner visual pass: compare against production targets after Cloudflare preview URL is unblocked.
+Owner visual pass: https://shigure-integration-preview.r7a.workers.dev (Swup, search, themes, Mermaid/KaTeX UI).
 
 ## Release readiness
 
-**Technical:** `dev` converged fixes via PR; full build green; browser suite green.  
-**Personal site go-live:** **Not ready** until Owner completes personalization audit items (profile, demo posts, `SITE_URL`, Bangumi userId, branding assets).  
-**Production deploy:** **Await Owner** authorization — do not deploy `master` or production Worker.
+**Technical / integration preview:** `dev` @ `ee9ebf58` ([#125](https://github.com/Skyline-Gazer/Shigure/pull/125)); public Worker preview live; HTTPS smoke pass (2026-12-29).  
+**Personalization:** **Out of scope** this phase — Owner retains default config and demo content (P01–P10); does not block preview acceptance.  
+**Production deploy:** **Await Owner** authorization — do not deploy `master` or production `firefly` Worker.

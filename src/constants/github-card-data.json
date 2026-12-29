@@ -1,8 +1,1 @@
-{
-	"saicaca/fuwari": {
-		"description": "✨A static blog template built with Astro. ",
-		"language": "Astro",
-		"avatarUrl": null,
-		"license": "MIT"
-	}
-}
+{}

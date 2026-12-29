@@ -1,6 +1,7 @@
 <script lang="ts">
-import { siteConfig as languageConfig } from "@/config";
-import { languages, UI_LANGUAGE_STORAGE_KEY, uiLanguage } from "@/i18n/ui";
+import { siteConfig as languageConfig } from "@/config/browser";
+import { uiLanguage } from "@/i18n/ui-client";
+import { languages, UI_LANGUAGE_STORAGE_KEY } from "@/i18n/ui-locale-core";
 import {
 	resolveUiLanguageNavigation,
 	standardUiLanguageKey,
@@ -73,7 +74,7 @@ import {
 	backgroundWallpaper,
 	displaySettingsConfig,
 	siteConfig,
-} from "@/config";
+} from "@/config/browser";
 import type { FullscreenWallpaperLayout, WALLPAPER_MODE } from "@/types/config";
 import ThemeColorPicker from "./ThemeColorPicker.svelte";
 
