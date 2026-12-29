@@ -24,7 +24,6 @@
     "sync:attachment-digests": "npx tsx scripts/sync-post-attachment-digests.ts",
     "verify:no-pages-yml": "npx tsx scripts/verify-build-without-pages-yml.ts",
     "verify:identity-build": "npx tsx scripts/verify-identity-build-output.ts",
-    "deploy:integration-preview": "pnpm build && wrangler deploy --config wrangler.preview.jsonc",
     "astro": "astro",
     "type-check": "tsc --noEmit --isolatedDeclarations",
     "new-post": "node scripts/new-post.js",

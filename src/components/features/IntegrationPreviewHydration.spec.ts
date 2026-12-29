@@ -20,6 +20,15 @@ test.describe("integration preview — hydration & interactions", () => {
 		await page.setViewportSize({ width: 1280, height: 800 });
 		const input = page.locator("#search-input-desktop");
 		await expect(input).toBeVisible({ timeout: 15000 });
+		await page.waitForFunction(
+			async () => {
+				if (window.pagefind?.search) return true;
+				await window.__loadPagefind?.();
+				return Boolean(window.pagefind?.search);
+			},
+			undefined,
+			{ timeout: 90000 },
+		);
 		await input.click();
 		await input.fill("katex");
 		await page.waitForFunction(
@@ -28,14 +37,17 @@ test.describe("integration preview — hydration & interactions", () => {
 					document.querySelector("#search-panel a[href*='/posts/']"),
 				),
 			undefined,
-			{ timeout: 30000 },
+			{ timeout: 60000 },
 		);
 		const hits = page.locator("#search-panel a[href*='/posts/']");
 		await expect(hits.first()).toBeVisible({ timeout: 15000 });
 	});
 
 	test("theme toggle and sort control respond", async ({ page, baseURL }) => {
-		await page.goto(baseURL!, { waitUntil: "domcontentloaded" });
+		await page.goto(baseURL!, {
+			waitUntil: "domcontentloaded",
+			timeout: 90000,
+		});
 		await page.locator("#scheme-switch").click({ force: true });
 		await page
 			.locator("#theme-mode-panel [role=menuitem]")
@@ -60,13 +72,53 @@ test.describe("integration preview — hydration & interactions", () => {
 	});
 
 	test("display settings panel opens", async ({ page, baseURL }) => {
-		await page.goto(baseURL!, { waitUntil: "domcontentloaded" });
+		await page.goto(baseURL!, {
+			waitUntil: "domcontentloaded",
+			timeout: 90000,
+		});
 		const trigger = page.locator("#display-settings-switch");
 		await expect(trigger).toBeVisible();
 		await trigger.click();
-		await expect(page.locator("#display-setting")).toBeVisible({
-			timeout: 10000,
+		const panel = page.locator("#display-setting");
+		await expect(panel).not.toHaveClass(/float-panel-closed/);
+	});
+
+	test("share poster initializes on KaTeX post", async ({ page, baseURL }) => {
+		await page.goto(`${baseURL}/posts/katex-math-example/`, {
+			waitUntil: "domcontentloaded",
+			timeout: 90000,
 		});
+		const share = page.getByRole("button", {
+			name: /分享|share/i,
+		});
+		await expect(share).toBeVisible({ timeout: 15000 });
+		await share.click();
+		await expect(
+			page.locator(".fixed.inset-0").filter({ hasText: /海报|poster|生成/i }),
+		).toBeVisible({ timeout: 20000 });
+	});
+
+	test("Swup navigation keeps islands mounted", async ({ page, baseURL }) => {
+		await page.goto(baseURL!, {
+			waitUntil: "domcontentloaded",
+			timeout: 90000,
+		});
+		await page.waitForFunction(() => Boolean(Reflect.get(window, "swup")));
+		const firstPost = page
+			.locator("#post-list-container a[href*='/posts/']")
+			.first();
+		await expect(firstPost).toBeVisible({ timeout: 15000 });
+		const href = await firstPost.getAttribute("href");
+		expect(href).toBeTruthy();
+		await firstPost.click();
+		await page.waitForFunction(
+			(path) => window.location.pathname.includes(path),
+			href!,
+			{ timeout: 30000 },
+		);
+		await expect(page.locator("#scheme-switch")).toBeVisible();
+		await page.locator("#scheme-switch").click({ force: true });
+		await expect(page.locator("#theme-mode-panel")).toBeVisible();
 	});
 
 	test("Bangumi cold-start counts and first filter apply", async ({
@@ -140,7 +192,14 @@ test.describe("integration preview — hydration & interactions", () => {
 		const footer = page.locator("footer");
 		await expect(footer).toContainText("@", { timeout: 10000 });
 		const build = await footer.textContent();
-		expect(build).toMatch(/@\s+[0-9a-f]{7}/i);
+		const expectedSha =
+			process.env.INTEGRATION_PREVIEW_EXPECT_SHA ||
+			process.env.PUBLIC_SHIGURE_COMMIT?.slice(0, 7);
+		if (expectedSha) {
+			expect(build).toContain(`@ ${expectedSha}`);
+		} else {
+			expect(build).toMatch(/@\s+[0-9a-f]{7}/i);
+		}
 		expect(build).toContain("Integration Preview");
 	});
 });

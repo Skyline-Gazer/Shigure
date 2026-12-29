@@ -60,6 +60,11 @@ Owner visual pass: https://shigure-integration-preview.r7a.workers.dev (Swup, se
 
 ## Release readiness
 
-**Technical / integration preview:** `dev` @ `ee9ebf58` ([#125](https://github.com/Skyline-Gazer/Shigure/pull/125)); public Worker preview live; HTTPS smoke pass (2026-12-29).  
-**Personalization:** **Out of scope** this phase — Owner retains default config and demo content (P01–P10); does not block preview acceptance.  
-**Production deploy:** **Await Owner** authorization — do not deploy `master` or production `firefly` Worker.
+**Technical / integration preview (Owner re-acceptance 2026-12-29):** `dev` @ `27a01db3` ([#127](https://github.com/Skyline-Gazer/Shigure/pull/127) browser config isolation, [#128](https://github.com/Skyline-Gazer/Shigure/pull/128) footer platform label).  
+**Public Worker:** https://shigure-integration-preview.r7a.workers.dev — Version `52ba243e-333c-4d96-b6ab-79fcc13e2c55`, footer `@ 27a01db` / **Integration Preview**.  
+**P0-1:** Client islands no longer import `@/config` → YAML/`fileURLToPath`; `emit-browser-config.ts` + `src/config/browser.ts`.  
+**P0-2:** `pnpm deploy:integration-preview` = `rm -rf dist` + `build:integration-preview` + Wrangler (duplicate script key removed).  
+**P1-1:** Bangumi public-layer tab counts from manifest, not first-page length.  
+**P1-2:** `pnpm test:integration-preview-browser` — `pageerror`, Pagefind search, theme/sort, display settings, SharePoster, Swup, Bangumi totals + footer. Legacy `test:browser` (124) targets local preview, no `pageerror`.  
+**Personalization:** **Out of scope** — Owner retains default config and demo content (P01–P10).  
+**Production deploy:** **Await Owner** — do not deploy `master` or production `firefly` Worker.
