@@ -7,12 +7,12 @@
 
 | Attempt | Result |
 |---------|--------|
-| `wrangler deploy -c wrangler.preview.jsonc` (`shigure-integration-preview` Worker) | **Failed** at bundle validation — `resolveRepoRoot()` / `fileURLToPath(import.meta.url)` in Worker runtime when loading `siteConfig` YAML. |
-| `wrangler pages deploy dist` → `shigure-integration-preview` | Project **created**; deploy **failed** — Functions bundle hits same `resolveRepoRoot` error (AGW/GHC routes). |
+| `wrangler deploy -c wrangler.preview.jsonc` (`shigure-integration-preview` Worker) | **Pass** after edge import fix ([#124](https://github.com/Skyline-Gazer/Shigure/issues/124)): `pnpm build:integration-preview`, `run_worker_first`, preview write guards. |
+| **Public URL** | https://shigure-integration-preview.r7a.workers.dev |
 | **Production** `firefly` Worker / domain | **Not used** (per Owner constraint). |
 
-**Authorized local full build preview:** `pnpm build && pnpm preview` (static + local Astro preview server).  
-**Recommended public preview (free):** fix edge `resolveRepoRoot` for Worker/Pages Functions in a follow-up PR, or expose preview via `cloudflared tunnel` to local `pnpm preview` (no prod Worker/Cron/GC).
+**Deploy:** `pnpm build:integration-preview && npx wrangler deploy -c wrangler.preview.jsonc`  
+Preview responses include `X-Robots-Tag: noindex, nofollow` and `X-Firefly-Integration-Preview: 1`.
 
 **Build SHA for artifacts:** commit on merge of integration PR (see § Tests).
 
@@ -42,7 +42,7 @@
 
 ## Remaining limits
 
-- Cloudflare **integration preview URL** blocked until Worker/Pages Functions bootstrap avoids filesystem YAML via `import.meta.url`.
+- Cloudflare integration preview URL **live** (see § Preview environment); redeploy after merges with `build:integration-preview`.
 - Physical **Safari** not exercised.
 - Bangumi/GHC **runtime** needs Worker deployment or mocked acceptance.
 - Personalization: see `docs/integration-preview-personalization-audit-2026-12-29.md`.

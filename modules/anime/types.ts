@@ -25,6 +25,8 @@ export type AgwBindings = {
 	AGW_SYNC_SECRET?: string;
 	/** "1" (default) = dry-run only; "0" = allow bounded deletes after grace. */
 	BGM_PUBLIC_GC_DRY_RUN?: string;
+	/** When "1", block cron/sync and all R2 writes (integration preview Worker). */
+	INTEGRATION_PREVIEW?: string;
 };
 
 export type SnapshotPointer = {

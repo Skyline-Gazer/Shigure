@@ -2,9 +2,10 @@ import fs from "node:fs/promises";
 import path from "node:path";
 
 const DIST = "dist";
+const integrationPreview = process.env.INTEGRATION_PREVIEW === "1";
 const ROUTES = {
 	version: 1,
-	include: ["/ghc/*", "/agw/*"],
+	include: integrationPreview ? ["/*"] : ["/ghc/*", "/agw/*"],
 	exclude: [],
 };
 

@@ -7,6 +7,7 @@ import { loadAgwManifest } from "./manifest";
 import { handleMalList } from "./mal/serve";
 import { headFromResponse, jsonError } from "./response";
 import { parseAgwRequest } from "./router";
+import { isIntegrationPreview } from "./preview-guard";
 import { isAgwRuntimeEnabled, runAgwSync } from "./sync/run";
 import { verifyAgwSyncRequest } from "./sync-auth";
 import type { AgwBindings, AgwExecutionContext } from "@anime/types";
@@ -48,7 +49,9 @@ export async function handleAgwRequest(
 
 	let response: Response;
 	if (parsed.route.provider === "internal") {
-		if (!verifyAgwSyncRequest(request, env)) {
+		if (isIntegrationPreview(env)) {
+			response = jsonError(403, "Sync is disabled on integration preview.");
+		} else if (!verifyAgwSyncRequest(request, env)) {
 			response = jsonError(403, "Forbidden.");
 		} else if (!isAgwRuntimeEnabled(manifest, env)) {
 			response = jsonError(503, "Anime gateway disabled.");
@@ -106,6 +109,9 @@ export async function handleAgwScheduled(
 	env: AgwBindings,
 	ctx: AgwExecutionContext,
 ): Promise<void> {
+	if (isIntegrationPreview(env)) {
+		return;
+	}
 	const manifest = loadAgwManifest();
 	if (!isAgwRuntimeEnabled(manifest, env)) {
 		return;

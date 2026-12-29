@@ -1,4 +1,5 @@
 import type { SnapshotPointer, SyncCursor } from "@anime/types";
+import { assertAgwWritesAllowed } from "./preview-guard";
 
 export const META_PREFIX = "meta/";
 export const BGM_SNAPSHOT_PREFIX = "bgm/snapshots/";
@@ -35,6 +36,7 @@ export async function r2PutJson(
 	value: unknown,
 	options?: R2PutOptions,
 ): Promise<void> {
+	assertAgwWritesAllowed();
 	await bucket.put(key, JSON.stringify(value), {
 		httpMetadata: { contentType: "application/json; charset=utf-8" },
 		...options,
@@ -116,6 +118,7 @@ export async function writeSyncCursor(
 	bucket: R2Bucket,
 	cursor: SyncCursor | null,
 ): Promise<void> {
+	assertAgwWritesAllowed();
 	if (!cursor) {
 		await bucket.delete(syncCursorKey());
 		return;
