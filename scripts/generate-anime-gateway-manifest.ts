@@ -38,9 +38,8 @@ async function main() {
 		syncIntervalHours: siteConfig.animeGateway?.syncIntervalHours ?? 24,
 	};
 
-	let userId =
-		process.env.BANGUMI_USER_ID?.trim() ||
-		siteConfig.bangumi?.userId?.trim();
+	let userId = process.env.BANGUMI_USER_ID?.trim();
+	// Resolve from token before theme demo default (821993) — Starter sites rarely override userId in yaml.
 	if (
 		siteConfig.pages.bangumi &&
 		!userId &&
@@ -58,6 +57,9 @@ async function main() {
 		}
 		const me = (await resp.json()) as { username?: string; id?: number };
 		userId = me.username?.trim() || (me.id != null ? String(me.id) : "");
+	}
+	if (!userId) {
+		userId = siteConfig.bangumi?.userId?.trim();
 	}
 	if (siteConfig.pages.bangumi && userId) {
 		manifest.bangumi = { userId, subjectTypes };
