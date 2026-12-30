@@ -11,7 +11,8 @@
 	},
 	"vars": {
 		"BGM_PUBLIC_GC_DRY_RUN": "1",
-		"INTEGRATION_PREVIEW": "1"
+		"INTEGRATION_PREVIEW": "1",
+		"BGM_PUBLIC_LAYER_ROOT": "public/bgm-integration-preview"
 	},
 	// Read-only use of production anime-cache: INTEGRATION_PREVIEW blocks all R2 writes
 	// (sync, GC, image backfill, cursor). No cron triggers on this Worker.

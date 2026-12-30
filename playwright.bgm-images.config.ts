@@ -1,22 +1,49 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const baseURL =
-	process.env.INTEGRATION_PREVIEW_BASE_URL ??
+const cfBase =
+	process.env.CF_INTEGRATION_PREVIEW_BASE_URL ??
 	"https://shigure-integration-preview.r7a.workers.dev";
+const vercelBase = process.env.VERCEL_PREVIEW_BASE_URL;
+
+const projects = [
+	{
+		name: "cf-desktop",
+		use: {
+			...devices["Desktop Chrome"],
+			baseURL: cfBase,
+		},
+	},
+	{
+		name: "cf-mobile",
+		use: {
+			...devices["Pixel 5"],
+			baseURL: cfBase,
+		},
+	},
+];
+
+if (vercelBase) {
+	projects.push(
+		{
+			name: "vercel-desktop",
+			use: { ...devices["Desktop Chrome"], baseURL: vercelBase },
+		},
+		{
+			name: "vercel-mobile",
+			use: { ...devices["Pixel 5"], baseURL: vercelBase },
+		},
+	);
+}
 
 export default defineConfig({
 	testDir: "src/components/features",
-	testMatch: ["IntegrationPreviewBgmImages.spec.ts"],
-	timeout: 180000,
-	retries: 2,
-	expect: { timeout: 15000 },
+	testMatch: ["AgwP1BgmImageAcceptance.spec.ts"],
+	timeout: 240000,
+	retries: 0,
+	expect: { timeout: 30000 },
 	workers: 1,
 	use: {
-		baseURL,
 		trace: "retain-on-failure",
 	},
-	projects: [
-		{ name: "desktop-chrome", use: { ...devices["Desktop Chrome"] } },
-		{ name: "mobile-chrome", use: { ...devices["Pixel 5"] } },
-	],
+	projects,
 });

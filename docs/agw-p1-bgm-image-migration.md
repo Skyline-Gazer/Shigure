@@ -1,25 +1,71 @@
-# AGW P1 — Bangumi image URL migration (production)
+# AGW P1 — Bangumi image URL migration
 
-## Root cause
+## Root causes (PR #134 remediation)
 
-Public layer publish (`publishBgmPublicCategory`) stored upstream `lain.bgm.tv` URLs in chunks/firstpages. Legacy CDN serve returned **302 redirects** to upstream when R2 objects were missing, so the browser still hit `lain.bgm.tv`.
+1. **Publish**: `publishBgmPublicCategory` did not run `rewriteLazyCdnUrls` before hashing (fixed).
+2. **CDN 1101**: `cachedResponse` returned the same `Response` instance passed to `cache.put`, after the Cache API consumed its body → Cloudflare **error 1101** on first image hit; repeat requests **HIT-L1** (fixed: separate `ArrayBuffer` bodies; `cache.put` failures are non-fatal).
+3. **Content addressing**: Serve-time JSON rewrite broke immutable hash/ETag (fixed: rewrite only at publish; serve returns R2 bytes verbatim).
+4. **Preview isolation**: Integration Preview now reads `public/bgm-integration-preview/` (not production `public/bgm/`).
 
-## Fix summary
+## Dry-run (read-only, 2026-12-30)
 
-1. **Publish**: `rewriteLazyCdnUrls` before content hashing.
-2. **Serve**: Rewrite images on `serveBgmPublicChunk` / `serveBgmPublicFirstPage` for historical R2 blobs.
-3. **CDN**: No browser redirects; worker read-through on Integration Preview (no R2 writes); worker fetch-and-store when writes allowed.
+Command:
 
-## Production rollout (Owner-approved only)
+```bash
+pnpm agw:dry-run-bgm-image-migration
+```
 
-1. **Dry-run publish** (no manifest swap): run bootstrap/publish tooling with logging only, or compare `indexHash` / `firstPageHash` before/after on a staging user prefix if available.
-2. **Incremental publish**: Authorized cron or `GET /agw/internal/sync` after deploy; `refreshBgmPublicFromActiveSnapshots` republishes with rewritten URLs. Expect new chunk/firstpage hashes; unchanged cards reuse existing chunk objects via `bucket.head`.
-3. **R2 writes**: New PUTs only for chunks/firstpages whose JSON changed (image URL fields). Image objects reuse existing `images/bgm/*` and `meta/bgm/images/*` — no full collection image backfill.
-4. **Rollback**: Restore `manifest.prev.json` pointer (existing atomic publish rollback). Old content-addressed objects remain for GC grace.
-5. **Do not** delete historical indexes/chunks until `runBgmPublicGc` elapses grace with `BGM_PUBLIC_GC_DRY_RUN=0`.
+Example output:
 
-## Estimated impact (order of magnitude)
+```json
+{
+  "userId": "821993",
+  "productionLayer": "public/bgm",
+  "upstreamImageUrlFieldsSeen": 2835,
+  "collectionItemsWithImageFieldChanges": 567,
+  "estimatedNewChunkObjects": 6,
+  "estimatedNewIndexObjects": 1,
+  "estimatedNewFirstPageObjects": 1,
+  "estimatedManifestWritesIfPublished": 1,
+  "imageIndexOrObjectHeadHitsAmongRewrittenUrls": "run with live R2 head; reuse via meta/bgm/images + images/bgm/*"
+}
+```
 
-- **New JSON objects**: up to one index + up to six chunks + one firstpage per category when image URLs change (hashes change even if card payload otherwise identical).
-- **Reused image objects**: all allowlisted covers already in `images/bgm/` or indexed upstream URLs.
-- **Upstream**: CDN cold path uses worker fetch (not browser redirect); no extra full-collection crawl.
+Interpretation:
+
+- **~567** collection rows get gateway image fields on republish (all categories).
+- **6** new chunk objects (anime category, content-addressed slots) when hashes change; indexes/firstpage/manifest revision update once per publish.
+- **Image bytes**: no full re-download; CDN uses existing `images/bgm/*` + `meta/bgm/images/*` when present; otherwise worker backfill (production only).
+
+## Integration Preview isolated layer
+
+Build (writes **only** `public/bgm-integration-preview/`, not production):
+
+```bash
+pnpm agw:preview-public-layer
+pnpm deploy:integration-preview
+```
+
+Worker vars: `BGM_PUBLIC_LAYER_ROOT=public/bgm-integration-preview`, `INTEGRATION_PREVIEW=1`.
+
+## Production migration (Owner-approved only)
+
+1. Deploy Worker + site with publish/serve/CDN fixes.
+2. Run bootstrap (authorized production write):
+
+   ```bash
+   npx tsx scripts/bootstrap-bgm-public-layer.ts
+   ```
+
+3. Verify:
+
+   ```bash
+   npx tsx scripts/verify-bgm-cdn-coverage.mjs
+   ```
+
+4. **Rollback**: copy `manifest.prev.json` over `manifest.json` (existing atomic publish pattern); prior chunk/firstpage objects remain for grace GC.
+
+## Cache observability
+
+- `X-Cache-L1`: Cache API `HIT` | `MISS`
+- `X-Cache`: origin layer (`MISS-R2`, `MISS-INDEX-READONLY`, `MISS-MAP-READONLY`, …) preserved on image responses

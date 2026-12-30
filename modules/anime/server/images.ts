@@ -70,7 +70,7 @@ export async function rewriteLazyCdnUrls<T>(
 	}) as T;
 }
 
-function collectUrls(value: unknown, out: Set<string> = new Set()): Set<string> {
+export function collectUrls(value: unknown, out: Set<string> = new Set()): Set<string> {
 	if (typeof value === "string") {
 		if (value.startsWith("https://")) out.add(value);
 		return out;
@@ -278,7 +278,11 @@ export async function serveCdnImage(
 		return new Response("Bad request", { status: 400 });
 	}
 
-	return cachedImageResponse(request, `${provider}:${imageId}`, async () => {
+	const cacheNamespace = integrationPreviewWritesBlocked() ? "preview" : "";
+	return cachedImageResponse(
+		request,
+		`${provider}:${imageId}`,
+		async () => {
 		try {
 			let index = await r2GetJson<ImageIndexEntry>(
 				bucket,
@@ -364,5 +368,7 @@ export async function serveCdnImage(
 			console.error("[agw/cdn] serve error", err);
 			return new Response("Image unavailable", { status: 502 });
 		}
-	});
+	},
+		cacheNamespace,
+	);
 }
