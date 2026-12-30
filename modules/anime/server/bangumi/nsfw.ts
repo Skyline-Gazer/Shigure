@@ -1,5 +1,6 @@
 import type { UserSubjectCollection } from "@/types/bangumi";
 import { META_PREFIX, r2GetJson, r2PutJson } from "../r2-store";
+import { BangumiHttpError, bangumiFetchJson } from "./http";
 
 export const BGM_NSFW_TTL_MS: number = 30 * 24 * 60 * 60 * 1000;
 
@@ -12,6 +13,14 @@ export type BgmNsfwCacheEntry = {
 	updatedAt: string;
 	httpStatus?: number;
 };
+
+/** Subject detail upstream calls (reset per portable bgm drain). */
+export let bgmSubjectDetailRequestCount = 0;
+
+export function resetBgmPortableFetchStats(): void {
+	bgmSubjectDetailRequestCount = 0;
+	bgmNsfwCacheHitCount = 0;
+}
 
 export function bgmNsfwSubjectCacheKey(subjectId: number): string {
 	return `${META_PREFIX}bgm/nsfw/subjects/${subjectId}.json`;
@@ -67,24 +76,32 @@ export async function fetchBangumiSubjectNsfw(
 ): Promise<{ status: BgmNsfwCacheStatus; httpStatus: number }> {
 	const base = upstreamBase.replace(/\/$/, "") || "https://api.bgm.tv";
 	const url = `${base}/v0/subjects/${subjectId}`;
-	const headers: Record<string, string> = {
-		Accept: "application/json",
-		"User-Agent": "Shigure-AnimeGateway/1.0",
-	};
-	if (token) headers.Authorization = `Bearer ${token}`;
-
-	const resp = await fetch(url, { headers });
-	if (resp.status === 429) {
-		return { status: "unknown", httpStatus: 429 };
+	bgmSubjectDetailRequestCount += 1;
+	try {
+		const payload = await bangumiFetchJson<{ nsfw?: boolean }>(
+			url,
+			{ token },
+			{
+				provider: "bgm",
+				phase: "subject_detail",
+				subjectId,
+			},
+		);
+		return {
+			status: booleanToNsfwCacheStatus(payload.nsfw),
+			httpStatus: 200,
+		};
+	} catch (err) {
+		if (err instanceof BangumiHttpError) {
+			if (err.status === 429) {
+				return { status: "unknown", httpStatus: 429 };
+			}
+			if (err.status > 0) {
+				return { status: "unknown", httpStatus: err.status };
+			}
+		}
+		throw err;
 	}
-	if (!resp.ok) {
-		return { status: "unknown", httpStatus: resp.status };
-	}
-	const payload = (await resp.json()) as { nsfw?: boolean };
-	return {
-		status: booleanToNsfwCacheStatus(payload.nsfw),
-		httpStatus: resp.status,
-	};
 }
 
 export function applyNsfwCacheToSubject(
@@ -104,6 +121,8 @@ export function applyNsfwCacheToSubject(
 
 const NSFW_CACHE_READ_CONCURRENCY = 8;
 
+export let bgmNsfwCacheHitCount = 0;
+
 export async function mergeBgmNsfwFromCache(
 	bucket: R2Bucket,
 	items: UserSubjectCollection[],
@@ -118,6 +137,7 @@ export async function mergeBgmNsfwFromCache(
 		while (cursor < pending.length) {
 			const item = pending[cursor++];
 			const entry = await readBgmNsfwCache(bucket, item.subject_id);
+			if (isBgmNsfwCacheValid(entry)) bgmNsfwCacheHitCount += 1;
 			applyNsfwCacheToSubject(item, entry);
 		}
 	}

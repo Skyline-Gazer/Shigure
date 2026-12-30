@@ -11,8 +11,11 @@ import {
 	writeSyncCursor,
 } from "../r2-store";
 import {
-	fetchBangumiCollectionsPage,
 	BGM_COLLECTIONS_PAGE_LIMIT,
+	bgmCollectionsRequestCount,
+	fetchBangumiCollectionsPageWithTotal,
+	resetBgmCollectionsRequestCount,
+	shouldEndCollectionsPagination,
 } from "../bangumi/upstream";
 import { fetchMalListPage } from "../mal/upstream";
 import {
@@ -24,10 +27,14 @@ import {
 import type { UserSubjectCollection } from "@/types/bangumi";
 import type { MalListItem } from "@/types/mal";
 import {
+	bgmNsfwCacheHitCount,
+	bgmSubjectDetailRequestCount,
 	collectSubjectIdsWithUnknownNsfw,
 	mergeBgmNsfwFromCache,
 	refreshBgmNsfwBudgeted,
+	resetBgmPortableFetchStats,
 } from "../bangumi/nsfw";
+import type { SyncCursor } from "@anime/types";
 import { runBgmPublicGc } from "../publish/bgm-public-gc";
 import { publishBgmPublicCategory } from "../publish/bgm-public";
 import { assertAgwWritesAllowed } from "../preview-guard";
@@ -90,6 +97,11 @@ async function drainPortableProvider(
 	lockOwner: string,
 	provider: "bgm" | "mal",
 ): Promise<void> {
+	const drainStarted = Date.now();
+	if (provider === "bgm") {
+		resetBgmCollectionsRequestCount();
+		resetBgmPortableFetchStats();
+	}
 	for (let i = 0; i < PORTABLE_MAX_ITERATIONS; i++) {
 		await renewSyncLock(bucket, lockOwner);
 		const cursor = await readSyncCursor(bucket);
@@ -105,6 +117,17 @@ async function drainPortableProvider(
 		);
 		const after = await readSyncCursor(bucket);
 		if (!after || after.provider !== provider) {
+			if (provider === "bgm") {
+				console.log(
+					JSON.stringify({
+						event: "agw_portable_bgm_drain",
+						elapsedMs: Date.now() - drainStarted,
+						collectionsRequests: bgmCollectionsRequestCount,
+						subjectDetailRequests: bgmSubjectDetailRequestCount,
+						nsfwCacheHits: bgmNsfwCacheHitCount,
+					}),
+				);
+			}
 			return;
 		}
 		if (i % 20 === 19) {
@@ -141,7 +164,12 @@ export async function runAgwPortableSyncComplete(
 		if (manifest.bangumi) {
 			try {
 				await drainPortableProvider(bucket, env, manifest, lockOwner, "bgm");
-				await refreshBgmPublicFromActiveSnapshots(bucket, manifest, env);
+				const cfg = manifest.bangumi;
+				if (!cfg || !(await allBangumiSubjectSnapshotsComplete(bucket, cfg))) {
+					throw new Error(
+						"Bangumi sync finished without complete snapshots for all subject types.",
+					);
+				}
 				bangumiOk = true;
 			} catch (err) {
 				const msg = err instanceof Error ? err.message : String(err);
@@ -241,8 +269,11 @@ async function runSyncInner(
 			budget = result.budget;
 			cursor = result.cursor;
 		}
-		if (manifest.bangumi) {
-			await refreshBgmPublicFromActiveSnapshots(bucket, manifest, env);
+		if (manifest.bangumi && !cursor) {
+			const bgmCfg = manifest.bangumi;
+			if (await allBangumiSubjectSnapshotsComplete(bucket, bgmCfg)) {
+				await refreshBgmPublicFromActiveSnapshots(bucket, manifest, env);
+			}
 		}
 		if (budget > 0 && !cursor) {
 			await writeSyncCursor(bucket, null);
@@ -252,9 +283,37 @@ async function runSyncInner(
 	} catch (err) {
 		if (cursor) {
 			await writeSyncCursor(bucket, { ...cursor, budgetRemaining: budget });
+		} else {
+			const partial = await readSyncCursor(bucket);
+			if (partial) {
+				await writeSyncCursor(bucket, {
+					...partial,
+					budgetRemaining: budget,
+				});
+			}
 		}
 		throw err;
 	}
+}
+
+async function allBangumiSubjectSnapshotsComplete(
+	bucket: R2Bucket,
+	cfg: NonNullable<AgwManifest["bangumi"]>,
+): Promise<boolean> {
+	for (const subjectType of cfg.subjectTypes) {
+		const pointerKey = bgmActivePointerKey(cfg.userId, subjectType);
+		const snap = await readActiveSnapshot<UserSubjectCollection[]>(
+			bucket,
+			pointerKey,
+		);
+		if (!snap?.data) return false;
+		const partial = await r2GetJson<UserSubjectCollection[]>(
+			bucket,
+			partialKeyBgm(cfg.userId, subjectType),
+		);
+		if (partial && partial.length > 0) return false;
+	}
+	return true;
 }
 
 async function refreshBgmPublicFromActiveSnapshots(
@@ -335,22 +394,44 @@ async function backfillBangumiImageStubsPage(
 		return;
 	}
 
-	const batch = await fetchBangumiCollectionsPage(
+	let knownTotal = expectedTotal > 0 ? expectedTotal : undefined;
+	const page = await fetchBangumiCollectionsPageWithTotal(
 		upstream,
 		userId,
 		subjectType,
 		BGM_COLLECTIONS_PAGE_LIMIT,
 		state.offset,
 		env.BANGUMI_ACCESS_TOKEN,
+		{
+			collectedCount: 0,
+			knownTotal,
+		},
 	);
+	if (page.total > 0) knownTotal = page.total;
+	const batch = page.data;
+
+	if (
+		shouldEndCollectionsPagination({
+			batch,
+			limit: BGM_COLLECTIONS_PAGE_LIMIT,
+			offset: state.offset,
+			total: page.total,
+			knownTotal,
+			collectedCount: 0,
+		})
+	) {
+		await r2PutJson(bucket, key, {
+			offset: state.offset,
+			done: true,
+		});
+		if (batch.length > 0) {
+			await ensureImageIndexStubsForJson(bucket, "bgm", batch);
+			await mergeBgmImageSourcesMap(bucket, batch);
+		}
+		return;
+	}
 
 	if (batch.length === 0) {
-		if (state.offset > 0 || expectedTotal === 0) {
-			await r2PutJson(bucket, key, {
-				offset: state.offset,
-				done: true,
-			});
-		}
 		return;
 	}
 
@@ -358,7 +439,7 @@ async function backfillBangumiImageStubsPage(
 	await mergeBgmImageSourcesMap(bucket, batch);
 
 	const nextOffset = state.offset + BGM_COLLECTIONS_PAGE_LIMIT;
-	const targetTotal = expectedTotal;
+	const targetTotal = knownTotal ?? expectedTotal;
 	const done =
 		batch.length < BGM_COLLECTIONS_PAGE_LIMIT ||
 		(targetTotal > 0 && nextOffset >= targetTotal);
@@ -386,15 +467,31 @@ async function drainBangumiStubBackfill(
 
 	for (const subjectType of cfg.subjectTypes) {
 		const key = bgmStubBackfillKey(cfg.userId, subjectType);
-		const pointer = await r2GetJson<{ itemCount?: number }>(
+		const pointerKey = bgmActivePointerKey(cfg.userId, subjectType);
+		const pointer = await r2GetJson<{ itemCount?: number }>(bucket, pointerKey);
+		const active = await readActiveSnapshot<UserSubjectCollection[]>(
 			bucket,
-			bgmActivePointerKey(cfg.userId, subjectType),
+			pointerKey,
 		);
 		const state = await r2GetJson<{ offset: number; done?: boolean }>(
 			bucket,
 			key,
 		);
-		const expected = pointer?.itemCount ?? 0;
+		const expected =
+			pointer?.itemCount ?? active?.pointer.itemCount ?? 0;
+		if (
+			active?.data &&
+			expected > 0 &&
+			active.data.length >= expected
+		) {
+			if (!state?.done) {
+				await r2PutJson(bucket, key, {
+					offset: active.data.length,
+					done: true,
+				});
+			}
+			continue;
+		}
 		if (state?.done && expected > 0 && state.offset >= expected) {
 			continue;
 		}
@@ -467,92 +564,223 @@ function partialKeyMal(username: string, kind: string): string {
 	return `mal/snapshots/${encodeURIComponent(username)}/${kind}/partial.json`;
 }
 
-async function syncBangumiIncremental(
+async function persistBgmFetchCheckpoint(
+	bucket: R2Bucket,
+	partialKey: string,
+	items: UserSubjectCollection[],
+	subjectType: number,
+	offset: number,
+	budget: number,
+): Promise<SyncCursor> {
+	await r2PutJson(bucket, partialKey, items);
+	const next: SyncCursor = {
+		provider: "bgm",
+		phase: "fetch",
+		subjectType,
+		offset,
+		partialObjectKey: partialKey,
+		budgetRemaining: budget,
+	};
+	await writeSyncCursor(bucket, next);
+	return next;
+}
+
+async function finishBangumiSubjectType(
+	bucket: R2Bucket,
+	cfg: NonNullable<AgwManifest["bangumi"]>,
+	subjectType: number,
+	partialKey: string,
+	items: UserSubjectCollection[],
+	budget: number,
+): Promise<number> {
+	await ensureImageIndexStubsForJson(bucket, "bgm", items);
+	await mergeBgmImageSourcesMap(bucket, items);
+	await mergeBgmNsfwFromCache(bucket, items);
+	const stored = await rewriteLazyCdnUrls(items, "bgm");
+	const published = await publishSnapshot(
+		bucket,
+		bgmActivePointerKey(cfg.userId, subjectType),
+		partialKey,
+		stored,
+		stored.length,
+	);
+	let nextBudget = budget;
+	if (published) {
+		await bucket.delete(partialKey);
+		nextBudget = await syncBangumiImagesBudgeted(
+			bucket,
+			items,
+			budget,
+			cfg.userId,
+			subjectType,
+		);
+	}
+	return nextBudget;
+}
+
+function bgmCursorForNextSubjectType(
+	cfg: NonNullable<AgwManifest["bangumi"]>,
+	nextSubjectType: number,
+	budget: number,
+): SyncCursor {
+	return {
+		provider: "bgm",
+		phase: "fetch",
+		subjectType: nextSubjectType,
+		offset: 0,
+		partialObjectKey: partialKeyBgm(cfg.userId, nextSubjectType),
+		budgetRemaining: budget,
+	};
+}
+
+export async function syncBangumiIncremental(
 	bucket: R2Bucket,
 	env: AgwBindings,
 	manifest: AgwManifest,
 	budget: number,
-	cursor?: import("@anime/types").SyncCursor,
-): Promise<{ budget: number; cursor?: import("@anime/types").SyncCursor }> {
+	cursor?: SyncCursor,
+): Promise<{ budget: number; cursor?: SyncCursor }> {
 	const cfg = manifest.bangumi!;
 	const upstream =
 		env.AGW_UPSTREAM_BGM?.replace(/\/$/, "") || "https://api.bgm.tv";
 	const types = cfg.subjectTypes;
 	let typeIdx = 0;
-	if (cursor?.subjectType) {
+	if (cursor?.subjectType !== undefined) {
 		typeIdx = Math.max(0, types.indexOf(cursor.subjectType));
 	}
 
 	for (let i = typeIdx; i < types.length && budget > 0; i++) {
 		const subjectType = types[i]!;
 		const partialKey = partialKeyBgm(cfg.userId, subjectType);
-		let offset = cursor?.offset ?? 0;
+		const resumeThisType =
+			cursor?.provider === "bgm" && cursor.subjectType === subjectType;
+		let offset = resumeThisType ? (cursor?.offset ?? 0) : 0;
 		let items =
 			(await r2GetJson<UserSubjectCollection[]>(bucket, partialKey)) ?? [];
+		let knownTotal: number | undefined;
 
 		while (budget > 0) {
-			const batch = await fetchBangumiCollectionsPage(
-				upstream,
-				cfg.userId,
-				subjectType,
-				BGM_COLLECTIONS_PAGE_LIMIT,
-				offset,
-				env.BANGUMI_ACCESS_TOKEN,
-			);
-			budget -= 1;
-			if (batch.length === 0 && items.length === 0) {
-				await publishSnapshot(
-					bucket,
-					bgmActivePointerKey(cfg.userId, subjectType),
-					partialKey,
-					[],
-					0,
+			let batch: UserSubjectCollection[];
+			let pageTotal: number;
+			try {
+				const page = await fetchBangumiCollectionsPageWithTotal(
+					upstream,
+					cfg.userId,
+					subjectType,
+					BGM_COLLECTIONS_PAGE_LIMIT,
+					offset,
+					env.BANGUMI_ACCESS_TOKEN,
+					{
+						collectedCount: items.length,
+						knownTotal,
+					},
 				);
-				cursor = undefined;
+				batch = page.data;
+				pageTotal = page.total;
+				if (page.total > 0) knownTotal = page.total;
+			} catch (err) {
+				cursor = await persistBgmFetchCheckpoint(
+					bucket,
+					partialKey,
+					items,
+					subjectType,
+					offset,
+					budget,
+				);
+				throw err;
+			}
+			budget -= 1;
+			const collectedBefore = items.length;
+
+			if (
+				shouldEndCollectionsPagination({
+					batch,
+					limit: BGM_COLLECTIONS_PAGE_LIMIT,
+					offset,
+					total: pageTotal,
+					knownTotal,
+					collectedCount: collectedBefore,
+				})
+			) {
+				if (batch.length > 0) items = items.concat(batch);
+				if (items.length === 0) {
+					await publishSnapshot(
+						bucket,
+						bgmActivePointerKey(cfg.userId, subjectType),
+						partialKey,
+						[],
+						0,
+					);
+					await bucket.delete(partialKey);
+				} else {
+					budget = await finishBangumiSubjectType(
+						bucket,
+						cfg,
+						subjectType,
+						partialKey,
+						items,
+						budget,
+					);
+				}
+				const nextType = types[i + 1];
+				if (nextType !== undefined && budget > 0) {
+					cursor = bgmCursorForNextSubjectType(cfg, nextType, budget);
+					await writeSyncCursor(bucket, cursor);
+				} else if (nextType === undefined) {
+					cursor = undefined;
+					await writeSyncCursor(bucket, null);
+				}
 				break;
+			}
+
+			if (batch.length === 0) {
+				cursor = await persistBgmFetchCheckpoint(
+					bucket,
+					partialKey,
+					items,
+					subjectType,
+					offset,
+					budget,
+				);
+				throw new Error(
+					`Bangumi collections empty page at offset ${offset} for subject_type ${subjectType}`,
+				);
 			}
 
 			items = items.concat(batch);
 			offset += BGM_COLLECTIONS_PAGE_LIMIT;
 
 			if (batch.length < BGM_COLLECTIONS_PAGE_LIMIT) {
-				await ensureImageIndexStubsForJson(bucket, "bgm", items);
-				await mergeBgmImageSourcesMap(bucket, items);
-				await mergeBgmNsfwFromCache(bucket, items);
-				const stored = await rewriteLazyCdnUrls(items, "bgm");
-				const published = await publishSnapshot(
+				budget = await finishBangumiSubjectType(
 					bucket,
-					bgmActivePointerKey(cfg.userId, subjectType),
+					cfg,
+					subjectType,
 					partialKey,
-					stored,
-					stored.length,
+					items,
+					budget,
 				);
-				if (published) {
-					await bucket.delete(partialKey);
-					budget = await syncBangumiImagesBudgeted(
-						bucket,
-						items,
-						budget,
-						cfg.userId,
-						subjectType,
-					);
+				const nextType = types[i + 1];
+				if (nextType !== undefined && budget > 0) {
+					cursor = bgmCursorForNextSubjectType(cfg, nextType, budget);
+					await writeSyncCursor(bucket, cursor);
+				} else if (nextType === undefined) {
+					cursor = undefined;
+					await writeSyncCursor(bucket, null);
 				}
-				cursor = undefined;
 				break;
 			}
 
-			await r2PutJson(bucket, partialKey, items);
-			cursor = {
-				provider: "bgm",
-				phase: "fetch",
+			cursor = await persistBgmFetchCheckpoint(
+				bucket,
+				partialKey,
+				items,
 				subjectType,
 				offset,
-				partialObjectKey: partialKey,
-				budgetRemaining: budget,
-			};
+				budget,
+			);
 			if (budget <= 0) return { budget, cursor };
 		}
-		if (cursor) return { budget, cursor };
+		if (budget <= 0) return { budget, cursor };
 	}
 	return { budget, cursor: undefined };
 }

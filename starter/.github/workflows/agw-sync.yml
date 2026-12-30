@@ -10,7 +10,7 @@ on:
       reset_sync:
         description: Clear R2 sync cursor and Bangumi partial pages (full resync)
         type: boolean
-        default: true
+        default: false
 
 concurrency:
   group: agw-portable-writer

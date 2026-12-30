@@ -1,6 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { bangumiFetchJson } from "../modules/anime/server/bangumi/http";
 
 const OUT = path.join(
 	path.dirname(fileURLToPath(import.meta.url)),
@@ -45,17 +46,14 @@ async function main() {
 		!userId &&
 		process.env.BANGUMI_ACCESS_TOKEN?.trim()
 	) {
-		const resp = await fetch("https://api.bgm.tv/v0/me", {
-			headers: {
-				Authorization: `Bearer ${process.env.BANGUMI_ACCESS_TOKEN.trim()}`,
-				Accept: "application/json",
-				"User-Agent": "Shigure-AnimeGateway/1.0",
-			},
-		});
-		if (!resp.ok) {
-			throw new Error(`Bangumi /v0/me ${resp.status}`);
-		}
-		const me = (await resp.json()) as { username?: string; id?: number };
+		const me = await bangumiFetchJson<{
+			username?: string;
+			id?: number;
+		}>(
+			"https://api.bgm.tv/v0/me",
+			{ token: process.env.BANGUMI_ACCESS_TOKEN.trim() },
+			{ provider: "bgm", phase: "manifest_me" },
+		);
 		userId = me.username?.trim() || (me.id != null ? String(me.id) : "");
 	}
 	if (!userId) {
