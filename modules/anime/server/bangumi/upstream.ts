@@ -33,11 +33,21 @@ export async function fetchBangumiCollectionsPageWithTotal(
 		"User-Agent": "Shigure-AnimeGateway/1.0",
 	};
 	if (token) headers.Authorization = `Bearer ${token}`;
-	const resp = await fetch(url, { headers });
-	if (!resp.ok) {
-		const detail = (await resp.text()).slice(0, 200);
+	const maxAttempts = 4;
+	let resp: Response | undefined;
+	let detail = "";
+	for (let attempt = 0; attempt < maxAttempts; attempt++) {
+		resp = await fetch(url, { headers });
+		if (resp.ok) break;
+		detail = (await resp.text()).slice(0, 200);
+		if (resp.status < 500 || resp.status > 599 || attempt === maxAttempts - 1) {
+			break;
+		}
+		await sleep(1500 * (attempt + 1));
+	}
+	if (!resp?.ok) {
 		throw new Error(
-			`Bangumi upstream ${resp.status}${detail ? `: ${detail}` : ""}`,
+			`Bangumi upstream ${resp?.status ?? 0}${detail ? `: ${detail}` : ""}`,
 		);
 	}
 	const payload = (await resp.json()) as {
