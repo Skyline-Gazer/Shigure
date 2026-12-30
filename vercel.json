@@ -51,6 +51,10 @@
     {
       "source": "/agw/bgm/firstpages/:hash([a-f0-9]{64}).json",
       "destination": "https://shigure-integration-preview.r7a.workers.dev/agw/bgm/firstpages/:hash.json"
+    },
+    {
+      "source": "/agw/cdn/bgm/:imageId([a-f0-9]{64})",
+      "destination": "https://shigure-integration-preview.r7a.workers.dev/agw/cdn/bgm/:imageId"
     }
   ]
 }

@@ -36,7 +36,10 @@
     "test:browser": "playwright test",
     "test:joint-browser": "playwright test -c playwright.joint.config.ts",
     "test:export-browser": "playwright test -c playwright.export.config.ts",
-    "test:integration-preview-browser": "playwright test -c playwright.integration-preview.config.ts"
+    "test:integration-preview-browser": "playwright test -c playwright.integration-preview.config.ts",
+    "test:bgm-images-browser": "playwright test -c playwright.bgm-images.config.ts",
+    "agw:preview-public-layer": "npx tsx scripts/build-integration-preview-public-layer.ts",
+    "agw:dry-run-bgm-image-migration": "npx tsx scripts/dry-run-bgm-public-image-migration.ts"
   },
   "dependencies": {
     "@astrojs/check": "^0.9.12",

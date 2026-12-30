@@ -9,6 +9,8 @@ export default defineConfig({
 	testIgnore: [
 		"**/JointTaxonomySwup.spec.ts",
 		"**/ExportPreviewAcceptance.spec.ts",
+		"**/AgwP1BgmImageAcceptance.spec.ts",
+		"**/IntegrationPreviewBgmImages.spec.ts",
 	],
 	timeout: 90000,
 	expect: { timeout: 10000 },

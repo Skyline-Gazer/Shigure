@@ -10,6 +10,7 @@ import {
 	indexObjectKey,
 	manifestKey,
 } from "../publish/bgm-public";
+import { resolveBgmPublicLayerRoot } from "../publish/bgm-public-layer";
 import { r2GetJson } from "../r2-store";
 import { jsonError } from "../response";
 import {
@@ -42,7 +43,11 @@ export async function serveBgmPublicManifest(
 	if (!userId || !bucket) {
 		return jsonError(503, "Bangumi public data unavailable.");
 	}
-	const data = await r2GetJson<BgmPublicManifest>(bucket, manifestKey(userId));
+	const layerRoot = resolveBgmPublicLayerRoot(env);
+	const data = await r2GetJson<BgmPublicManifest>(
+		bucket,
+		manifestKey(userId, layerRoot),
+	);
 	if (!data) return jsonError(404, "Manifest not found.");
 	const etag = manifestEtag(data.revision);
 	if (!etag) return jsonError(500, "Invalid manifest revision.");
@@ -52,6 +57,7 @@ export async function serveBgmPublicManifest(
 		bucket,
 		userId,
 		data,
+		layerRoot,
 	);
 	const raw = JSON.stringify(enriched);
 	return new Response(raw, {
@@ -80,7 +86,8 @@ export async function serveBgmPublicIndex(
 	if (!etag) return jsonError(400, "Invalid index hash.");
 	const notModified = maybeNotModified(request, etag);
 	if (notModified) return notModified;
-	const key = indexObjectKey(userId, hash);
+	const layerRoot = resolveBgmPublicLayerRoot(env);
+	const key = indexObjectKey(userId, hash, layerRoot);
 	const data = await r2GetJson<BgmPublicIndex>(bucket, key);
 	if (!data) return jsonError(404, "Index not found.");
 	const body = JSON.stringify(data);
@@ -110,7 +117,8 @@ export async function serveBgmPublicChunk(
 	if (!etag) return jsonError(400, "Invalid chunk hash.");
 	const notModified = maybeNotModified(request, etag);
 	if (notModified) return notModified;
-	const key = chunkObjectKey(userId, hash);
+	const layerRoot = resolveBgmPublicLayerRoot(env);
+	const key = chunkObjectKey(userId, hash, layerRoot);
 	const data = await r2GetJson<BgmPublicChunk>(bucket, key);
 	if (!data) return jsonError(404, "Chunk not found.");
 	const body = JSON.stringify(data);
@@ -140,7 +148,8 @@ export async function serveBgmPublicFirstPage(
 	if (!etag) return jsonError(400, "Invalid first-page hash.");
 	const notModified = maybeNotModified(request, etag);
 	if (notModified) return notModified;
-	const key = firstPageObjectKey(userId, hash);
+	const layerRoot = resolveBgmPublicLayerRoot(env);
+	const key = firstPageObjectKey(userId, hash, layerRoot);
 	const data = await r2GetJson<BgmPublicFirstPage>(bucket, key);
 	if (!data) return jsonError(404, "First page not found.");
 	const body = JSON.stringify(data);

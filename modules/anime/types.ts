@@ -27,6 +27,8 @@ export type AgwBindings = {
 	BGM_PUBLIC_GC_DRY_RUN?: string;
 	/** When "1", block cron/sync and all R2 writes (integration preview Worker). */
 	INTEGRATION_PREVIEW?: string;
+	/** R2 key root for Bangumi public layer objects (default `public/bgm`). */
+	BGM_PUBLIC_LAYER_ROOT?: string;
 };
 
 export type SnapshotPointer = {
