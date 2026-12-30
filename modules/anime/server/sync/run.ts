@@ -298,6 +298,7 @@ async function resetBangumiPortableFetchState(
 	await writeSyncCursor(bucket, null);
 	for (const subjectType of cfg.subjectTypes) {
 		await bucket.delete(partialKeyBgm(cfg.userId, subjectType));
+		await bucket.delete(bgmStubBackfillKey(cfg.userId, subjectType));
 	}
 	console.log(
 		JSON.stringify({
@@ -354,10 +355,11 @@ async function backfillBangumiImageStubsPage(
 	await ensureImageIndexStubsForJson(bucket, "bgm", batch);
 	await mergeBgmImageSourcesMap(bucket, batch);
 
-	const nextOffset = state.offset + 50;
+	const nextOffset = state.offset + BGM_COLLECTIONS_PAGE_LIMIT;
 	const targetTotal = Math.max(total, expectedTotal);
 	const done =
-		batch.length < 50 || (targetTotal > 0 && nextOffset >= targetTotal);
+		batch.length < BGM_COLLECTIONS_PAGE_LIMIT ||
+		(targetTotal > 0 && nextOffset >= targetTotal);
 	await r2PutJson(bucket, key, {
 		offset: nextOffset,
 		done,
