@@ -1,6 +1,8 @@
-type Patch<T> = T extends readonly unknown[] ? T : T extends object
-	? { [K in keyof T]?: Patch<T[K]> }
-	: T;
+type Patch<T> = T extends readonly unknown[]
+	? T
+	: T extends object
+		? { [K in keyof T]?: Patch<T[K]> }
+		: T;
 
 function record(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null && !Array.isArray(value);

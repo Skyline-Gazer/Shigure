@@ -15,6 +15,7 @@ function object(value) {
 }
 if (!object(config)) throw new Error(file + ": expected a mapping");
 for (const key of Object.keys(config)) {
+	if (key === "fontsList" && Array.isArray(config[key])) continue;
 	if (!Object.hasOwn(modules, key) || !object(config[key])) {
 		throw new Error(file + ": invalid section " + key);
 	}
@@ -26,6 +27,19 @@ if (Object.hasOwn(config.site?.navbar ?? {}, "title")) throw new Error("Use site
 const size = config.site?.pagination?.postsPerPage;
 if (size !== undefined && (!Number.isSafeInteger(size) || size < 1)) {
 	throw new Error(file + ": postsPerPage must be a positive integer");
+}
+
+const provider = config.comments?.type;
+const required = {
+	twikoo: ["envId"], waline: ["serverURL"], artalk: ["server"],
+	giscus: ["repo", "repoId", "category", "categoryId"], disqus: ["shortname"],
+};
+if (Object.hasOwn(required, provider)) {
+	for (const key of required[provider]) {
+		if (!config.comments[provider]?.[key]?.trim?.()) {
+			throw new Error(file + ": missing comments." + provider + "." + key);
+		}
+	}
 }
 
 function literal(value) {
@@ -47,17 +61,22 @@ for (const [section, name] of Object.entries(modules)) {
 		if (Object.hasOwn(config, section)) throw new Error("Missing defaults for " + section);
 		continue;
 	}
-	if (!Object.hasOwn(config, section)) {
-		outputs.set(path, 'export * from "' + base + '";\n');
-		continue;
+	const lines = ['export * from "' + base + '";'];
+	if (Object.hasOwn(config, section)) {
+		lines.push('import { ' + name + ' as defaults } from "' + base + '";',
+			'import { mergeTheme } from "../utils/merge-theme";');
+		let expression = "mergeTheme(defaults, " + literal(config[section]) + ")";
+		if (section === "display") {
+			lines.push('import { resolveDisplaySettingsConfig } from "../utils/display-settings-utils";');
+			expression = "resolveDisplaySettingsConfig(" + expression + ")";
+		}
+		lines.push("export const " + name + ": typeof defaults = " + expression + ";");
 	}
-	const source = [
-		'export * from "' + base + '";',
-		'import { ' + name + ' as defaults } from "' + base + '";',
-		'import { mergeTheme } from "../utils/merge-theme";',
-		'export const ' + name + ': typeof defaults = mergeTheme(defaults, ' + literal(config[section]) + ');',
-	].join("\n");
-	outputs.set(path, source + "\n");
+	if (section === "fonts" && config.fontsList) {
+		lines.push('import type { fontsList as originalFonts } from "' + base + '";',
+			"export const fontsList: typeof originalFonts = " + literal(config.fontsList) + ";");
+	}
+	outputs.set(path, lines.join("\n") + "\n");
 }
 
 // Check only generated inputs against the theme's own TypeScript contracts.

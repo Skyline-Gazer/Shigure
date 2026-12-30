@@ -2,7 +2,7 @@ site:
   themeColor: { hue: 215 }
   pagination: { postsPerPage: 8 }
   bangumi:
-    userId: "821993"
+    userId: "123456"
     nsfw: hide
 navigation:
   links:
@@ -17,5 +17,7 @@ wallpaper:
     homeText: { title: Independent Garden }
 comments:
   type: none
+  disqus: { shortname: garden-example }
+display: { enable: false }
 analytics:
   googleAnalyticsId: ""

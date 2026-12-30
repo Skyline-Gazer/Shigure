@@ -25,6 +25,15 @@ if node scripts/compile-theme.mjs > error.log 2>&1; then exit 1; fi
 grep -q userID error.log || { cat error.log; exit 1; }
 mv valid.yaml config/theme.yaml
 SITE_URL=https://garden.example pnpm build
+pnpm exec tsx -e '
+import { commentConfig, displaySettingsConfig, siteConfig } from "./src/config";
+import assert from "node:assert/strict";
+assert.equal(commentConfig.disqus.shortname, "garden-example");
+assert.equal(commentConfig.type, "none");
+assert.equal(displaySettingsConfig.layoutSwitchable, false);
+assert.equal(siteConfig.pagination.postsPerPage, 8);
+'
+grep -q '123456' src/constants/anime-gateway-manifest.json
 grep -q GardenHome dist/index.html
 node --input-type=commonjs -e '
 const c = require("./src/constants/browser-config.json");
