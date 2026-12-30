@@ -2,6 +2,7 @@ import {
 	DeleteObjectCommand,
 	GetObjectCommand,
 	HeadObjectCommand,
+	ListObjectsV2Command,
 	PutObjectCommand,
 	S3Client,
 } from "@aws-sdk/client-s3";
@@ -138,6 +139,33 @@ export class S3R2Bucket {
 		await this.#client.send(
 			new DeleteObjectCommand({ Bucket: this.#bucket, Key: key }),
 		);
+	}
+
+	/** R2-compatible listing for portable writer (BGM public GC). */
+	async list(options: {
+		prefix?: string;
+		limit?: number;
+		cursor?: string;
+	}): Promise<R2Objects> {
+		const res = await this.#client.send(
+			new ListObjectsV2Command({
+				Bucket: this.#bucket,
+				Prefix: options.prefix,
+				MaxKeys: options.limit,
+				ContinuationToken: options.cursor,
+			}),
+		);
+		const objects = (res.Contents ?? [])
+			.map((entry) => entry.Key)
+			.filter((key): key is string => typeof key === "string" && key.length > 0)
+			.map((key) => ({ key }) as R2Object);
+		return {
+			objects,
+			truncated: res.IsTruncated === true,
+			...(res.IsTruncated && res.NextContinuationToken
+				? { cursor: res.NextContinuationToken }
+				: {}),
+		};
 	}
 }
 
