@@ -5,9 +5,9 @@
 1. **Publish**: `publishBgmPublicCategory` did not run `rewriteLazyCdnUrls` before hashing (fixed).
 2. **CDN 1101**: `cachedResponse` returned the same `Response` instance passed to `cache.put`, after the Cache API consumed its body → Cloudflare **error 1101** on first image hit; repeat requests **HIT-L1** (fixed: separate `ArrayBuffer` bodies; `cache.put` failures are non-fatal).
 3. **Content addressing**: Serve-time JSON rewrite broke immutable hash/ETag (fixed: rewrite only at publish; serve returns R2 bytes verbatim).
-4. **Preview isolation**: Integration Preview now reads `public/bgm-integration-preview/` (not production `public/bgm/`).
+4. **Preview isolation**: Integration Preview reads `public/bgm-integration-preview/`. Preview publisher skips `mergeBgmImageSourcesMap` and `createWriteGuardedBucket` blocks writes outside `public/bgm-integration-preview/` (production meta remains read-only).
 
-## Dry-run (read-only, 2026-12-30)
+## Dry-run (read-only)
 
 Command:
 
@@ -15,31 +15,35 @@ Command:
 pnpm agw:dry-run-bgm-image-migration
 ```
 
-Example output:
+Uses the same path as production publish: `mergeBgmNsfwFromCache`, `rewriteLazyCdnUrls`, content-addressed chunk/index/firstpage checks, manifest revision hash. Image stats use **separate** index vs entity existence (`meta/bgm/images/*` then `images/bgm/*` object keys); index presence does **not** count as entity presence.
+
+Example fields:
 
 ```json
 {
-  "userId": "821993",
-  "productionLayer": "public/bgm",
-  "upstreamImageUrlFieldsSeen": 2835,
-  "collectionItemsWithImageFieldChanges": 567,
-  "estimatedNewChunkObjects": 6,
-  "estimatedNewIndexObjects": 1,
-  "estimatedNewFirstPageObjects": 1,
-  "estimatedManifestWritesIfPublished": 1,
-  "imageIndexOrObjectHeadHitsAmongRewrittenUrls": "run with live R2 head; reuse via meta/bgm/images + images/bgm/*"
+  "upstreamHttpsImageFieldCount": 0,
+  "uniqueUpstreamImageIds": 0,
+  "uniqueRewrittenGatewayImageIds": 0,
+  "imageIndexExistsCount": 0,
+  "imageEntityExistsCount": 0,
+  "imageIndexOnlyMissingEntityCount": 0,
+  "imageMissingIndexCount": 0,
+  "estimatedNewChunkPuts": 0,
+  "estimatedReusedChunks": 0,
+  "estimatedNewIndexPuts": 0,
+  "estimatedNewFirstPagePuts": 0,
+  "estimatedReusedFirstPages": 0,
+  "estimatedManifestPuts": 0,
+  "estimatedNewJsonObjects": 0,
+  "estimatedReusedJsonObjects": 0
 }
 ```
 
-Interpretation:
-
-- **~567** collection rows get gateway image fields on republish (all categories).
-- **6** new chunk objects (anime category, content-addressed slots) when hashes change; indexes/firstpage/manifest revision update once per publish.
-- **Image bytes**: no full re-download; CDN uses existing `images/bgm/*` + `meta/bgm/images/*` when present; otherwise worker backfill (production only).
+Wrangler 4.166+ has no `r2 object head`; scripts use a piped `r2 object get` probe (`scripts/lib/wrangler-r2-bucket.ts`) and do not treat auth/network/cli errors as “missing object”.
 
 ## Integration Preview isolated layer
 
-Build (writes **only** `public/bgm-integration-preview/`, not production):
+Build (writes **only** under `public/bgm-integration-preview/`, double publish — second pass must perform **0** puts):
 
 ```bash
 pnpm agw:preview-public-layer
@@ -64,6 +68,14 @@ Worker vars: `BGM_PUBLIC_LAYER_ROOT=public/bgm-integration-preview`, `INTEGRATIO
    ```
 
 4. **Rollback**: copy `manifest.prev.json` over `manifest.json` (existing atomic publish pattern); prior chunk/firstpage objects remain for grace GC.
+
+## Vercel Preview browser acceptance (optional CI-adjacent)
+
+```bash
+VERCEL_PREVIEW_BASE_URL=https://<preview-host> pnpm test:bgm-images-browser
+```
+
+Separate Playwright config (`playwright.bgm-images.config.ts`, retries 0); not wired into default `pnpm test`.
 
 ## Cache observability
 

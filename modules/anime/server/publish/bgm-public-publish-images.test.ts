@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { UserSubjectCollection } from "@/types/bangumi";
 import { imageIdFromUrl } from "../image-core";
+import { bgmImageSourcesKey } from "../r2-store";
+import { BGM_PUBLIC_INTEGRATION_PREVIEW_ROOT } from "./bgm-public-layer";
 import {
 	buildFirstPageVisible,
 	buildPublicCategory,
@@ -173,6 +175,15 @@ describe("bgm public publish image URLs", () => {
 		}
 		expect(chunkMedium).toBe(expected);
 		expect(firstMedium).toBe(expected);
+	});
+
+	it("integration preview publish does not write shared image_sources map", async () => {
+		const items = [itemWithLainUrl(7)];
+		const { bucket, keys } = mockPublishBucket();
+		await publishBgmPublicCategory(bucket, "u-prev", 2, items, {
+			layerRoot: BGM_PUBLIC_INTEGRATION_PREVIEW_ROOT,
+		});
+		expect(keys.has(bgmImageSourcesKey())).toBe(false);
 	});
 
 	it("buildFirstPageVisible follows rewritten items when passed pre-rewritten", async () => {

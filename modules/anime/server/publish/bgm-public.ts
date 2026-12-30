@@ -2,6 +2,7 @@ import type { CollectionType, UserSubjectCollection } from "@/types/bangumi";
 import { mergeBgmImageSourcesMap, rewriteLazyCdnUrls } from "../images";
 import { r2GetJson, r2PutJson } from "../r2-store";
 import {
+	BGM_PUBLIC_INTEGRATION_PREVIEW_ROOT,
 	BGM_PUBLIC_LAYER_DEFAULT_ROOT,
 	publicPrefixFor,
 } from "./bgm-public-layer";
@@ -261,8 +262,10 @@ export async function publishBgmPublicCategory(
 	options?: PublishBgmPublicOptions,
 ): Promise<PublishBgmPublicResult> {
 	const layerRoot = options?.layerRoot ?? BGM_PUBLIC_LAYER_DEFAULT_ROOT;
-	// Keep source map keyed by upstream URLs for CDN miss resolution (before rewrite).
-	await mergeBgmImageSourcesMap(bucket, items);
+	// Integration preview must not write shared production meta (image_sources, etc.).
+	if (layerRoot !== BGM_PUBLIC_INTEGRATION_PREVIEW_ROOT) {
+		await mergeBgmImageSourcesMap(bucket, items);
+	}
 	const publishItems = await rewriteLazyCdnUrls(items, "bgm");
 
 	const catKey = categoryKeyBySubjectType[subjectType];

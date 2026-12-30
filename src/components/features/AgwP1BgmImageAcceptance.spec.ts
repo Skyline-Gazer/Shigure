@@ -151,13 +151,26 @@ test.describe("AGW P1 Bangumi image acceptance", () => {
 		await filterBtn.click({ timeout: 30000 });
 		await page.waitForTimeout(1500);
 		const imgs = page.locator(".media-grid img[alt]");
-		const n = Math.min(await imgs.count(), 20);
+		const total = await imgs.count();
+		expect(total, "filtered tab must show at least one card").toBeGreaterThan(
+			0,
+		);
+		const n = Math.min(total, 20);
+		const srcs: string[] = [];
 		for (let i = 0; i < n; i++) {
 			const src = await imgs.nth(i).getAttribute("src");
-			if (src)
-				expect(AGW_IMG_RE.test(src) || src.startsWith("/agw/cdn/bgm/")).toBe(
-					true,
-				);
+			expect(src, `card ${i} missing src`).toBeTruthy();
+			srcs.push(src!);
+			expect(AGW_IMG_RE.test(src!) || src!.startsWith("/agw/cdn/bgm/")).toBe(
+				true,
+			);
+		}
+		const decoded = await probeMediumUrls(page, srcs);
+		for (const p of decoded) {
+			expect(p.status, p.url).toBeGreaterThanOrEqual(200);
+			expect(p.status, p.url).toBeLessThan(400);
+			expect(p.contentType).toMatch(/image\//);
+			expect(p.naturalWidth, p.url).toBeGreaterThan(0);
 		}
 		expect(lain).toEqual([]);
 	});

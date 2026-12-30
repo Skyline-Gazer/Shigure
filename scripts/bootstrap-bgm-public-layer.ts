@@ -2,11 +2,6 @@
  * One-off: publish public/bgm/{userId}/ from existing R2 snapshots (no upstream sync).
  * Requires `wrangler` auth and anime-cache bucket access.
  */
-import { execFile } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { promisify } from "node:util";
 import { publishBgmPublicCategory } from "../modules/anime/server/publish/bgm-public";
 import {
 	bgmNsfwSubjectCacheKey,
@@ -20,89 +15,7 @@ import type { UserSubjectCollection } from "../src/types/bangumi";
 import animeGatewayManifest from "../src/constants/anime-gateway-manifest.json" with {
 	type: "json",
 };
-
-const execFileAsync = promisify(execFile);
-const BUCKET = "anime-cache";
-const WRANGLER = join(process.cwd(), "node_modules", ".bin", "wrangler");
-
-class WranglerR2Bucket {
-	#dir: string;
-	#getCache = new Map<string, string>();
-
-	constructor() {
-		this.#dir = mkdtempSync(join(tmpdir(), "bgm-public-bootstrap-"));
-	}
-
-	async head(key: string): Promise<R2Object | null> {
-		try {
-			await execFileAsync(WRANGLER, [
-				"r2",
-				"object",
-				"head",
-				`${BUCKET}/${key}`,
-				"--remote",
-			]);
-			return {} as R2Object;
-		} catch {
-			return null;
-		}
-	}
-
-	async get(key: string): Promise<R2ObjectBody | null> {
-		const cached = this.#getCache.get(key);
-		if (cached !== undefined) {
-			return {
-				text: async () => cached,
-				json: async () => JSON.parse(cached) as unknown,
-			} as unknown as R2ObjectBody;
-		}
-		const out = join(this.#dir, `get-${key.replace(/[/\\]/g, "_")}.json`);
-		try {
-			await execFileAsync(WRANGLER, [
-				"r2",
-				"object",
-				"get",
-				`${BUCKET}/${key}`,
-				"--remote",
-				"--file",
-				out,
-			]);
-			const text = readFileSync(out, "utf8");
-			this.#getCache.set(key, text);
-			return {
-				text: async () => text,
-				json: async () => JSON.parse(text) as unknown,
-			} as unknown as R2ObjectBody;
-		} catch {
-			return null;
-		}
-	}
-
-	async put(
-		key: string,
-		value: string | ArrayBuffer | ArrayBufferView,
-		_options?: R2PutOptions,
-	): Promise<void> {
-		const body = typeof value === "string" ? value : JSON.stringify(value);
-		const out = join(this.#dir, `put-${Date.now()}.json`);
-		writeFileSync(out, body);
-		await execFileAsync(WRANGLER, [
-			"r2",
-			"object",
-			"put",
-			`${BUCKET}/${key}`,
-			"--remote",
-			"--file",
-			out,
-			"--content-type",
-			"application/json; charset=utf-8",
-		]);
-	}
-
-	dispose(): void {
-		rmSync(this.#dir, { recursive: true, force: true });
-	}
-}
+import { WranglerR2Bucket } from "./lib/wrangler-r2-bucket";
 
 async function prefetchNsfwEntries(
 	bucket: WranglerR2Bucket,
@@ -132,8 +45,8 @@ async function main(): Promise<void> {
 		console.error("[bootstrap] Bangumi not configured in manifest.");
 		process.exit(1);
 	}
-	const bucket = new WranglerR2Bucket() as unknown as R2Bucket;
-	const wranglerBucket = bucket as unknown as WranglerR2Bucket;
+	const wranglerBucket = new WranglerR2Bucket();
+	const bucket = wranglerBucket as unknown as R2Bucket;
 	let totalChunks = 0;
 	let totalIndexes = 0;
 	let manifestWrites = 0;

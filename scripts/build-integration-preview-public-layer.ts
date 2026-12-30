@@ -1,9 +1,6 @@
 /**
  * Publish rewritten Bangumi public layer under public/bgm-integration-preview/
  * from existing production snapshots (read-only on meta/bgm + public/bgm production manifest).
- *
- * Does NOT modify public/bgm/{userId}/, active pointers, or GC state.
- * Reuses global images/bgm/* and meta/bgm/images/* (no full image re-download).
  */
 import { publishBgmPublicCategory } from "../modules/anime/server/publish/bgm-public";
 import { BGM_PUBLIC_INTEGRATION_PREVIEW_ROOT } from "../modules/anime/server/publish/bgm-public-layer";
@@ -16,7 +13,49 @@ import type { UserSubjectCollection } from "../src/types/bangumi";
 import animeGatewayManifest from "../src/constants/anime-gateway-manifest.json" with {
 	type: "json",
 };
+import { createWriteGuardedBucket } from "./lib/r2-write-guard";
 import { WranglerR2Bucket } from "./lib/wrangler-r2-bucket";
+
+async function publishOnce(
+	bucket: R2Bucket,
+	userId: string,
+	subjectTypes: number[],
+): Promise<{
+	chunkPuts: number;
+	indexPuts: number;
+	firstPagePuts: number;
+	manifestPuts: number;
+}> {
+	let chunkPuts = 0;
+	let indexPuts = 0;
+	let firstPagePuts = 0;
+	let manifestPuts = 0;
+
+	for (const subjectType of subjectTypes) {
+		const pointerKey = bgmActivePointerKey(userId, subjectType);
+		const snap = await readActiveSnapshot<UserSubjectCollection[]>(
+			bucket,
+			pointerKey,
+		);
+		if (!snap?.data?.length) continue;
+		await mergeBgmNsfwFromCache(bucket, snap.data);
+		const result = await publishBgmPublicCategory(
+			bucket,
+			userId,
+			subjectType,
+			snap.data,
+			{ layerRoot: BGM_PUBLIC_INTEGRATION_PREVIEW_ROOT },
+		);
+		chunkPuts += result.wroteChunks;
+		indexPuts += result.wroteIndexes;
+		firstPagePuts += result.wroteFirstPages;
+		if (result.wroteManifest) manifestPuts += 1;
+		console.log(
+			`[preview-public] subject_${subjectType} wroteChunks=${result.wroteChunks} reusedChunks=${result.reusedChunks} wroteIndex=${result.wroteIndexes} wroteFirstPages=${result.wroteFirstPages} manifest=${result.wroteManifest}`,
+		);
+	}
+	return { chunkPuts, indexPuts, firstPagePuts, manifestPuts };
+}
 
 async function main(): Promise<void> {
 	const cfg = animeGatewayManifest.bangumi;
@@ -25,38 +64,42 @@ async function main(): Promise<void> {
 		process.exit(1);
 	}
 
-	const bucket = new WranglerR2Bucket() as unknown as R2Bucket;
-	const wrangler = bucket as unknown as WranglerR2Bucket;
+	const inner = new WranglerR2Bucket();
+	const bucket = createWriteGuardedBucket(inner as unknown as R2Bucket, [
+		`${BGM_PUBLIC_INTEGRATION_PREVIEW_ROOT}/`,
+	]);
 
 	try {
 		console.log(
 			`[preview-public] layer=${BGM_PUBLIC_INTEGRATION_PREVIEW_ROOT} user=${cfg.userId}`,
 		);
-		for (const subjectType of cfg.subjectTypes) {
-			const pointerKey = bgmActivePointerKey(cfg.userId, subjectType);
-			const snap = await readActiveSnapshot<UserSubjectCollection[]>(
-				bucket,
-				pointerKey,
+		const pass1 = await publishOnce(bucket, cfg.userId, cfg.subjectTypes);
+		inner.resetPutLog();
+		const pass2 = await publishOnce(bucket, cfg.userId, cfg.subjectTypes);
+		const secondPassPuts = inner.putLog.length;
+
+		console.log(
+			JSON.stringify(
+				{
+					pass1,
+					pass2,
+					secondPassWranglerPutCount: secondPassPuts,
+					secondPassPutKeys: inner.putLog,
+				},
+				null,
+				2,
+			),
+		);
+
+		if (secondPassPuts !== 0) {
+			console.error(
+				`[preview-public] FAIL: expected 0 R2 puts on unchanged second publish, got ${secondPassPuts}`,
 			);
-			if (!snap?.data?.length) {
-				console.log(`[preview-public] skip subject_${subjectType} (no snapshot)`);
-				continue;
-			}
-			await mergeBgmNsfwFromCache(bucket, snap.data);
-			const result = await publishBgmPublicCategory(
-				bucket,
-				cfg.userId,
-				subjectType,
-				snap.data,
-				{ layerRoot: BGM_PUBLIC_INTEGRATION_PREVIEW_ROOT },
-			);
-			console.log(
-				`[preview-public] subject_${subjectType} wroteChunks=${result.wroteChunks} reusedChunks=${result.reusedChunks} wroteIndex=${result.wroteIndexes} wroteFirstPages=${result.wroteFirstPages} manifest=${result.wroteManifest}`,
-			);
+			process.exit(1);
 		}
-		console.log("[preview-public] done");
+		console.log("[preview-public] done (second pass 0 puts)");
 	} finally {
-		wrangler.dispose();
+		inner.dispose();
 	}
 }
 
