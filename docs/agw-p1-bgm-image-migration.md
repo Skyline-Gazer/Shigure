@@ -15,7 +15,7 @@ Command:
 pnpm agw:dry-run-bgm-image-migration
 ```
 
-Uses the same path as production publish: `mergeBgmNsfwFromCache`, `rewriteLazyCdnUrls`, content-addressed chunk/index/firstpage checks, manifest revision hash. Image stats use **separate** index vs entity existence (`meta/bgm/images/*` then `images/bgm/*` object keys); index presence does **not** count as entity presence.
+Uses the same path as production publish: `mergeBgmNsfwFromCache`, `rewriteLazyCdnUrls`, content-addressed chunk/index/firstpage checks, manifest revision hash. Image stats use **separate** index vs entity existence (`meta/bgm/images/*` then `bgm/images/*` object keys) via the Cloudflare R2 list API (no per-object Wrangler GET). Index presence does **not** count as entity presence.
 
 Example fields:
 

@@ -120,7 +120,9 @@ function isVisible(item: UserSubjectCollection): boolean {
 	return item.subject?.nsfw === false;
 }
 
-function collectionStats(items: UserSubjectCollection[]): Record<string, number> {
+export function collectionStats(
+	items: UserSubjectCollection[],
+): Record<string, number> {
 	const stats: Record<string, number> = {
 		"1": 0,
 		"2": 0,
@@ -133,6 +135,55 @@ function collectionStats(items: UserSubjectCollection[]): Record<string, number>
 		if (k in stats) stats[k] += 1;
 	}
 	return stats;
+}
+
+export type ComputedBgmPublicCategory = {
+	catKey: string;
+	publishItems: UserSubjectCollection[];
+	categoryRef: BgmPublicCategoryRef;
+	index: BgmPublicIndex;
+	chunks: Map<string, BgmPublicChunk>;
+	indexHash: string;
+	firstPage: { body: BgmPublicFirstPage; hash: string } | null;
+};
+
+/** Shared with dry-run: rewrite, hashes, and manifest category ref (incl. stats / visibleStats). */
+export async function computeBgmPublicCategory(
+	items: UserSubjectCollection[],
+	subjectType: number,
+): Promise<ComputedBgmPublicCategory | null> {
+	const catKey = categoryKeyBySubjectType[subjectType];
+	if (!catKey) return null;
+
+	const publishItems = await rewriteLazyCdnUrls(items, "bgm");
+	const { index, chunks, indexHash } = await buildPublicCategory(
+		publishItems,
+		subjectType,
+	);
+	const visibleItems = publishItems.filter(isVisible);
+	const firstPage =
+		catKey === "anime"
+			? await buildFirstPageVisible(publishItems, subjectType)
+			: null;
+	const categoryRef: BgmPublicCategoryRef = {
+		subjectType,
+		indexHash,
+		total: publishItems.length,
+		visible: visibleItems.length,
+		stats: collectionStats(items),
+		visibleStats: collectionStats(visibleItems),
+		firstPageHash: firstPage?.hash,
+	};
+
+	return {
+		catKey,
+		publishItems,
+		categoryRef,
+		index,
+		chunks,
+		indexHash,
+		firstPage,
+	};
 }
 
 function slimCard(item: UserSubjectCollection): BgmPublicChunkCard {
@@ -266,10 +317,8 @@ export async function publishBgmPublicCategory(
 	if (layerRoot !== BGM_PUBLIC_INTEGRATION_PREVIEW_ROOT) {
 		await mergeBgmImageSourcesMap(bucket, items);
 	}
-	const publishItems = await rewriteLazyCdnUrls(items, "bgm");
-
-	const catKey = categoryKeyBySubjectType[subjectType];
-	if (!catKey) {
+	const computed = await computeBgmPublicCategory(items, subjectType);
+	if (!computed) {
 		return {
 			wroteManifest: false,
 			wroteIndexes: 0,
@@ -280,26 +329,14 @@ export async function publishBgmPublicCategory(
 			reusedFirstPage: false,
 		};
 	}
-
-	const { index, chunks, indexHash } = await buildPublicCategory(
-		publishItems,
-		subjectType,
-	);
-	const visibleItems = publishItems.filter(isVisible);
-	const visible = visibleItems.length;
-	const firstPage =
-		catKey === "anime"
-			? await buildFirstPageVisible(publishItems, subjectType)
-			: null;
-	const categoryRef: BgmPublicCategoryRef = {
-		subjectType,
+	const {
+		catKey,
+		categoryRef,
+		index,
+		chunks,
 		indexHash,
-		total: publishItems.length,
-		visible,
-		stats: collectionStats(items),
-		visibleStats: collectionStats(visibleItems),
-		firstPageHash: firstPage?.hash,
-	};
+		firstPage,
+	} = computed;
 
 	const prevManifest = await r2GetJson<BgmPublicManifest>(
 		bucket,

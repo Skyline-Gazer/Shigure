@@ -1,31 +1,23 @@
 /**
- * Production Bangumi public layer migration dry-run (read-only R2 via wrangler).
+ * Production Bangumi public layer migration dry-run (read-only).
+ * JSON/content writes: measured via shared publish planner + R2 list API.
+ * Images: measured via prefix list (no per-object Wrangler GET).
  */
-import { mergeBgmNsfwFromCache } from "../modules/anime/server/bangumi/nsfw";
 import { collectUniqueBgmImageIds } from "../modules/anime/server/bgm-image-ids";
+import { mergeBgmNsfwFromCache } from "../modules/anime/server/bangumi/nsfw";
 import { isAllowedImageUrl } from "../modules/anime/server/image-core";
-import type { ImageIndexEntry } from "../modules/anime/server/images";
+import { collectUrls } from "../modules/anime/server/images";
 import {
-	collectUrls,
-	imageIndexKey,
-	rewriteLazyCdnUrls,
-} from "../modules/anime/server/images";
-import {
-	buildFirstPageVisible,
-	buildPublicCategory,
-	chunkObjectKey,
-	firstPageObjectKey,
-	indexObjectKey,
-	manifestKey,
+	computeBgmPublicCategory,
 	type BgmPublicManifest,
-	BGM_PUBLIC_SCHEMA_VERSION,
-	type BgmPublicCategoryRef,
+	manifestKey,
 } from "../modules/anime/server/publish/bgm-public";
 import { BGM_PUBLIC_LAYER_DEFAULT_ROOT } from "../modules/anime/server/publish/bgm-public-layer";
 import {
-	sha256Hex,
-	stableStringify,
-} from "../modules/anime/server/publish/hash";
+	countNewContentObjects,
+	measureImageIdsAgainstListedKeys,
+	simulateBgmPublicLayerPublish,
+} from "../modules/anime/server/publish/bgm-public-plan";
 import {
 	bgmActivePointerKey,
 	r2GetJson,
@@ -36,17 +28,13 @@ import animeGatewayManifest from "../src/constants/anime-gateway-manifest.json" 
 	type: "json",
 };
 import {
-	wranglerR2ObjectExists,
-	WranglerR2Bucket,
-} from "./lib/wrangler-r2-bucket";
+	DEFAULT_CF_ACCOUNT_ID,
+	listR2KeySetForPrefixes,
+	resolveCloudflareApiToken,
+} from "./lib/cloudflare-r2-list-keys";
+import { WRANGLER_R2_BUCKET, WranglerR2Bucket } from "./lib/wrangler-r2-bucket";
 
-const categoryKeyBySubjectType: Record<number, string> = {
-	1: "book",
-	2: "anime",
-	3: "music",
-	4: "game",
-	6: "real",
-};
+const IMAGE_SAMPLE_SIZE = Number(process.env.AGW_DRY_RUN_IMAGE_SAMPLE ?? "0");
 
 async function main(): Promise<void> {
 	const cfg = animeGatewayManifest.bangumi;
@@ -57,197 +45,189 @@ async function main(): Promise<void> {
 
 	const bucket = new WranglerR2Bucket() as unknown as R2Bucket;
 	const w = bucket as unknown as WranglerR2Bucket;
+	const accountId = process.env.CLOUDFLARE_ACCOUNT_ID ?? DEFAULT_CF_ACCOUNT_ID;
+	const authToken = resolveCloudflareApiToken();
 
 	try {
+		const layerRoot = BGM_PUBLIC_LAYER_DEFAULT_ROOT;
+		const publicPrefix = `${layerRoot}/${encodeURIComponent(cfg.userId)}/`;
+
 		const prevManifest = await r2GetJson<BgmPublicManifest>(
 			bucket,
-			manifestKey(cfg.userId, BGM_PUBLIC_LAYER_DEFAULT_ROOT),
+			manifestKey(cfg.userId, layerRoot),
 		);
 
-		let upstreamUrlFieldCount = 0;
-		const uniqueUpstreamIds = new Set<string>();
-		const uniqueRewrittenIds = new Set<string>();
+		const listedKeys = await listR2KeySetForPrefixes(
+			[publicPrefix, "meta/bgm/images/", "bgm/images/"],
+			{
+				accountId,
+				bucket: WRANGLER_R2_BUCKET,
+				authToken,
+			},
+		);
 
-		let newChunkPuts = 0;
-		let reusedChunks = 0;
-		let newIndexPuts = 0;
-		let newFirstPagePuts = 0;
-		let reusedFirstPages = 0;
+		const itemCache = new Map<number, UserSubjectCollection[]>();
 
-		const nextCategories: Record<string, BgmPublicCategoryRef> = {
-			...(prevManifest?.categories ?? {}),
-		};
-
-		for (const subjectType of cfg.subjectTypes) {
+		const loadItems = async (
+			subjectType: number,
+		): Promise<UserSubjectCollection[] | null> => {
+			if (itemCache.has(subjectType)) {
+				return itemCache.get(subjectType) ?? null;
+			}
 			const snap = await readActiveSnapshot<UserSubjectCollection[]>(
 				bucket,
 				bgmActivePointerKey(cfg.userId, subjectType),
 			);
-			if (!snap?.data?.length) continue;
+			if (!snap?.data?.length) return null;
+			const data = structuredClone(snap.data);
+			await mergeBgmNsfwFromCache(bucket, data);
+			itemCache.set(subjectType, data);
+			return data;
+		};
 
-			await mergeBgmNsfwFromCache(bucket, snap.data);
+		const pass1 = await simulateBgmPublicLayerPublish(
+			cfg.userId,
+			cfg.subjectTypes,
+			loadItems,
+			layerRoot,
+			prevManifest,
+			listedKeys,
+		);
 
-			for (const url of collectUrls(snap.data)) {
-				if (isAllowedImageUrl(url)) upstreamUrlFieldCount += 1;
+		const pass2 = await simulateBgmPublicLayerPublish(
+			cfg.userId,
+			cfg.subjectTypes,
+			loadItems,
+			layerRoot,
+			{
+				...(prevManifest ?? {
+					schemaVersion: 1,
+					userId: cfg.userId,
+					updatedAt: "",
+					categories: {},
+					revision: "",
+				}),
+				categories: pass1.categories,
+				revision: pass1.manifest.revision,
+			},
+			new Set([
+				...listedKeys,
+				...pass1.content.newChunkKeys,
+				...(pass1.content.newIndexKey ? [pass1.content.newIndexKey] : []),
+				...(pass1.content.newFirstPageKey
+					? [pass1.content.newFirstPageKey]
+					: []),
+				...(pass1.manifest.wouldWriteManifest
+					? [pass1.manifest.manifestKey]
+					: []),
+				...(pass1.manifest.wouldWriteManifestPrev
+					? [pass1.manifest.manifestPrevKey]
+					: []),
+			]),
+		);
+
+		let upstreamHttpsImageFieldCount = 0;
+		const uniqueUpstreamIds = new Set<string>();
+		const uniqueRewrittenIds = new Set<string>();
+
+		for (const subjectType of cfg.subjectTypes) {
+			const items = await loadItems(subjectType);
+			if (!items) continue;
+			for (const url of collectUrls(items)) {
+				if (isAllowedImageUrl(url)) upstreamHttpsImageFieldCount += 1;
 			}
-			for (const id of await collectUniqueBgmImageIds(snap.data)) {
+			for (const id of await collectUniqueBgmImageIds(items)) {
 				uniqueUpstreamIds.add(id);
 			}
-
-			const publishItems = await rewriteLazyCdnUrls(snap.data, "bgm");
-			for (const id of await collectUniqueBgmImageIds(publishItems)) {
-				uniqueRewrittenIds.add(id);
-			}
-
-			const { index, chunks, indexHash } = await buildPublicCategory(
-				publishItems,
-				subjectType,
-			);
-			const visibleItems = publishItems.filter(
-				(i) => i.subject?.nsfw === false,
-			);
-			const firstPage =
-				categoryKeyBySubjectType[subjectType] === "anime"
-					? await buildFirstPageVisible(publishItems, subjectType)
-					: null;
-
-			const catKey = categoryKeyBySubjectType[subjectType];
-			if (!catKey) continue;
-
-			for (const [hash] of chunks) {
-				const key = chunkObjectKey(
-					cfg.userId,
-					hash,
-					BGM_PUBLIC_LAYER_DEFAULT_ROOT,
-				);
-				if (await bucket.head(key)) reusedChunks += 1;
-				else newChunkPuts += 1;
-			}
-
-			const prevRef = prevManifest?.categories[catKey];
-			if (!prevRef || prevRef.indexHash !== indexHash) {
-				const indexKey = indexObjectKey(
-					cfg.userId,
-					indexHash,
-					BGM_PUBLIC_LAYER_DEFAULT_ROOT,
-				);
-				if (await bucket.head(indexKey)) {
-					/* content-addressed reuse */
-				} else {
-					newIndexPuts += 1;
+			const computed = await computeBgmPublicCategory(items, subjectType);
+			if (computed) {
+				for (const id of await collectUniqueBgmImageIds(
+					computed.publishItems,
+				)) {
+					uniqueRewrittenIds.add(id);
 				}
 			}
-
-			if (firstPage) {
-				const fpKey = firstPageObjectKey(
-					cfg.userId,
-					firstPage.hash,
-					BGM_PUBLIC_LAYER_DEFAULT_ROOT,
-				);
-				if (
-					prevRef?.firstPageHash === firstPage.hash ||
-					(await bucket.head(fpKey))
-				) {
-					reusedFirstPages += 1;
-				} else {
-					newFirstPagePuts += 1;
-				}
-			}
-
-			nextCategories[catKey] = {
-				subjectType,
-				indexHash,
-				total: publishItems.length,
-				visible: visibleItems.length,
-				stats: { "1": 0, "2": 0, "3": 0, "4": 0, "5": 0 },
-				visibleStats: undefined,
-				firstPageHash: firstPage?.hash,
-			};
 		}
 
-		const revisionPayload = {
-			schemaVersion: BGM_PUBLIC_SCHEMA_VERSION,
-			userId: cfg.userId,
-			categories: nextCategories,
-		};
-		const nextRevision = await sha256Hex(stableStringify(revisionPayload));
-		const manifestWrites = prevManifest?.revision === nextRevision ? 0 : 1;
-
-		const imageIds = [...uniqueRewrittenIds];
-		const IMAGE_PROBE_CONCURRENCY = 12;
-		let imageCursor = 0;
-		const probeParts = await Promise.all(
-			Array.from({ length: IMAGE_PROBE_CONCURRENCY }, async () => {
-				const part = {
-					indexExists: 0,
-					entityExists: 0,
-					indexOnlyNoEntity: 0,
-					missingIndex: 0,
-				};
-				while (imageCursor < imageIds.length) {
-					const id = imageIds[imageCursor++]!;
-					const idxKey = imageIndexKey("bgm", id);
-					const hasIndex = await wranglerR2ObjectExists(idxKey);
-					if (!hasIndex) {
-						part.missingIndex += 1;
-						continue;
-					}
-					part.indexExists += 1;
-					const entry = await r2GetJson<ImageIndexEntry>(bucket, idxKey);
-					const objectKey = entry?.objectKey?.trim();
-					if (!objectKey) {
-						part.indexOnlyNoEntity += 1;
-						continue;
-					}
-					if (await wranglerR2ObjectExists(objectKey)) {
-						part.entityExists += 1;
-					} else {
-						part.indexOnlyNoEntity += 1;
-					}
-				}
-				return part;
-			}),
+		const imageMeasurement = measureImageIdsAgainstListedKeys(
+			uniqueRewrittenIds,
+			listedKeys,
+			IMAGE_SAMPLE_SIZE > 0
+				? { sampleSize: IMAGE_SAMPLE_SIZE }
+				: undefined,
 		);
-		const indexExists = probeParts.reduce((n, p) => n + p.indexExists, 0);
-		const entityExists = probeParts.reduce((n, p) => n + p.entityExists, 0);
-		const indexOnlyNoEntity = probeParts.reduce(
-			(n, p) => n + p.indexOnlyNoEntity,
-			0,
-		);
-		const missingIndex = probeParts.reduce((n, p) => n + p.missingIndex, 0);
 
-		const estimatedNewJsonObjects =
-			newChunkPuts + newIndexPuts + newFirstPagePuts + manifestWrites;
-		const estimatedReusedJsonObjects =
-			reusedChunks + reusedFirstPages + (manifestWrites === 0 ? 1 : 0);
+		const pass1NewContent = countNewContentObjects(pass1.content);
+		const pass2NewContent = countNewContentObjects(pass2.content);
 
 		console.log(
 			JSON.stringify(
 				{
 					userId: cfg.userId,
-					productionLayer: BGM_PUBLIC_LAYER_DEFAULT_ROOT,
-					upstreamHttpsImageFieldCount: upstreamUrlFieldCount,
+					productionLayer: layerRoot,
+					listApi: {
+						accountId,
+						bucket: WRANGLER_R2_BUCKET,
+						prefixes: [publicPrefix, "meta/bgm/images/", "bgm/images/"],
+						totalKeysListed: listedKeys.size,
+					},
+					upstreamHttpsImageFieldCount,
 					uniqueUpstreamImageIds: uniqueUpstreamIds.size,
 					uniqueRewrittenGatewayImageIds: uniqueRewrittenIds.size,
-					imageIndexExistsCount: indexExists,
-					imageEntityExistsCount: entityExists,
-					imageIndexOnlyMissingEntityCount: indexOnlyNoEntity,
-					imageMissingIndexCount: missingIndex,
-					estimatedNewChunkPuts: newChunkPuts,
-					estimatedReusedChunks: reusedChunks,
-					estimatedNewIndexPuts: newIndexPuts,
-					estimatedNewFirstPagePuts: newFirstPagePuts,
-					estimatedReusedFirstPages: reusedFirstPages,
-					estimatedManifestPuts: manifestWrites,
-					estimatedNewJsonObjects,
-					estimatedReusedJsonObjects,
-					nextRevision: nextRevision.slice(0, 16),
-					prevRevision: prevManifest?.revision?.slice(0, 16) ?? null,
+					images: imageMeasurement,
+					simulationPass1: {
+						measured: {
+							newContentObjectCount: pass1NewContent,
+							newChunkKeys: pass1.content.newChunkKeys.length,
+							reusedChunkKeys: pass1.content.reusedChunkKeys.length,
+							newIndexKey: pass1.content.newIndexKey,
+							reusedIndex: pass1.content.reusedIndex,
+							newFirstPageKey: pass1.content.newFirstPageKey,
+							reusedFirstPage: pass1.content.reusedFirstPage,
+							wouldWriteManifest: pass1.manifest.wouldWriteManifest,
+							wouldWriteManifestPrev: pass1.manifest.wouldWriteManifestPrev,
+							manifestKey: pass1.manifest.manifestKey,
+							manifestPrevKey: pass1.manifest.manifestPrevKey,
+						},
+						revision: pass1.manifest.revision,
+						prevRevision: pass1.manifest.prevRevision,
+						manifestUnchanged: pass1.manifest.unchanged,
+					},
+					simulationPass2: {
+						measured: {
+							newContentObjectCount: pass2NewContent,
+							newChunkKeys: pass2.content.newChunkKeys.length,
+							wouldWriteManifest: pass2.manifest.wouldWriteManifest,
+							wouldWriteManifestPrev: pass2.manifest.wouldWriteManifestPrev,
+						},
+						manifestUnchanged: pass2.manifest.unchanged,
+					},
+					estimatedProductionMetaWrites: {
+						imageSourcesJson:
+							"not simulated (read-only; production publish may update meta/bgm/image_sources.json)",
+					},
+					perCategoryPass1: pass1.perCategory.map((row) => ({
+						subjectType: row.subjectType,
+						catKey: row.catKey,
+						newChunks: row.writes.newChunkKeys.length,
+						reusedChunks: row.writes.reusedChunkKeys.length,
+						newIndexKey: row.writes.newIndexKey,
+						reusedIndex: row.writes.reusedIndex,
+						newFirstPageKey: row.writes.newFirstPageKey,
+						reusedFirstPage: row.writes.reusedFirstPage,
+					})),
 				},
 				null,
 				2,
 			),
 		);
+
+		if (pass2NewContent !== 0 || pass2.manifest.wouldWriteManifest) {
+			console.error(
+				`[dry-run] FAIL: pass2 expected 0 new content objects and no manifest write; got content=${pass2NewContent} manifest=${pass2.manifest.wouldWriteManifest}`,
+			);
+			process.exit(1);
+		}
 	} finally {
 		w.dispose();
 	}
