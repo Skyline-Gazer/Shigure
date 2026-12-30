@@ -1,6 +1,6 @@
 # 独立站点构建
 
-站点根目录维护自己的文件，主题可作为 Git 子模块放在 `themes/shigure`。已有 Shigure 工程仍可直接执行 `pnpm build`。以下命令在独立站点根目录运行，需要 Git、Node 24 和 pnpm。
+站点根目录维护自己的文件，主题可作为 Git 子模块放在 `themes/shigure`。仓库内提供可复制模板 [`starter/`](../starter/README.md)。已有 Shigure 工程仍可直接执行 `pnpm build`。以下命令在独立站点根目录运行，需要 Git、Node 24 和 pnpm。
 
 空目录最快路径：
 
