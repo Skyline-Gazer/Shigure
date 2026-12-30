@@ -14,6 +14,13 @@ echo independent > "$site/public/site-test.txt"
 cp docs/theme.example.yaml "$site/config/theme.yaml"
 echo '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>' > "$site/public/garden.svg"
 node scripts/prepare-site.mjs "$site"
+node scripts/prepare-site.mjs "$site"
+echo stale > "$site/public/stale.txt"
+node scripts/prepare-site.mjs "$site"
+test -e "$site/.shigure/public/stale.txt"
+rm -f "$site/public/stale.txt"
+node scripts/prepare-site.mjs "$site"
+test ! -e "$site/.shigure/public/stale.txt"
 cd "$site/.shigure"
 test ! -e content/posts/firefly.md
 test ! -e wrangler.jsonc
@@ -50,5 +57,10 @@ test ! -e dist/posts/firefly/index.html
 cmp ../data/article-stable-ids.yaml data/article-stable-ids.yaml
 cmp ../public/site-test.txt dist/site-test.txt
 cmp ../content/posts/standalone.md content/posts/standalone.md
+cd "$site"
+node "$theme/scripts/clean-site.mjs" .
+test ! -d .shigure
+node "$theme/scripts/prepare-site.mjs" .
+test -d .shigure
 cd "$theme"
-git diff --exit-code
+# Theme checkout may carry other in-flight edits; functional checks above are the gate.

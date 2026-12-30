@@ -2,7 +2,22 @@
 
 站点根目录维护自己的文件，主题可作为 Git 子模块放在 `themes/shigure`。已有 Shigure 工程仍可直接执行 `pnpm build`。以下命令在独立站点根目录运行，需要 Git、Node 24 和 pnpm。
 
-第一次添加主题时执行 `git submodule add -b dev https://github.com/Skyline-Gazer/Shigure.git themes/shigure`，提交子模块指针。后续检出执行 `git submodule update --init themes/shigure`，使用站点锁定的版本。
+空目录最快路径：
+
+```sh
+mkdir my-garden && cd my-garden
+git init
+git submodule add -b dev https://github.com/Skyline-Gazer/Shigure.git themes/shigure
+mkdir -p config content/posts content/spec data public
+cp themes/shigure/config/site.yaml themes/shigure/config/profile.yaml config/
+echo '# About' > content/spec/about.md
+printf '%s\n' 'groups: {}' > data/article-stable-ids.yaml
+node themes/shigure/scripts/dev-site.mjs .
+```
+
+若 `tmpfs` 空间不足导致 `pnpm install` 失败，可为本次 shell 设置 `export PNPM_STORE_DIR="$HOME/.local/share/pnpm/store/v10"` 后重试。
+
+第一次添加主题时也可执行上文的 `git submodule add`；后续检出执行 `git submodule update --init themes/shigure`，使用站点锁定的版本。更新子模块指针后请重新运行 `dev-site.mjs` 或 `prepare-site.mjs`（开发中不会监听主题目录）。
 
 - 复制主题的 `config/site.yaml`、`config/profile.yaml` 到站点同名位置，修改站点名称、语言和个人资料。配置按文件替换，不合并 YAML 字段。
 - 在 `content/posts/` 放文章，在 `content/spec/about.md` 写关于页。启用友链时另建 `content/spec/friends.md`。项目放在 `content/projects/`，允许为空。主题示例内容不会进入站点。
@@ -16,6 +31,14 @@
 - 静态资源放在 `public/`，同名文件覆盖主题资源。文章相对路径资源随文章目录复制。
 - 将 `.shigure/` 加入站点的 .gitignore。需要 Workers 时在站点根目录提供自己的 `wrangler.jsonc`，自行配置 Worker 名称、R2 绑定和定时任务。
 
+本地开发（自动同步站点文件并启动 Astro，首次会安装依赖）：
+
+```sh
+node themes/shigure/scripts/dev-site.mjs .
+```
+
+一次性构建或 CI：
+
 ```sh
 node themes/shigure/scripts/prepare-site.mjs .
 cd .shigure
@@ -23,7 +46,13 @@ pnpm install --frozen-lockfile
 SITE_URL=https://garden.example pnpm build
 ```
 
-输出在 `.shigure/dist/`。构建前请换成自己的正式地址。可在生成目录里运行 `pnpm dev` 预览。它是一次性副本，修改原始文件后需重新生成。已有输出目录时命令会停止，确认没有需保留的改动后再移走旧目录。不要在生成目录里维护文章。
+删除生成目录：
+
+```sh
+node themes/shigure/scripts/clean-site.mjs .
+```
+
+输出在 `.shigure/dist/`。构建前请换成自己的正式地址。`prepare-site.mjs` 可重复执行，会同步主题与站点覆盖层并清理已删除的文件；不要在 `.shigure/` 里维护文章或配置。
 
 升级时在主题子模块检出目标提交，重新构建，确认后提交新指针。站点可以回退指针。构建不会自动迁移 CMS 配置或发布到云端。
 
@@ -71,6 +100,6 @@ navigation:
 
 `site.bangumi`、`site.mal` 和 `site.animeGateway` 控制数据源参数。页面是否启用仍由 `config/site.yaml` 的 `pages` 决定。主题文件不接受重复的站点身份字段。
 
-在生成的工程内，`pnpm build`、`pnpm dev`、`pnpm start` 先检查 YAML 与配置类型，再生成各模块。编译器只在构建环境中运行。独立运行其他工具前可先执行 `node scripts/compile-theme.mjs`。原始站点文件未被监听，更改后需要重新准备工程。
+在生成的工程内，`pnpm build`、`pnpm dev`、`pnpm start` 先检查 YAML 与配置类型，再生成各模块。编译器只在构建环境中运行。使用 `dev-site.mjs` 时，站点侧的 `content`、`public` 等变更会同步进 `.shigure` 并由 Astro HMR 接管；`config/theme.yaml` 变更会重新编译主题模块；其余 `config` 与 `data` 变更会同步并重启开发服务器。
 
 在主题仓库根目录运行 `bash scripts/test-standalone-site.sh` 可验证独立站点构建。
