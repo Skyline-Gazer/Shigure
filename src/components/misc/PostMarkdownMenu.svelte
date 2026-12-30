@@ -1,8 +1,8 @@
 <script lang="ts">
 import I18nKey from "@i18n/i18nKey";
 import { i18nClient } from "@i18n/translation-client";
-import Icon from "@/components/common/Icon.svelte";
 import { onMount } from "svelte";
+import Icon from "@/components/common/Icon.svelte";
 
 export let markdownUrl = "";
 
