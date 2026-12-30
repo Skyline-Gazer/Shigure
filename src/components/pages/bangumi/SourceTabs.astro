@@ -1,0 +1,78 @@
+---
+import Key from "@/i18n/i18nKey";
+import { i18n } from "@/i18n/translation";
+---
+<anime-source-tabs role="tablist" aria-label={i18n(Key.bangumi)}>
+  <button type="button" role="tab" id="source-bangumi" aria-controls="panel-bangumi" aria-selected="true">{i18n(Key.bangumi)}</button>
+  <span aria-hidden="true">|</span>
+  <button type="button" role="tab" id="source-mal" aria-controls="panel-mal" aria-selected="false" tabindex="-1">MAL</button>
+</anime-source-tabs>
+
+<script>
+class AnimeSourceTabs extends HTMLElement {
+	private events?: AbortController;
+	connectedCallback() {
+		this.events?.abort();
+		this.events = new AbortController();
+		const { signal } = this.events;
+		const tabs = Array.from(this.querySelectorAll<HTMLButtonElement>("button"));
+		const select = (mal: boolean) => {
+			for (const tab of tabs) {
+				const active = (tab.id === "source-mal") === mal;
+				tab.tabIndex = active ? 0 : -1;
+				tab.setAttribute("aria-selected", String(active));
+				const panel = this.closest(
+					"[data-anime-sources]",
+				)?.querySelector<HTMLElement>(`#${tab.getAttribute("aria-controls")}`);
+				if (panel) panel.hidden = !active;
+			}
+		};
+		const sync = () =>
+			select(new URL(location.href).searchParams.get("source") === "mal");
+		for (const tab of tabs) {
+			tab.addEventListener(
+				"click",
+				() => {
+					const url = new URL(location.href);
+					const mal = tab.id === "source-mal";
+					if (mal) url.searchParams.set("source", "mal");
+					else url.searchParams.delete("source");
+					history.replaceState(history.state, "", url);
+					select(mal);
+				},
+				{ signal },
+			);
+			tab.addEventListener(
+				"keydown",
+				(event) => {
+					if (!["ArrowRight", "ArrowLeft", "Home", "End"].includes(event.key))
+						return;
+					event.preventDefault();
+					const target =
+						event.key === "Home"
+							? tabs[0]
+							: event.key === "End"
+								? tabs[1]
+								: tabs.find((other) => other !== tab);
+					target?.focus();
+					target?.click();
+				},
+				{ signal },
+			);
+		}
+		window.addEventListener("popstate", sync, { signal });
+		sync();
+	}
+	disconnectedCallback() {
+		this.events?.abort();
+	}
+}
+if (!customElements.get("anime-source-tabs"))
+	customElements.define("anime-source-tabs", AnimeSourceTabs);
+</script>
+<style>
+  anime-source-tabs { display:flex;align-items:center;gap:.65rem;font-weight:700;font-size:clamp(1.1rem,4vw,1.5rem);line-height:1.25; }
+  button { color:var(--content-meta);cursor:pointer; }
+  button[aria-selected=true],button:hover {color:var(--primary);}
+  span { color:var(--line-divider);font-weight:400; }
+</style>

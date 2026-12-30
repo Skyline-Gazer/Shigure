@@ -37,7 +37,7 @@ function handleCategoryChange(categoryId: string) {
 </script>
 
 {#if categories.length > 0}
-  <TabNav tabs={categories} activeTab={activeCategory} onTabChange={handleCategoryChange} />
+  <TabNav useHash={false} tabs={categories} activeTab={activeCategory} onTabChange={handleCategoryChange} />
 
   {#each categories as category (category.id)}
     <MalSection

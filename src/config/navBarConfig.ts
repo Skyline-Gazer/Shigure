@@ -4,6 +4,7 @@ import {
 	type NavBarSearchConfig,
 	NavBarSearchMethod,
 } from "../types/navBarConfig";
+import { siteConfig } from "./siteConfig";
 
 // ============================================================================
 // 导航栏配置 - 根据顺序动态生成导航栏链接
@@ -57,10 +58,7 @@ const getDynamicNavBarConfig = (): NavBarConfig => {
 			LinkPresets.Projects,
 
 			// 番组计划
-			LinkPresets.Bangumi,
-
-			// MyAnimeList
-			LinkPresets.MAL,
+			siteConfig.pages.bangumi ? LinkPresets.Bangumi : LinkPresets.MAL,
 		],
 	});
 

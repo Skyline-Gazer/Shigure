@@ -1,9 +1,15 @@
 ---
+import { siteConfig } from "@/config";
 import { getLocaleStaticPaths } from "@/i18n/locale-paths";
 import View from "../myanimelist.astro";
 
 export function getStaticPaths() {
 	return getLocaleStaticPaths("mal");
+}
+
+if (siteConfig.pages.bangumi) {
+	const target = Astro.url.pathname.replace(/myanimelist\/?$/, "bangumi/");
+	return Astro.redirect(`${target}?source=mal`);
 }
 ---
 <View />

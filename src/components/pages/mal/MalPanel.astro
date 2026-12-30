@@ -1,0 +1,11 @@
+---
+import { siteConfig } from "@/config";
+import { url } from "@/utils/url-utils";
+import MalSnapshot from "./MalSnapshot.svelte";
+---
+<MalSnapshot client:visible
+  endpoint={url("/anime/mal.json")}
+  animeBaseUrl={siteConfig.mal?.animeBaseUrl}
+  mangaBaseUrl={siteConfig.mal?.mangaBaseUrl}
+  nsfw={siteConfig.mal?.nsfw}
+/>

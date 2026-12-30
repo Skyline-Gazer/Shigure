@@ -18,6 +18,8 @@ test.describe("#95 optional features & fault isolation", () => {
 		const res = await request.get("/bangumi/");
 		expect(res.status()).toBeLessThan(500);
 		expect(res.status()).not.toBe(404);
+		expect(await res.text()).not.toContain('id="source-mal"');
+		expect((await request.get("/anime/mal.json")).status()).toBe(404);
 	});
 
 	test("comment provider off — no Waline/Twikoo script hosts", async ({
