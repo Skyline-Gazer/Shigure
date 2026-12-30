@@ -1,5 +1,5 @@
-import type { UserSubjectCollection } from "@/types/bangumi";
 import { describe, expect, it } from "vitest";
+import type { UserSubjectCollection } from "@/types/bangumi";
 import { imageIdFromUrl } from "../image-core";
 import {
 	buildFirstPageVisible,
@@ -7,8 +7,7 @@ import {
 	publishBgmPublicCategory,
 } from "./bgm-public";
 
-const LAIN_MEDIUM =
-	"https://lain.bgm.tv/pic/cover/m/aa/b3/447349_27teE.jpg";
+const LAIN_MEDIUM = "https://lain.bgm.tv/pic/cover/m/aa/b3/447349_27teE.jpg";
 
 function itemWithLainUrl(id: number): UserSubjectCollection {
 	return {
@@ -109,7 +108,9 @@ describe("bgm public publish image URLs", () => {
 
 		expect(findStoredImageMedium(jsonByKey, 42)).toBe(expected);
 		const fpMedium = [...jsonByKey.values()]
-			.map((v) => v as { cards?: { subject?: { images: { common: string } } }[] })
+			.map(
+				(v) => v as { cards?: { subject?: { images: { common: string } } }[] },
+			)
 			.find((v) => Array.isArray(v.cards))?.cards?.[0]?.subject?.images.common;
 		expect(fpMedium).toBe(expected);
 	});
@@ -156,12 +157,16 @@ describe("bgm public publish image URLs", () => {
 		let chunkMedium: string | undefined;
 		let firstMedium: string | undefined;
 		for (const value of jsonByKey.values()) {
-			const chunk = value as { cards?: Record<string, { subject?: { images: { medium: string } } }> };
+			const chunk = value as {
+				cards?: Record<string, { subject?: { images: { medium: string } } }>;
+			};
 			if (chunk.cards && !Array.isArray(chunk.cards)) {
 				const c = Object.values(chunk.cards)[0];
 				chunkMedium = c?.subject?.images.medium;
 			}
-			const fp = value as { cards?: { subject?: { images: { medium: string } } }[] };
+			const fp = value as {
+				cards?: { subject?: { images: { medium: string } } }[];
+			};
 			if (Array.isArray(fp.cards) && fp.cards.length > 0) {
 				firstMedium = fp.cards[0]?.subject?.images.medium;
 			}

@@ -32,13 +32,16 @@ async function probeMediumUrls(
 		let naturalWidth = 0;
 		if (status >= 200 && status < 300 && contentType.includes("image")) {
 			const buf = await resp.body();
-			naturalWidth = await page.evaluate(async (bytes: number[]) => {
-				const blob = new Blob([new Uint8Array(bytes)]);
-				const bmp = await createImageBitmap(blob);
-				const w = bmp.width;
-				bmp.close();
-				return w;
-			}, [...buf]);
+			naturalWidth = await page.evaluate(
+				async (bytes: number[]) => {
+					const blob = new Blob([new Uint8Array(bytes)]);
+					const bmp = await createImageBitmap(blob);
+					const w = bmp.width;
+					bmp.close();
+					return w;
+				},
+				[...buf],
+			);
 		}
 		results.push({
 			url: absolute,
@@ -73,8 +76,7 @@ test.describe("AGW P1 Bangumi image acceptance", () => {
 		});
 
 		const manifestWait = page.waitForResponse(
-			(r) =>
-				r.url().includes("/agw/bgm/manifest.json") && r.status() === 200,
+			(r) => r.url().includes("/agw/bgm/manifest.json") && r.status() === 200,
 			{ timeout: 120000 },
 		);
 		const firstWait = page.waitForResponse(
@@ -111,10 +113,7 @@ test.describe("AGW P1 Bangumi image acceptance", () => {
 			expect(p.status).toBe(200);
 			expect(p.naturalWidth).toBeGreaterThan(0);
 			const coldP = cold[i]!;
-			if (
-				coldP.cacheOrigin?.startsWith("MISS-R2") ||
-				coldP.cacheL1 === "HIT"
-			) {
+			if (coldP.cacheOrigin?.startsWith("MISS-R2") || coldP.cacheL1 === "HIT") {
 				expect(
 					p.cacheL1 === "HIT" || p.cacheOrigin?.includes("HIT"),
 				).toBeTruthy();
@@ -155,9 +154,10 @@ test.describe("AGW P1 Bangumi image acceptance", () => {
 		const n = Math.min(await imgs.count(), 20);
 		for (let i = 0; i < n; i++) {
 			const src = await imgs.nth(i).getAttribute("src");
-			if (src) expect(AGW_IMG_RE.test(src) || src.startsWith("/agw/cdn/bgm/")).toBe(
-				true,
-			);
+			if (src)
+				expect(AGW_IMG_RE.test(src) || src.startsWith("/agw/cdn/bgm/")).toBe(
+					true,
+				);
 		}
 		expect(lain).toEqual([]);
 	});

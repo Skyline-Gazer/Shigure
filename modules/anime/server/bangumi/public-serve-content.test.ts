@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import { sha256Hex, stableStringify } from "../publish/hash";
 import type { BgmPublicFirstPage } from "../publish/bgm-public";
 import { BGM_PUBLIC_LAYER_DEFAULT_ROOT } from "../publish/bgm-public-layer";
+import { sha256Hex, stableStringify } from "../publish/hash";
 import { contentHashEtag } from "./public-etag";
 
 const USER = "821993";

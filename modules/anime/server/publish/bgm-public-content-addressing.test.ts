@@ -1,5 +1,5 @@
-import type { UserSubjectCollection } from "@/types/bangumi";
 import { describe, expect, it } from "vitest";
+import type { UserSubjectCollection } from "@/types/bangumi";
 import { imageIdFromUrl } from "../image-core";
 import { rewriteLazyCdnUrls } from "../images";
 import {
@@ -9,8 +9,7 @@ import {
 } from "./bgm-public";
 import { sha256Hex, stableStringify } from "./hash";
 
-const LAIN =
-	"https://lain.bgm.tv/pic/cover/m/aa/b3/447349_27teE.jpg";
+const LAIN = "https://lain.bgm.tv/pic/cover/m/aa/b3/447349_27teE.jpg";
 
 function lainItem(id: number): UserSubjectCollection {
 	return {
@@ -65,10 +64,7 @@ describe("bgm public content addressing", () => {
 	});
 
 	it("chunk cards share rewritten URLs and chunk hash matches body", async () => {
-		const items = await rewriteLazyCdnUrls(
-			[lainItem(10), lainItem(11)],
-			"bgm",
-		);
+		const items = await rewriteLazyCdnUrls([lainItem(10), lainItem(11)], "bgm");
 		const { chunks } = await buildPublicCategory(items, 2);
 		const id = await imageIdFromUrl(LAIN);
 		const expected = `/agw/cdn/bgm/${id}`;
