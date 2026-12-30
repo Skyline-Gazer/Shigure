@@ -41,6 +41,7 @@ jobs:
         env:
           SHIGURE_SITE_ROOT: ${{ github.workspace }}
           BANGUMI_ACCESS_TOKEN: ${{ secrets.BANGUMI_ACCESS_TOKEN }}
+          BANGUMI_USER_ID: ${{ vars.BANGUMI_USER_ID }}
           MAL_CLIENT_ID: ${{ secrets.MAL_CLIENT_ID }}
           AGW_R2_ACCESS_KEY_ID: ${{ secrets.AGW_R2_ACCESS_KEY_ID }}
           AGW_R2_SECRET_ACCESS_KEY: ${{ secrets.AGW_R2_SECRET_ACCESS_KEY }}

@@ -162,10 +162,13 @@ export async function runAgwPortableSyncComplete(
 	if (bangumiOk && malOk) {
 		return { ok: true, message: "Sync completed." };
 	}
-	if (bangumiOk || malOk) {
+	const failedEnabled =
+		(Boolean(manifest.bangumi) && !bangumiOk) ||
+		(Boolean(manifest.mal) && !malOk);
+	if (failedEnabled) {
 		return {
-			ok: true,
-			message: `Sync partially completed. ${errors.join("; ")}`,
+			ok: false,
+			message: errors.join("; ") || "Sync failed for enabled provider.",
 		};
 	}
 	return {

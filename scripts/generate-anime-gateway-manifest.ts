@@ -38,7 +38,27 @@ async function main() {
 		syncIntervalHours: siteConfig.animeGateway?.syncIntervalHours ?? 24,
 	};
 
-	const userId = siteConfig.bangumi?.userId?.trim();
+	let userId =
+		process.env.BANGUMI_USER_ID?.trim() ||
+		siteConfig.bangumi?.userId?.trim();
+	if (
+		siteConfig.pages.bangumi &&
+		!userId &&
+		process.env.BANGUMI_ACCESS_TOKEN?.trim()
+	) {
+		const resp = await fetch("https://api.bgm.tv/v0/me", {
+			headers: {
+				Authorization: `Bearer ${process.env.BANGUMI_ACCESS_TOKEN.trim()}`,
+				Accept: "application/json",
+				"User-Agent": "Shigure-AnimeGateway/1.0",
+			},
+		});
+		if (!resp.ok) {
+			throw new Error(`Bangumi /v0/me ${resp.status}`);
+		}
+		const me = (await resp.json()) as { username?: string; id?: number };
+		userId = me.username?.trim() || (me.id != null ? String(me.id) : "");
+	}
 	if (siteConfig.pages.bangumi && userId) {
 		manifest.bangumi = { userId, subjectTypes };
 	}
