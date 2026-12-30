@@ -11,13 +11,29 @@ sed 's/^title: .*/title: Independent Garden/' config/site.yaml > "$site/config/s
 cp config/profile.yaml "$site/config/"
 printf '%s\n' '---' 'title: Standalone Article' 'published: 2025-01-01' 'slug: standalone' '---' 'Standalone body' > "$site/content/posts/standalone.md"
 echo independent > "$site/public/site-test.txt"
+cp docs/theme.example.yaml "$site/config/theme.yaml"
+echo '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>' > "$site/public/garden.svg"
 node scripts/prepare-site.mjs "$site"
 cd "$site/.shigure"
 test ! -e content/posts/firefly.md
 test ! -e wrangler.jsonc
 test ! -e wrangler.preview.jsonc
 pnpm install --frozen-lockfile
+cp config/theme.yaml valid.yaml
+echo 'site: { bangumi: { userID: bad } }' > config/theme.yaml
+if node scripts/compile-theme.mjs > error.log 2>&1; then exit 1; fi
+grep -q userID error.log || { cat error.log; exit 1; }
+mv valid.yaml config/theme.yaml
 SITE_URL=https://garden.example pnpm build
+grep -q GardenHome dist/index.html
+node --input-type=commonjs -e '
+const c = require("./src/constants/browser-config.json");
+const assert = require("node:assert/strict");
+assert.equal(c.siteConfig.themeColor.hue,215);
+assert.equal(c.siteConfig.themeColor.defaultMode,"system");
+assert.equal(c.backgroundWallpaper.src.desktop,"/garden.svg");
+assert.equal(c.backgroundWallpaper.credit.enable,false);
+'
 grep -q 'Independent Garden' dist/index.html
 grep -q 'Standalone body' dist/posts/standalone/index.html
 grep -q 'garden.example/posts/standalone' dist/posts/standalone/index.html

@@ -1,0 +1,15 @@
+export const modules = {
+	site: "siteConfig",
+	wallpaper: "backgroundWallpaper",
+	navigation: "navBarConfig",
+	comments: "commentConfig",
+	analytics: "analyticsConfig",
+	cover: "coverImageConfig",
+	sidebar: "sidebarConfig",
+	display: "displaySettingsConfig",
+	license: "licenseConfig",
+	code: "expressiveCodeConfig",
+	mermaid: "mermaidConfig",
+	plantuml: "plantumlConfig",
+	fonts: "fontConfig",
+};

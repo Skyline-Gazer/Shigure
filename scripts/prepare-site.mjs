@@ -1,9 +1,11 @@
 import { execFileSync } from "node:child_process";
 import {
-	copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, realpathSync,
+	readFileSync, writeFileSync, renameSync, copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, realpathSync,
 } from "node:fs";
 import { dirname, join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+
+import { modules } from "./theme-sections.mjs";
 
 const [root] = process.argv.slice(2);
 if (!root || process.argv.length !== 3) {
@@ -60,4 +62,18 @@ for (const path of ["config", "content", "data", "public", "wrangler.jsonc"]) {
 	if (existsSync(source)) copy(source, join(output, path));
 }
 mkdirSync(join(output, "content/projects"), { recursive: true });
+if (existsSync(join(output, "config/theme.yaml"))) {
+	for (const name of Object.values(modules)) {
+		const stem = join(output, "src/config", name);
+		renameSync(stem + ".ts", stem + ".defaults.ts");
+		writeFileSync(stem + ".ts", 'export * from "./' + name + '.defaults";\n');
+	}
+	writeFileSync(join(output, ".standalone-site"), "");
+	const manifest = join(output, "package.json");
+	const pkg = JSON.parse(readFileSync(manifest, "utf8"));
+	for (const command of ["build", "dev", "start"]) {
+		pkg.scripts[command] = "node scripts/compile-theme.mjs && " + pkg.scripts[command];
+	}
+	writeFileSync(manifest, JSON.stringify(pkg, null, 2) + "\n");
+}
 console.log("Prepared site in " + output);

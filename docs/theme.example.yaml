@@ -1,0 +1,21 @@
+site:
+  themeColor: { hue: 215 }
+  pagination: { postsPerPage: 8 }
+  bangumi:
+    userId: "821993"
+    nsfw: hide
+navigation:
+  links:
+    - { name: GardenHome, url: / }
+    - { name: Notes, url: /archive/ }
+wallpaper:
+  src:
+    desktop: /garden.svg
+    mobile: /garden.svg
+  credit: { enable: false }
+  common:
+    homeText: { title: Independent Garden }
+comments:
+  type: none
+analytics:
+  googleAnalyticsId: ""
