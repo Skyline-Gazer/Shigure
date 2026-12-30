@@ -7,7 +7,11 @@ if [ $# -lt 1 ]; then
 fi
 node "$ROOT/themes/shigure/scripts/prepare-site.mjs" "$ROOT"
 if [ ! -d "$ROOT/.shigure/node_modules" ]; then
-	(cd "$ROOT/.shigure" && pnpm install --frozen-lockfile)
+	if [ -n "${PNPM_STORE_DIR:-}" ]; then
+		(cd "$ROOT/.shigure" && pnpm install --frozen-lockfile --store-dir "$PNPM_STORE_DIR")
+	else
+		(cd "$ROOT/.shigure" && pnpm install --frozen-lockfile)
+	fi
 fi
 export SHIGURE_SITE_ROOT="$ROOT"
 exec node "$ROOT/.shigure/scripts/new-post.js" "$@"
