@@ -2,6 +2,11 @@ import { r2PutJson } from "../r2-store";
 
 const LOCK_KEY = "meta/sync/lock.json";
 const LOCK_TTL_MS = 4 * 60 * 1000;
+export const PORTABLE_LOCK_TTL_MS: number = 90 * 60 * 1000;
+
+function lockTtlMs(owner: string): number {
+	return owner.startsWith("gha") ? PORTABLE_LOCK_TTL_MS : LOCK_TTL_MS;
+}
 
 type SyncLock = {
 	owner: string;
@@ -27,7 +32,7 @@ export async function tryAcquireSyncLock(
 	}
 	const lock: SyncLock = {
 		owner,
-		expiresAt: new Date(now + LOCK_TTL_MS).toISOString(),
+		expiresAt: new Date(now + lockTtlMs(owner)).toISOString(),
 	};
 	try {
 		await r2PutJson(bucket, LOCK_KEY, lock, { onlyIfNoneMatch: "*" });
@@ -39,6 +44,27 @@ export async function tryAcquireSyncLock(
 
 export async function releaseSyncLock(bucket: R2Bucket): Promise<void> {
 	await bucket.delete(LOCK_KEY);
+}
+
+/** Extend an acquired portable writer lock (GitHub Actions long runs). */
+export async function renewSyncLock(
+	bucket: R2Bucket,
+	owner: string,
+): Promise<boolean> {
+	const now = Date.now();
+	const existing = await bucket.get(LOCK_KEY);
+	if (!existing) return false;
+	try {
+		const lock = JSON.parse(await existing.text()) as SyncLock;
+		if (lock.owner !== owner) return false;
+		await r2PutJson(bucket, LOCK_KEY, {
+			owner,
+			expiresAt: new Date(now + lockTtlMs(owner)).toISOString(),
+		} satisfies SyncLock);
+		return true;
+	} catch {
+		return false;
+	}
 }
 
 export function backfillLockKey(

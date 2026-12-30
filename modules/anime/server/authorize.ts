@@ -5,9 +5,6 @@ export function authorizeRoute(
 	manifest: AgwManifest,
 	route: AgwRoute,
 ): { ok: true } | { ok: false; status: number; message: string } {
-	if (route.provider === "internal") {
-		return { ok: true };
-	}
 	if (route.provider === "cdn") {
 		return { ok: true };
 	}

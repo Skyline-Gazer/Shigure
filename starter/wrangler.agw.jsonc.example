@@ -17,8 +17,5 @@
 			"binding": "ANIME_CACHE",
 			"bucket_name": "REPLACE_WITH_YOUR_R2_BUCKET"
 		}
-	],
-	"triggers": {
-		"crons": ["0 20 * * *"]
-	}
+	]
 }

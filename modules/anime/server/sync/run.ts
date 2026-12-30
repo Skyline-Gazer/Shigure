@@ -32,12 +32,16 @@ import { runBgmPublicGc } from "../publish/bgm-public-gc";
 import { publishBgmPublicCategory } from "../publish/bgm-public";
 import { assertAgwWritesAllowed } from "../preview-guard";
 import {
+	renewSyncLock,
 	releaseSyncLock,
 	tryAcquireSyncLock,
 } from "./lock";
 
 /** Conservative subrequest budget per cron / sync invocation (free tier). */
 export const DEFAULT_SYNC_BUDGET = 18;
+/** Portable writer (GHA) — no Workers CPU/subrequest cap. */
+export const PORTABLE_SYNC_BUDGET = 500_000;
+const PORTABLE_MAX_ITERATIONS = 50_000;
 
 export function isAgwRuntimeEnabled(
 	manifest: AgwManifest,
@@ -65,7 +69,7 @@ export async function runAgwSync(
 			return { ok: true, message: "Sync skipped (lock held)." };
 		}
 		try {
-			await runSyncInner(bucket, env, manifest);
+			await runSyncInner(bucket, env, manifest, DEFAULT_SYNC_BUDGET);
 			return { ok: true, message: "Sync completed." };
 		} finally {
 			await releaseSyncLock(bucket);
@@ -79,16 +83,124 @@ export async function runAgwSync(
 	return work;
 }
 
+async function drainPortableProvider(
+	bucket: R2Bucket,
+	env: AgwBindings,
+	manifest: AgwManifest,
+	lockOwner: string,
+	provider: "bgm" | "mal",
+): Promise<void> {
+	for (let i = 0; i < PORTABLE_MAX_ITERATIONS; i++) {
+		await renewSyncLock(bucket, lockOwner);
+		const cursor = await readSyncCursor(bucket);
+		if (cursor && cursor.provider !== provider) {
+			return;
+		}
+		await runSyncInnerForProvider(
+			bucket,
+			env,
+			manifest,
+			provider,
+			PORTABLE_SYNC_BUDGET,
+		);
+		const after = await readSyncCursor(bucket);
+		if (!after || after.provider !== provider) {
+			return;
+		}
+		if (i % 20 === 19) {
+			console.log(`[agw-portable] ${provider} cursor offset=${after.offset}`);
+		}
+	}
+	throw new Error(
+		`Portable sync for ${provider} did not finish within iteration limit.`,
+	);
+}
+
+/** Run sync to completion (portable writer / GHA). Providers are isolated — one failure does not roll back the other. */
+export async function runAgwPortableSyncComplete(
+	env: AgwBindings,
+	manifest: AgwManifest,
+	lockOwner = "gha-portable",
+): Promise<{ ok: boolean; message: string }> {
+	assertAgwWritesAllowed(env);
+	if (!isAgwRuntimeEnabled(manifest, env)) {
+		return { ok: false, message: "Anime gateway disabled or not configured." };
+	}
+	const bucket = env.ANIME_CACHE!;
+	const acquired = await tryAcquireSyncLock(bucket, lockOwner);
+	if (!acquired) {
+		return { ok: false, message: "Sync skipped (lock held by another writer)." };
+	}
+	const errors: string[] = [];
+	let bangumiOk = !manifest.bangumi;
+	let malOk = !manifest.mal;
+	try {
+		if (manifest.bangumi) {
+			try {
+				await drainPortableProvider(bucket, env, manifest, lockOwner, "bgm");
+				await refreshBgmPublicFromActiveSnapshots(bucket, manifest, env);
+				bangumiOk = true;
+			} catch (err) {
+				const msg = err instanceof Error ? err.message : String(err);
+				errors.push(`bangumi: ${msg}`);
+				console.error(JSON.stringify({ status: "failed", provider: "bgm", msg }));
+			}
+		}
+		if (manifest.mal) {
+			try {
+				await drainPortableProvider(bucket, env, manifest, lockOwner, "mal");
+				malOk = true;
+			} catch (err) {
+				const msg = err instanceof Error ? err.message : String(err);
+				errors.push(`mal: ${msg}`);
+				console.error(JSON.stringify({ status: "failed", provider: "mal", msg }));
+			}
+		}
+	} finally {
+		await releaseSyncLock(bucket);
+	}
+	if (bangumiOk && malOk) {
+		return { ok: true, message: "Sync completed." };
+	}
+	if (bangumiOk || malOk) {
+		return {
+			ok: true,
+			message: `Sync partially completed. ${errors.join("; ")}`,
+		};
+	}
+	return {
+		ok: false,
+		message: errors.join("; ") || "Sync failed.",
+	};
+}
+
+async function runSyncInnerForProvider(
+	bucket: R2Bucket,
+	env: AgwBindings,
+	manifest: AgwManifest,
+	provider: "bgm" | "mal",
+	initialBudget: number,
+): Promise<void> {
+	const manifestSlice: AgwManifest = {
+		...manifest,
+		bangumi: provider === "bgm" ? manifest.bangumi : undefined,
+		mal: provider === "mal" ? manifest.mal : undefined,
+	};
+	await runSyncInner(bucket, env, manifestSlice, initialBudget);
+}
+
 async function runSyncInner(
 	bucket: R2Bucket,
 	env: AgwBindings,
 	manifest: AgwManifest,
+	initialBudget = DEFAULT_SYNC_BUDGET,
+	initialCursor?: import("@anime/types").SyncCursor,
 ): Promise<void> {
-	let cursor = (await readSyncCursor(bucket)) ?? undefined;
+	let cursor = initialCursor ?? (await readSyncCursor(bucket)) ?? undefined;
 	let budget =
 		cursor?.budgetRemaining && cursor.budgetRemaining > 0
 			? cursor.budgetRemaining
-			: DEFAULT_SYNC_BUDGET;
+			: initialBudget;
 
 	try {
 		if (manifest.bangumi && budget > 0) {

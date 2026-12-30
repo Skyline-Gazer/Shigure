@@ -95,7 +95,8 @@ export function createLlmsFullHandler(uiLocale?: string): { GET: APIRoute } {
 				body || entry.description,
 			);
 		}
-		return new Response(sections.join("\n\n") + "\n", {
+		const body = sections.join("\n\n") + "\n";
+		return new Response(`\ufeff${body}`, {
 			headers: { "Content-Type": "text/plain; charset=utf-8" },
 		});
 	};

@@ -2,6 +2,7 @@
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
 import { Icon } from "astro-icon/components";
+import { routeInfo } from "@/i18n/ui";
 import { getCategoryList, getSortedPostsList } from "@/utils/content-utils";
 import { url } from "@/utils/url-utils";
 
@@ -20,11 +21,15 @@ const archiveUrl = url("/archive/");
 // 查询串筛选（?category=/?tag=/?uncategorized）在静态页构建期不可知，
 // 交由客户端脚本在加载/导航时同步；此处只处理路径可确定的情况。
 const pathname = Astro.url.pathname.replace(/\/$/, "");
-const homePath = homeUrl.replace(/\/$/, "");
-const archivePath = archiveUrl.replace(/\/$/, "");
-const isHome = pathname === homePath || pathname === "" || pathname === "/";
-const isCategories = pathname === "/categories";
-const isArchive = pathname === archivePath;
+const { path: localPath } = routeInfo(pathname);
+const normalizedLocal =
+	localPath === "" || localPath === "/" ? "/" : localPath.replace(/\/$/, "");
+const isHome =
+	normalizedLocal === "/" || /^\/\d+$/.test(normalizedLocal);
+const isCategories =
+	normalizedLocal === "/categories" || normalizedLocal.endsWith("/categories");
+const isArchive =
+	normalizedLocal === "/archive" || normalizedLocal.endsWith("/archive");
 const postCategory = (currentPostCategory || "").trim();
 
 // 返回某个 pill 的初始高亮属性：active（强）或 soft-active（弱，文章页所属分类）

@@ -53,8 +53,7 @@ export type AgwRoute =
 	| BgmPublicChunkRoute
 	| BgmPublicFirstPageRoute
 	| MalListRoute
-	| CdnRoute
-	| { provider: "internal"; kind: "sync" };
+	| CdnRoute;
 
 export type ParseResult =
 	| { ok: true; route: AgwRoute }
@@ -81,9 +80,6 @@ export function parseAgwRequest(url: URL): ParseResult {
 		};
 	}
 
-	if (parts[1] === "internal" && parts[2] === "sync") {
-		return { ok: true, route: { provider: "internal", kind: "sync" } };
-	}
 
 	if (parts[1] === "bgm" && parts[2] === "manifest.json" && parts.length === 3) {
 		return { ok: true, route: { provider: "bgm", kind: "public-manifest" } };

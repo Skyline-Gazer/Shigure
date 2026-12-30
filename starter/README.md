@@ -73,7 +73,7 @@ Theme sync never overwrites your `config/`, `content/`, `data/`, `public/`, or s
 Place **`wrangler.jsonc` at the site root before `pnpm build` / `pnpm deploy`** (copied into `.shigure/`).
 
 - **Blog only:** included `wrangler.jsonc` (assets + Worker, no R2/Cron).
-- **Anime Gateway:** copy `wrangler.agw.jsonc.example` → `wrangler.jsonc`, set `name`, your **R2** bucket (not production `anime-cache`), set Worker secret `AGW_SYNC_SECRET`, enable Bangumi in config. Cron `0 20 * * *` (24h). Trigger initial sync: `curl -H "Authorization: Bearer $SECRET" https://<host>/agw/internal/sync`.
+- **Anime Gateway:** copy `wrangler.agw.jsonc.example` → `wrangler.jsonc`, set `name` and your **R2** bucket (not production `anime-cache`), enable Bangumi/MAL in `config/site.yaml` and theme config. **Sync runs in GitHub Actions** (`.github/workflows/agw-sync.yml`): set repository secrets `BANGUMI_ACCESS_TOKEN`, `MAL_CLIENT_ID` (if MAL), `AGW_R2_ACCESS_KEY_ID`, `AGW_R2_SECRET_ACCESS_KEY`, and vars `AGW_R2_BUCKET`, `CLOUDFLARE_ACCOUNT_ID`. Schedule `0 20 * * *` UTC; use **Actions → AGW sync → Run workflow** for the first full sync. The Worker only **reads** R2 (no Cron).
 
 ```sh
 SITE_URL=https://your.workers.dev pnpm deploy
