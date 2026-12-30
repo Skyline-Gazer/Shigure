@@ -1,7 +1,13 @@
 import type { CollectionEntry } from "astro:content";
 import { standardUiLanguageKey } from "@/i18n/ui-language";
-import { getPublishedPostEntriesForRouting, postPermalinkSlug } from "@/utils/content-utils";
-import { getPostsForLlmsExport, listUiLocalesForLlms } from "@/utils/llms-export";
+import {
+	getPublishedPostEntriesForRouting,
+	postPermalinkSlug,
+} from "@/utils/content-utils";
+import {
+	getPostsForLlmsExport,
+	listUiLocalesForLlms,
+} from "@/utils/llms-export";
 import { postMarkdownUrlPath } from "@/utils/post-markdown-url";
 
 export type PostMarkdownPathItem = {

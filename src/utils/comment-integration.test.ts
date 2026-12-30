@@ -8,7 +8,7 @@ vi.mock("@/utils/root-yaml", () => ({
 		if (file.includes("comment-thread-legacy")) {
 			return {
 				groups: {
-					"firefly": "/posts/firefly/",
+					firefly: "/posts/firefly/",
 					"export-rich": "/posts/rich-legacy/",
 				},
 			};
@@ -25,10 +25,7 @@ vi.mock("@/utils/root-yaml", () => ({
 	},
 }));
 
-function post(
-	id: string,
-	translationKey?: string,
-): CollectionEntry<"posts"> {
+function post(id: string, translationKey?: string): CollectionEntry<"posts"> {
 	return {
 		id,
 		collection: "posts",

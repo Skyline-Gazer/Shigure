@@ -28,6 +28,8 @@ describe("getCanonicalUrl", () => {
 		const tag = new URL("https://example.com/tags/demo/?ref=x");
 		expect(getCanonicalUrl(tag)).toBe("https://example.com/tags/demo/");
 		const paged = new URL("https://example.com/categories/net/2/?utm=1");
-		expect(getCanonicalUrl(paged)).toBe("https://example.com/categories/net/2/");
+		expect(getCanonicalUrl(paged)).toBe(
+			"https://example.com/categories/net/2/",
+		);
 	});
 });

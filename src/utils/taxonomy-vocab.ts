@@ -1,10 +1,10 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { parse } from "yaml";
-import type { TaxonomyKind, VocabTerm } from "@/types/taxonomy";
 import { languageKey } from "@/i18n/ui";
-import { normalizeTaxonomyString } from "@/utils/taxonomy-normalize";
+import type { TaxonomyKind, VocabTerm } from "@/types/taxonomy";
 import { resolveRepoRoot } from "@/utils/repo-root";
+import { normalizeTaxonomyString } from "@/utils/taxonomy-normalize";
 
 export type TaxonomyVocabFile = {
 	terms?: VocabTerm[];

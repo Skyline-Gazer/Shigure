@@ -38,13 +38,17 @@ function getStatusText(type: number): string {
 			return i18nClient(I18nKey.bangumiStatusWish);
 		case 2:
 			if (subjectType === 1) return i18nClient(I18nKey.bangumiStatusBookRead);
-			if (subjectType === 3) return i18nClient(I18nKey.bangumiStatusMusicListened);
+			if (subjectType === 3)
+				return i18nClient(I18nKey.bangumiStatusMusicListened);
 			if (subjectType === 4) return i18nClient(I18nKey.bangumiStatusGamePlayed);
 			return i18nClient(I18nKey.bangumiStatusWatched);
 		case 3:
-			if (subjectType === 1) return i18nClient(I18nKey.bangumiStatusBookReading);
-			if (subjectType === 3) return i18nClient(I18nKey.bangumiStatusMusicListening);
-			if (subjectType === 4) return i18nClient(I18nKey.bangumiStatusGamePlaying);
+			if (subjectType === 1)
+				return i18nClient(I18nKey.bangumiStatusBookReading);
+			if (subjectType === 3)
+				return i18nClient(I18nKey.bangumiStatusMusicListening);
+			if (subjectType === 4)
+				return i18nClient(I18nKey.bangumiStatusGamePlaying);
 			return i18nClient(I18nKey.bangumiStatusWatching);
 		case 4:
 			return i18nClient(I18nKey.bangumiStatusOnHold);
@@ -90,7 +94,8 @@ const progress = $derived.by(() => {
 	}
 
 	const eps = item.subject?.eps;
-	const total = Number.isSafeInteger(eps) && eps > 0 && eps >= watched ? eps : null;
+	const total =
+		Number.isSafeInteger(eps) && eps > 0 && eps >= watched ? eps : null;
 	const label = i18nClient(
 		total ? I18nKey.bangumiEpisodeProgress : I18nKey.bangumiEpisodesWatched,
 	).replace("{count}", total ? `${watched} / ${total}` : String(watched));

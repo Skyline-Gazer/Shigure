@@ -1,4 +1,5 @@
 import type { CollectionEntry } from "astro:content";
+import { languageKey } from "@/i18n/ui";
 import type { SiteConfig } from "@/types/siteConfig";
 import type {
 	ResolvedTaxonomyTerm,
@@ -6,7 +7,6 @@ import type {
 	TaxonomyTerm,
 	VocabTerm,
 } from "@/types/taxonomy";
-import { languageKey } from "@/i18n/ui";
 import { siteLangToContentLocale } from "@/utils/post-translation-identity";
 import {
 	normalizeTaxonomyString,
@@ -14,7 +14,10 @@ import {
 	taxonomyLookupKey,
 	taxonomyLookupKeyLocaleAgnostic,
 } from "@/utils/taxonomy-normalize";
-import { assertValidTermSlug, slugifyTaxonomyLabel } from "@/utils/taxonomy-slug";
+import {
+	assertValidTermSlug,
+	slugifyTaxonomyLabel,
+} from "@/utils/taxonomy-slug";
 
 export const UNCATEGORIZED_CATEGORY_ID = "category:uncategorized";
 export const UNCATEGORIZED_CATEGORY_SLUG = "uncategorized";
@@ -135,13 +138,9 @@ function ensureAutoTerm(
 		);
 	}
 
-	const term = createTerm(
-		kind,
-		id,
-		slug,
-		false,
-		{ [languageKey(contentLocale.replace("_", "-"))]: label },
-	);
+	const term = createTerm(kind, id, slug, false, {
+		[languageKey(contentLocale.replace("_", "-"))]: label,
+	});
 	termsById.set(id, term);
 	slugOwners.set(slugOwnerKey(kind, slug), id);
 	registerLookup(term, locKey, lookup);
@@ -165,7 +164,11 @@ function ensureUncategorized(
 	);
 	termsById.set(term.id, term);
 	slugOwners.set(slugOwnerKey("category", term.slug), term.id);
-	registerLookup(term, taxonomyLookupKeyLocaleAgnostic("__uncategorized__"), lookup);
+	registerLookup(
+		term,
+		taxonomyLookupKeyLocaleAgnostic("__uncategorized__"),
+		lookup,
+	);
 	return term;
 }
 
@@ -189,7 +192,14 @@ function resolveStringImpl(
 	if (aliasHit && aliasHit.kind === kind) return aliasHit;
 	const hit = lookup.get(locKey);
 	if (hit && hit.kind === kind) return hit;
-	return ensureAutoTerm(kind, label, contentLocale, termsById, lookup, slugOwners);
+	return ensureAutoTerm(
+		kind,
+		label,
+		contentLocale,
+		termsById,
+		lookup,
+		slugOwners,
+	);
 }
 
 function warmRegistryFromPosts(
@@ -257,14 +267,7 @@ export function buildTaxonomyRegistry(
 		raw: string,
 		contentLocale: string,
 	): TaxonomyTerm =>
-		resolveStringImpl(
-			kind,
-			raw,
-			contentLocale,
-			termsById,
-			lookup,
-			slugOwners,
-		);
+		resolveStringImpl(kind, raw, contentLocale, termsById, lookup, slugOwners);
 
 	warmRegistryFromPosts(posts, resolveString);
 
@@ -284,7 +287,11 @@ export function buildTaxonomyRegistry(
 		},
 		resolveString,
 		resolvePostCategory(post: PostRow) {
-			return resolveString("category", post.data.category ?? "", post.contentLocale);
+			return resolveString(
+				"category",
+				post.data.category ?? "",
+				post.contentLocale,
+			);
 		},
 		resolvePostTags(post: PostRow) {
 			return normalizeTaxonomyStringList(post.data.tags).map((tag) =>

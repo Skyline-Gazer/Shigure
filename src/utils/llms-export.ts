@@ -1,13 +1,12 @@
 import type { CollectionEntry } from "astro:content";
 import { siteConfig } from "@/config";
-import { languages } from "@/i18n/ui";
+import { languageKey, languages } from "@/i18n/ui";
 import { standardUiLanguageKey } from "@/i18n/ui-language";
 import { getPublishedPostEntriesForRouting } from "@/utils/content-utils";
 import {
 	filterPostsForDefaultContentLanguage,
 	resolvePostsForUiLocale,
 } from "@/utils/locale-content-resolver";
-import { languageKey } from "@/i18n/ui";
 import { effectiveUiLocale } from "@/utils/post-translation-identity";
 
 function sortPosts(a: CollectionEntry<"posts">, b: CollectionEntry<"posts">) {

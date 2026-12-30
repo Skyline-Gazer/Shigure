@@ -1,7 +1,9 @@
 import { languageKey } from "@/i18n/ui";
 
 /** Trim and drop empty taxonomy labels from frontmatter. */
-export function normalizeTaxonomyString(raw: string | null | undefined): string {
+export function normalizeTaxonomyString(
+	raw: string | null | undefined,
+): string {
 	if (raw == null) return "";
 	return String(raw).trim();
 }
@@ -23,10 +25,7 @@ export function normalizeTaxonomyStringList(
 	return out;
 }
 
-export function taxonomyLookupKey(
-	raw: string,
-	contentLocale: string,
-): string {
+export function taxonomyLookupKey(raw: string, contentLocale: string): string {
 	const locale = languageKey(contentLocale.replace("_", "-"));
 	const normalized = normalizeTaxonomyString(raw).toLocaleLowerCase();
 	return `${locale}\0${normalized}`;

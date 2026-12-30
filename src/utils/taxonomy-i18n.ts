@@ -2,11 +2,11 @@ import { siteConfig } from "@/config";
 import { otherLanguages } from "@/i18n/ui";
 import { standardUiLanguageKey } from "@/i18n/ui-language";
 import type { TaxonomyKind } from "@/types/taxonomy";
+import { termMaxPageCount } from "@/utils/taxonomy-i18n-seo";
 import {
 	getPostsForCategorySlug,
 	getPostsForTagSlug,
 } from "@/utils/taxonomy-service";
-import { termMaxPageCount } from "@/utils/taxonomy-i18n-seo";
 
 export {
 	buildTaxonomyTermHreflangAlternates,

@@ -4,11 +4,6 @@
 	"syncIntervalHours": 24,
 	"bangumi": {
 		"userId": "821993",
-		"subjectTypes": [
-			1,
-			2,
-			3,
-			4
-		]
+		"subjectTypes": [1, 2, 3, 4]
 	}
 }

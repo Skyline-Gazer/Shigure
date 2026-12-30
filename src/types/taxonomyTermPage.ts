@@ -1,5 +1,5 @@
-import type { Page } from "astro";
 import type { CollectionEntry } from "astro:content";
+import type { Page } from "astro";
 import type { TaxonomyKind } from "@/types/taxonomy";
 
 export type TaxonomyTermPageProps = {

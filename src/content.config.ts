@@ -8,8 +8,8 @@ import {
 	type ProjectFrontmatter,
 	postFrontmatterSchema,
 	projectFrontmatterSchema,
-	specFrontmatterSchema,
 	type SpecFrontmatter,
+	specFrontmatterSchema,
 } from "./content-schemas";
 
 type ContentCollection<T> = CollectionConfig<

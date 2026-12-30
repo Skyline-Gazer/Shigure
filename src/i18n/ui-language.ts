@@ -1,9 +1,9 @@
 import { siteConfig } from "@/config/browser";
-import { parseTaxonomyTermRoute } from "@/utils/taxonomy-route";
 import { resolveTaxonomyTermLanguageNavigation } from "@/utils/taxonomy-i18n-seo";
+import { parseTaxonomyTermRoute } from "@/utils/taxonomy-route";
 import { getTaxonomyTermPath } from "@/utils/taxonomy-url";
-import { clearUiLanguageCookie, writeUiLanguageCookie } from "./ui-cookies";
 import { uiPath } from "./ui-client";
+import { clearUiLanguageCookie, writeUiLanguageCookie } from "./ui-cookies";
 import {
 	languageKey,
 	routeInfo,

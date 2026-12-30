@@ -1,34 +1,35 @@
-import { getCollection, type CollectionEntry } from "astro:content";
-import type { SiteConfig } from "@/types/siteConfig";
-import type { TaxonomyKind, TaxonomyTerm } from "@/types/taxonomy";
+import { type CollectionEntry, getCollection } from "astro:content";
 import { siteConfig } from "@/config";
 import { uiLanguage } from "@/i18n/ui";
+import type { SiteConfig } from "@/types/siteConfig";
+import type { TaxonomyKind, TaxonomyTerm } from "@/types/taxonomy";
+import type { GetSortedPostsOptions, PostForList } from "@/utils/content-utils";
+import { getSortedPosts, getSortedPostsList } from "@/utils/content-utils";
 import {
 	effectiveUiLocale,
 	getPostContentLocale,
 } from "@/utils/post-translation-identity";
-import type { GetSortedPostsOptions, PostForList } from "@/utils/content-utils";
-import { getSortedPosts, getSortedPostsList } from "@/utils/content-utils";
 import {
 	buildTaxonomyRegistry,
 	postsWithContentLocales,
+	type TaxonomyRegistry,
 	termDisplayName,
 	UNCATEGORIZED_CATEGORY_ID,
-	type TaxonomyRegistry,
+	UNCATEGORIZED_CATEGORY_SLUG,
 } from "@/utils/taxonomy-registry";
+import { getTaxonomyTermPath } from "@/utils/taxonomy-url";
 import { loadTaxonomyVocab } from "@/utils/taxonomy-vocab";
 import { url } from "@/utils/url-utils";
-import { UNCATEGORIZED_CATEGORY_SLUG } from "@/utils/taxonomy-registry";
-import { getTaxonomyTermPath } from "@/utils/taxonomy-url";
 
 let registryPromise: Promise<TaxonomyRegistry> | null = null;
 
-async function loadAllPostsForTaxonomy(): Promise<
-	CollectionEntry<"posts">[]
-> {
-	return getCollection("posts", ({ data }: { data: CollectionEntry<"posts">["data"] }) => {
-		return import.meta.env.PROD ? data.draft !== true : true;
-	});
+async function loadAllPostsForTaxonomy(): Promise<CollectionEntry<"posts">[]> {
+	return getCollection(
+		"posts",
+		({ data }: { data: CollectionEntry<"posts">["data"] }) => {
+			return import.meta.env.PROD ? data.draft !== true : true;
+		},
+	);
 }
 
 export async function getTaxonomyRegistry(): Promise<TaxonomyRegistry> {
@@ -60,11 +61,7 @@ function postRowFromList(
 	return {
 		id: post.id,
 		data: post.data,
-		contentLocale: getPostContentLocale(
-			post.id,
-			post.data.lang,
-			defaultLang,
-		),
+		contentLocale: getPostContentLocale(post.id, post.data.lang, defaultLang),
 	};
 }
 
@@ -178,9 +175,7 @@ export async function getPostsForTagSlug(
 			{ id: post.id, data: post.data },
 			siteConfig.lang,
 		);
-		return registry
-			.resolvePostTags(row)
-			.some((tag) => tag.id === term.id);
+		return registry.resolvePostTags(row).some((tag) => tag.id === term.id);
 	});
 }
 

@@ -1,3 +1,4 @@
+import type { SiteConfig } from "@/types/siteConfig";
 import {
 	getPostPermalinkSlug,
 	getPostRouteSlugCandidates,
@@ -7,7 +8,6 @@ import {
 	getPostContentLocale,
 	getTranslationGroupKey,
 } from "@/utils/post-translation-identity";
-import type { SiteConfig } from "@/types/siteConfig";
 
 export type PostLike = {
 	id: string;

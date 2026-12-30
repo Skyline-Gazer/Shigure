@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { parseTaxonomyTermRoute, taxonomyTermOverviewPath } from "./taxonomy-route";
+import {
+	parseTaxonomyTermRoute,
+	taxonomyTermOverviewPath,
+} from "./taxonomy-route";
 
 describe("parseTaxonomyTermRoute", () => {
 	it("parses category and tag term paths with pagination", () => {

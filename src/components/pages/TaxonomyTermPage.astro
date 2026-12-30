@@ -1,11 +1,11 @@
 ---
-import type { TaxonomyTermPageProps } from "@/types/taxonomyTermPage";
 import Pagination from "@/components/common/Pagination.astro";
 import PostCard from "@/components/layout/PostCard.astro";
+import { siteConfig } from "@/config";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import MainGridLayout from "@/layouts/MainGridLayout.astro";
-import { siteConfig } from "@/config";
+import type { TaxonomyTermPageProps } from "@/types/taxonomyTermPage";
 import { postPermalinkSlug } from "@/utils/content-utils";
 import {
 	buildTaxonomyTermHreflangAlternates,

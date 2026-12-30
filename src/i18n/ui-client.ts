@@ -4,11 +4,7 @@ import {
 	uiSegmentFromPath,
 } from "@/utils/ui-route-pages-client";
 
-import {
-	languageKey,
-	routeInfo,
-	uiPrefixFromCookie,
-} from "./ui-locale-core";
+import { languageKey, routeInfo, uiPrefixFromCookie } from "./ui-locale-core";
 
 export function uiPath(path: string): boolean {
 	const local = stripRoutePathSuffix(path);
@@ -17,7 +13,7 @@ export function uiPath(path: string): boolean {
 	const segment = uiSegmentFromPath(local);
 	if (!segment) return false;
 	return isUiRouteSegmentEnabled(
-		segment as (typeof import("@/utils/ui-route-pages-core").UI_ROUTE_SEGMENTS)[number],
+		segment as typeof import("@/utils/ui-route-pages-core").UI_ROUTE_SEGMENTS[number],
 	);
 }
 
@@ -36,4 +32,4 @@ export function uiLanguage(): string {
 	return resolveUiLanguage(location.pathname);
 }
 
-export { routeInfo, languageKey } from "./ui-locale-core";
+export { languageKey, routeInfo } from "./ui-locale-core";

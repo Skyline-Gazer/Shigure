@@ -5,14 +5,13 @@ export {
 } from "@/utils/ui-route-pages";
 
 export {
+	languageKey,
+	languages,
+	routeInfo,
 	UI_LANGUAGE_COOKIE_KEY,
 	UI_LANGUAGE_STORAGE_KEY,
-	languages,
-	languageKey,
-	routeInfo,
 	uiPrefixFromCookie,
 } from "./ui-locale-core";
-
 
 import {
 	isUiRouteSegmentEnabled,

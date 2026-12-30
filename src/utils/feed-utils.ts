@@ -3,10 +3,10 @@ import type { CollectionEntry } from "astro:content";
 import { render } from "astro:content";
 import { getContainerRenderer as getMDXRenderer } from "@astrojs/mdx/container-renderer";
 import { getContainerRenderer as getSvelteRenderer } from "@astrojs/svelte/container-renderer";
-import { getPostPermalinkSlug } from "@/utils/content-permalink";
 import { getPostUrlBySlug } from "@utils/url-utils";
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import sanitizeHtml from "sanitize-html";
+import { getPostPermalinkSlug } from "@/utils/content-permalink";
 
 /**
  * 归一化后的 feed 条目，供 RSS 与 LLMs 全文导出共用。

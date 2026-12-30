@@ -1,9 +1,12 @@
-import type { APIRoute, GetStaticPaths } from "astro";
 import fs from "node:fs";
 import path from "node:path";
+import type { APIRoute, GetStaticPaths } from "astro";
 import { resolvePostsContentRoot } from "@/constants/export-preview-posts";
+import {
+	getPublishedPostEntriesForRouting,
+	postPermalinkSlug,
+} from "@/utils/content-utils";
 import { resolveAttachmentAbsolutePath } from "@/utils/post-attachment-delivery";
-import { getPublishedPostEntriesForRouting, postPermalinkSlug } from "@/utils/content-utils";
 export const prerender = true;
 
 export const getStaticPaths: GetStaticPaths = async () => {

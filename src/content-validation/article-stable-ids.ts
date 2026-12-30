@@ -1,9 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { parse } from "yaml";
+import type { PostFrontmatter } from "@/content-schemas";
 import { getPostPermalinkSlug } from "@/utils/content-permalink";
 import { getTranslationGroupKey } from "@/utils/post-translation-identity";
-import type { PostFrontmatter } from "@/content-schemas";
 import type { ParsedContentEntry } from "./types";
 
 const UUID_RE =

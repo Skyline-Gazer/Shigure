@@ -1,9 +1,9 @@
 import { rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { resolveRepoRoot } from "./repo-root";
 import { siteYamlSchema } from "./root-config-schemas";
 import { loadRootYaml } from "./root-yaml";
-import { resolveRepoRoot } from "./repo-root";
 
 describe("loadRootYaml", () => {
 	const fixtureDir = join(resolveRepoRoot(), "config");

@@ -11,9 +11,9 @@ describe("getPostPermalinkSlug", () => {
 	});
 
 	it("uses bundle directory name for index entries", () => {
-		expect(
-			getPostPermalinkSlug("_samples/page-bundle-demo/index.md"),
-		).toBe("page-bundle-demo");
+		expect(getPostPermalinkSlug("_samples/page-bundle-demo/index.md")).toBe(
+			"page-bundle-demo",
+		);
 	});
 
 	it("uses file stem without parent directories", () => {

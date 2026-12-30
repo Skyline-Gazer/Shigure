@@ -1,6 +1,6 @@
+import { siteConfig } from "@/config";
 import { languageKey } from "@/i18n/ui";
 import { standardUiLanguageKey } from "@/i18n/ui-language";
-import { siteConfig } from "@/config";
 import { effectiveUiLocale } from "@/utils/post-translation-identity";
 import { url } from "@/utils/url-utils";
 

@@ -3,8 +3,7 @@ import { Icon } from "astro-icon/components";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import MainGridLayout from "@/layouts/MainGridLayout.astro";
-import { getSeriesList } from "@/utils/content-utils";
-import { postPermalinkSlug } from "@/utils/content-utils";
+import { getSeriesList, postPermalinkSlug } from "@/utils/content-utils";
 import { getPostUrlBySlug } from "@/utils/url-utils";
 
 const seriesList = await getSeriesList();

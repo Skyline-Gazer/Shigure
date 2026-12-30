@@ -46,11 +46,7 @@ export function uiSegmentFromPath(path: string): string | null {
 	const first = segments[0];
 	if (!first) return null;
 	if (!(UI_ROUTE_SEGMENTS as readonly string[]).includes(first)) return null;
-	if (
-		segments.length > 1 &&
-		first !== "categories" &&
-		first !== "tags"
-	) {
+	if (segments.length > 1 && first !== "categories" && first !== "tags") {
 		return null;
 	}
 	return first;

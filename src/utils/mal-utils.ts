@@ -1,3 +1,4 @@
+import { MAL_ANIME_FIELDS, MAL_MANGA_FIELDS } from "@anime/server/mal/fields";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import type { MalListItem, MalListResponse } from "@/types/mal";
@@ -8,11 +9,6 @@ import {
 import { isAnimeGatewayEnabled } from "@/utils/anime-gateway-url";
 import { fetchWithOneRetry } from "@/utils/network-fetch";
 import { isMalPageEnabled } from "@/utils/optional-features";
-
-import {
-	MAL_ANIME_FIELDS,
-	MAL_MANGA_FIELDS,
-} from "@anime/server/mal/fields";
 
 export { MAL_ANIME_FIELDS, MAL_MANGA_FIELDS };
 

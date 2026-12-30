@@ -1,9 +1,9 @@
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
-import { routeInfo, uiLanguage, uiPath } from "../i18n/ui";
-import { slugifyTaxonomyLabel } from "@/utils/taxonomy-slug";
 import { UNCATEGORIZED_CATEGORY_SLUG } from "@/utils/taxonomy-registry";
+import { slugifyTaxonomyLabel } from "@/utils/taxonomy-slug";
 import { getTaxonomyTermPath } from "@/utils/taxonomy-url";
+import { routeInfo, uiLanguage, uiPath } from "../i18n/ui";
 
 /**
  * 移除文件扩展名（.md, .mdx, .markdown）

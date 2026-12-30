@@ -1,8 +1,5 @@
 import { siteConfig } from "@/config/browser";
-import {
-	languageKey,
-	UI_LANGUAGE_COOKIE_KEY,
-} from "@/i18n/ui-locale-core";
+import { languageKey, UI_LANGUAGE_COOKIE_KEY } from "@/i18n/ui-locale-core";
 
 const UI_LANGUAGE_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 

@@ -7,8 +7,8 @@ import type { FontDetails } from "takumi-js";
 import { ImageResponse } from "takumi-js/response";
 import { profileConfig } from "@/config/profileConfig";
 import { siteConfig } from "@/config/siteConfig";
-import { postPermalinkSlug } from "@/utils/content-utils";
 import { getPostRouteSlugCandidates } from "@/utils/content-permalink";
+import { postPermalinkSlug } from "@/utils/content-utils";
 
 export const prerender = true;
 

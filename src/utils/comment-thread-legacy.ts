@@ -7,7 +7,6 @@ const legacySchema = z.object({
 
 export function loadCommentThreadLegacy(): Record<string, string> {
 	return (
-		loadRootYaml("data/comment-thread-legacy.yaml", legacySchema)?.groups ??
-		{}
+		loadRootYaml("data/comment-thread-legacy.yaml", legacySchema)?.groups ?? {}
 	);
 }

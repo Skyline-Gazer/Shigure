@@ -1,14 +1,14 @@
 import type { GetStaticPathsResult } from "astro";
-import type { TaxonomyKind } from "@/types/taxonomy";
 import { siteConfig } from "@/config";
 import { otherLanguages } from "@/i18n/ui";
+import type { TaxonomyKind } from "@/types/taxonomy";
 import { effectiveUiLocale } from "@/utils/post-translation-identity";
+import { termDisplayName } from "@/utils/taxonomy-registry";
 import {
 	getPostsForCategorySlug,
 	getPostsForTagSlug,
 	getTaxonomyRegistry,
 } from "@/utils/taxonomy-service";
-import { termDisplayName } from "@/utils/taxonomy-registry";
 
 function defaultUiLocale(): string {
 	return effectiveUiLocale("", siteConfig.lang);

@@ -1,7 +1,7 @@
 import type { APIRoute, GetStaticPaths } from "astro";
+import { standardUiLanguageKey } from "@/i18n/ui-language";
 import { listUiLocalesForLlms } from "@/utils/llms-export";
 import { createLlmsFullHandler } from "@/utils/llms-routes";
-import { standardUiLanguageKey } from "@/i18n/ui-language";
 
 export const prerender = true;
 

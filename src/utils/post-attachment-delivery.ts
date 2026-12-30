@@ -1,11 +1,11 @@
+import type { CollectionEntry } from "astro:content";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import type { CollectionEntry } from "astro:content";
+import { z } from "astro/zod";
 import type { PostAttachment } from "@/content-schemas";
 import { getPostPermalinkSlug } from "@/utils/content-permalink";
 import { loadRootYaml } from "@/utils/root-yaml";
-import { z } from "astro/zod";
 
 export type AttachmentDigestStore = {
 	files: Record<string, { sha256: string; size: number }>;
@@ -130,10 +130,7 @@ export function listPostAttachments(
 				? attachmentFileMetadata(post, item, contentRoot)
 				: null;
 		const meta = yamlMeta ?? computed ?? undefined;
-		const href = new URL(
-			attachmentPublicPath(post, item),
-			siteOrigin,
-		).href;
+		const href = new URL(attachmentPublicPath(post, item), siteOrigin).href;
 		return {
 			name: item.name,
 			href,

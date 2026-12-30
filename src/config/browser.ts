@@ -1,7 +1,6 @@
 import browserConfigJson from "@/constants/browser-config.json" with {
 	type: "json",
 };
-import type { NavbarMode } from "@/types/siteConfig";
 import type {
 	BackgroundWallpaperConfig,
 	DisplaySettingsConfig,
@@ -10,6 +9,7 @@ import type {
 	SidebarLayoutConfig,
 	SiteConfig,
 } from "@/types/config";
+import type { NavbarMode } from "@/types/siteConfig";
 
 type BrowserConfigPayload = {
 	version: number;
@@ -37,7 +37,8 @@ type BrowserConfigPayload = {
 const payload = browserConfigJson as BrowserConfigPayload;
 
 /** Browser / island runtime config (JSON snapshot from build-time YAML). */
-export const siteConfig: BrowserConfigPayload["siteConfig"] = payload.siteConfig;
+export const siteConfig: BrowserConfigPayload["siteConfig"] =
+	payload.siteConfig;
 export const profileConfig: BrowserConfigPayload["profileConfig"] =
 	payload.profileConfig;
 export const backgroundWallpaper: BackgroundWallpaperConfig =
