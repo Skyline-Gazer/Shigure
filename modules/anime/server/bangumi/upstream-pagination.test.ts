@@ -100,6 +100,18 @@ describe("collectionsOffsetPastEndFromError", () => {
 });
 
 describe("shouldEndCollectionsPagination", () => {
+	it("ends on empty first page when total is zero", () => {
+		expect(
+			shouldEndCollectionsPagination({
+				batch: [],
+				limit: 30,
+				offset: 0,
+				total: 0,
+				collectedCount: 0,
+			}),
+		).toBe(true);
+	});
+
 	it("ends on short page without dropping items", () => {
 		const batch = [{ subject_id: 1 } as never];
 		expect(

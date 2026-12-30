@@ -34,6 +34,11 @@ const manifest: AgwManifest = {
 	bangumi: { userId: "tester", subjectTypes: [2] },
 };
 
+const manifestTwoTypes: AgwManifest = {
+	...manifest,
+	bangumi: { userId: "tester", subjectTypes: [1, 2] },
+};
+
 function collectionPage(offset: number, count: number, total: number) {
 	const items = Array.from({ length: count }, (_, i) => ({
 		subject_id: offset + i + 1,
@@ -42,6 +47,55 @@ function collectionPage(offset: number, count: number, total: number) {
 	}));
 	return JSON.stringify({ data: items, total });
 }
+
+describe("syncBangumiIncremental empty subject types", () => {
+	it("publishes empty type 1 (total 0) and completes type 2", async () => {
+		const fetchImpl = vi.fn(async (input: RequestInfo) => {
+			const u = new URL(typeof input === "string" ? input : input.toString());
+			const subjectType = Number(u.searchParams.get("subject_type"));
+			const offset = Number(u.searchParams.get("offset") || "0");
+			if (subjectType === 1) {
+				return new Response(JSON.stringify({ data: [], total: 0 }), {
+					status: 200,
+				});
+			}
+			if (subjectType === 2 && offset === 0) {
+				const items = [{ subject_id: 42, type: 2, subject: { name: "x" } }];
+				return new Response(
+					JSON.stringify({ data: items, total: 1 }),
+					{ status: 200 },
+				);
+			}
+			throw new Error(`unexpected subject_type=${subjectType} offset=${offset}`);
+		});
+		setBangumiFetchDeps({
+			fetchImpl: fetchImpl as typeof fetch,
+			sleep: async () => {},
+			maxAttempts: 1,
+		});
+		const { bucket } = mockBucket();
+		const env = { BANGUMI_ACCESS_TOKEN: "t" } as import("@anime/types").AgwBindings;
+		const result = await syncBangumiIncremental(
+			bucket,
+			env,
+			manifestTwoTypes,
+			5,
+		);
+		expect(result.cursor).toBeUndefined();
+		const emptySnap = await readActiveSnapshot<unknown[]>(
+			bucket,
+			bgmActivePointerKey("tester", 1),
+		);
+		expect(emptySnap?.data).toEqual([]);
+		expect(emptySnap?.pointer.itemCount).toBe(0);
+		const animeSnap = await readActiveSnapshot<{ subject_id: number }[]>(
+			bucket,
+			bgmActivePointerKey("tester", 2),
+		);
+		expect(animeSnap?.data).toHaveLength(1);
+		expect(animeSnap?.data?.[0]?.subject_id).toBe(42);
+	});
+});
 
 describe("syncBangumiIncremental offset-past-total 400", () => {
 	it("publishes full snapshot when next offset hits Bangumi 400 EOF", async () => {

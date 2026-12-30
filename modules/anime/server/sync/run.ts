@@ -805,6 +805,35 @@ export async function syncBangumiIncremental(
 					offset,
 					budget,
 				);
+				const declared = knownTotal ?? pageTotal;
+				if (
+					offset > 0 &&
+					declared > 0 &&
+					collectedBefore < declared
+				) {
+					throw new Error(
+						`Bangumi collections empty page at offset ${offset} for subject_type ${subjectType}`,
+					);
+				}
+				if (offset === 0 && declared === 0 && collectedBefore === 0) {
+					await publishSnapshot(
+						bucket,
+						bgmActivePointerKey(cfg.userId, subjectType),
+						partialKey,
+						[],
+						0,
+					);
+					await bucket.delete(partialKey);
+					const nextType = types[i + 1];
+					if (nextType !== undefined && budget > 0) {
+						cursor = bgmCursorForNextSubjectType(cfg, nextType, budget);
+						await writeSyncCursor(bucket, cursor);
+					} else if (nextType === undefined) {
+						cursor = undefined;
+						await writeSyncCursor(bucket, null);
+					}
+					break;
+				}
 				throw new Error(
 					`Bangumi collections empty page at offset ${offset} for subject_type ${subjectType}`,
 				);

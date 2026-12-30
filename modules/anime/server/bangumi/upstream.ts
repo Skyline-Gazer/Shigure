@@ -78,6 +78,9 @@ export function shouldEndCollectionsPagination(args: {
 	if (batch.length > 0 && batch.length < limit) return true;
 	if (batch.length === 0) {
 		const effectiveTotal = knownTotal ?? total;
+		if (offset === 0 && effectiveTotal === 0 && collectedCount === 0) {
+			return true;
+		}
 		if (effectiveTotal > 0 && offset >= effectiveTotal) return true;
 		if (
 			collectedCount > 0 &&
