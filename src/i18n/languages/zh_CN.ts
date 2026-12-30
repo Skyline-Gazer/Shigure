@@ -114,6 +114,8 @@ export const zh_CN: Translation = {
 	[Key.bangumiStatusWish]: "想看",
 	[Key.bangumiStatusWatched]: "看过",
 	[Key.bangumiStatusWatching]: "在看",
+	[Key.bangumiEpisodeProgress]: "{count} 集",
+	[Key.bangumiEpisodesWatched]: "已看 {count} 集",
 	[Key.bangumiStatusOnHold]: "搁置",
 	[Key.bangumiStatusDropped]: "抛弃",
 	[Key.bangumiStatusGameWish]: "想玩",

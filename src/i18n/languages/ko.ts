@@ -116,6 +116,8 @@ export const ko: Translation = {
 	[Key.bangumiStatusWish]: "보고 싶음",
 	[Key.bangumiStatusWatched]: "시청 완료",
 	[Key.bangumiStatusWatching]: "시청 중",
+	[Key.bangumiEpisodeProgress]: "{count}화",
+	[Key.bangumiEpisodesWatched]: "{count}화 시청",
 	[Key.bangumiStatusOnHold]: "보류",
 	[Key.bangumiStatusDropped]: "중단",
 	[Key.bangumiStatusGameWish]: "플레이하고 싶음",

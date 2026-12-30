@@ -113,6 +113,8 @@ enum I18nKey {
 	bangumiStatusWish = "bangumiStatusWish",
 	bangumiStatusWatched = "bangumiStatusWatched",
 	bangumiStatusWatching = "bangumiStatusWatching",
+	bangumiEpisodeProgress = "bangumiEpisodeProgress",
+	bangumiEpisodesWatched = "bangumiEpisodesWatched",
 	bangumiStatusOnHold = "bangumiStatusOnHold",
 	bangumiStatusDropped = "bangumiStatusDropped",
 	bangumiStatusGameWish = "bangumiStatusGameWish",

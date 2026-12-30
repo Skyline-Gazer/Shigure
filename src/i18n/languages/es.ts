@@ -116,6 +116,8 @@ export const es: Translation = {
 	[Key.bangumiStatusWish]: "Quiero ver",
 	[Key.bangumiStatusWatched]: "Visto",
 	[Key.bangumiStatusWatching]: "Viendo",
+	[Key.bangumiEpisodeProgress]: "Ep. {count}",
+	[Key.bangumiEpisodesWatched]: "Vistos: {count}",
 	[Key.bangumiStatusOnHold]: "En pausa",
 	[Key.bangumiStatusDropped]: "Abandonado",
 	[Key.bangumiStatusGameWish]: "Quiero jugar",

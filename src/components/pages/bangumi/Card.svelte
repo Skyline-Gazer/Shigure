@@ -78,6 +78,25 @@ const year = $derived(
 const statusColor = $derived(STATUS_COLORS[item.type] || "bg-gray-500");
 const score = $derived(item.subject?.score || 0);
 
+const progress = $derived.by(() => {
+	const watched = item.ep_status;
+	if (
+		(item.subject_type ?? item.subject?.type) !== 2 ||
+		!Number.isSafeInteger(watched) ||
+		watched < 0 ||
+		!(item.type === 3 || ((item.type === 4 || item.type === 5) && watched > 0))
+	) {
+		return null;
+	}
+
+	const eps = item.subject?.eps;
+	const total = Number.isSafeInteger(eps) && eps > 0 && eps >= watched ? eps : null;
+	const label = i18nClient(
+		total ? I18nKey.bangumiEpisodeProgress : I18nKey.bangumiEpisodesWatched,
+	).replace("{count}", total ? `${watched} / ${total}` : String(watched));
+	return { label, percent: total ? (watched / total) * 100 : null };
+});
+
 // NSFW 封面模糊：mode === "blur" 且命中时模糊封面
 const imageNsfw = $derived(nsfw === "blur" && isBangumiNsfw(item));
 
@@ -156,8 +175,13 @@ function handleError(e: Event) {
     <div class="absolute inset-0 bg-linear-to-t from-black/70 via-black/20 to-transparent"></div>
     <div class="absolute bottom-0 left-0 right-0 p-3">
       <h3 class="font-bold text-sm text-white line-clamp-2 drop-shadow-lg">{title}</h3>
-      {#if year}
-        <p class="text-xs text-white/60 mt-1">{year}</p>
+      {#if year || progress}
+        <div class="mt-1 flex flex-wrap items-center gap-x-2 text-xs">
+          {#if year}<span class="text-white/60">{year}</span>{/if}
+          {#if progress}
+            <span class="ml-auto font-medium tabular-nums text-white drop-shadow">{progress.label}</span>
+          {/if}
+        </div>
       {/if}
       {#if item.comment}
         <p class="text-xs text-white/75 line-clamp-1 mt-1 leading-relaxed" title={item.comment}>{item.comment}</p>
@@ -170,6 +194,11 @@ function handleError(e: Event) {
           {#if hiddenTagCount > 0}
             <span class="text-[0.6rem] px-1.5 py-0.5 rounded bg-white/20 text-white/60 backdrop-blur-sm">+{hiddenTagCount}</span>
           {/if}
+        </div>
+      {/if}
+      {#if progress && progress.percent !== null}
+        <div class="mt-2 h-[3px] overflow-hidden rounded-full bg-white/30" aria-hidden="true">
+          <div class="h-full rounded-full bg-[var(--primary)]" style:width={progress.percent + "%"}></div>
         </div>
       {/if}
     </div>
