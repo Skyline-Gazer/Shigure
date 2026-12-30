@@ -50,12 +50,12 @@ const files = execFileSync("git", ["ls-files", "-z", "--cached"], {
 if (!files.includes("astro.config.mjs")) throw new Error("Missing Shigure checkout");
 mkdirSync(output);
 for (const path of files) {
-	if (/^(content\/|\.github\/|\.env|\.dev\.vars|wrangler[.]|vercel[.]json|\.pages[.]yml)/.test(path)) continue;
+	if (/^(content\/|data\/|\.github\/|\.env|\.dev\.vars|wrangler[.]|vercel[.]json|\.pages[.]yml)/.test(path)) continue;
 	const source = join(theme, path);
 	if (!lstatSync(source).isFile()) throw new Error("Expected a tracked file: " + path);
 	copy(source, join(output, path));
 }
-for (const path of ["config", "content", "public", "wrangler.jsonc"]) {
+for (const path of ["config", "content", "data", "public", "wrangler.jsonc"]) {
 	const source = join(site, path);
 	if (existsSync(source)) copy(source, join(output, path));
 }
