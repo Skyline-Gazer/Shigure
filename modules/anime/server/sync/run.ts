@@ -336,7 +336,7 @@ async function backfillBangumiImageStubsPage(
 		return;
 	}
 
-	const { data: batch, total } = await fetchBangumiCollectionsPageWithTotal(
+	const batch = await fetchBangumiCollectionsPage(
 		upstream,
 		userId,
 		subjectType,
@@ -346,8 +346,11 @@ async function backfillBangumiImageStubsPage(
 	);
 
 	if (batch.length === 0) {
-		if (expectedTotal === 0 || state.offset === 0) {
-			await r2PutJson(bucket, key, { offset: 0, done: true });
+		if (state.offset > 0 || expectedTotal === 0) {
+			await r2PutJson(bucket, key, {
+				offset: state.offset,
+				done: true,
+			});
 		}
 		return;
 	}
@@ -356,7 +359,7 @@ async function backfillBangumiImageStubsPage(
 	await mergeBgmImageSourcesMap(bucket, batch);
 
 	const nextOffset = state.offset + BGM_COLLECTIONS_PAGE_LIMIT;
-	const targetTotal = Math.max(total, expectedTotal);
+	const targetTotal = expectedTotal;
 	const done =
 		batch.length < BGM_COLLECTIONS_PAGE_LIMIT ||
 		(targetTotal > 0 && nextOffset >= targetTotal);

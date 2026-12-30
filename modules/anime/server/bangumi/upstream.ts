@@ -5,6 +5,14 @@ const DEFAULT_BGM = "https://api.bgm.tv";
 /** Bangumi returns 400 when limit > 30 on /v0/users/.../collections */
 export const BGM_COLLECTIONS_PAGE_LIMIT = 30;
 
+function isCollectionsOffsetValidationError(err: unknown): boolean {
+	const msg = err instanceof Error ? err.message : String(err);
+	return (
+		msg.includes("Bangumi upstream 400") &&
+		(msg.includes("offset") || msg.includes("Offset"))
+	);
+}
+
 export type BangumiCollectionsPage = {
 	data: UserSubjectCollection[];
 	total: number;
@@ -52,15 +60,23 @@ export async function fetchBangumiCollectionsPage(
 	offset: number,
 	token?: string,
 ): Promise<UserSubjectCollection[]> {
-	const page = await fetchBangumiCollectionsPageWithTotal(
-		upstreamBase,
-		username,
-		subjectType,
-		limit,
-		offset,
-		token,
-	);
-	return page.data;
+	try {
+		const page = await fetchBangumiCollectionsPageWithTotal(
+			upstreamBase,
+			username,
+			subjectType,
+			limit,
+			offset,
+			token,
+		);
+		return page.data;
+	} catch (err) {
+		// Upstream 400 when offset exceeds total (shrunk collection or stale cursor).
+		if (offset > 0 && isCollectionsOffsetValidationError(err)) {
+			return [];
+		}
+		throw err;
+	}
 }
 
 /** Full pagination until upstream returns a short page. */
