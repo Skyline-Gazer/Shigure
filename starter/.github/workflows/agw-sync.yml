@@ -5,7 +5,12 @@ name: AGW sync
 on:
   schedule:
     - cron: "0 20 * * *"
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      reset_sync:
+        description: Clear R2 sync cursor and Bangumi partial pages (full resync)
+        type: boolean
+        default: true
 
 concurrency:
   group: agw-portable-writer
@@ -50,4 +55,5 @@ jobs:
           AGW_R2_S3_ENDPOINT: ${{ vars.AGW_R2_S3_ENDPOINT }}
           AGW_R2_S3_REGION: ${{ vars.AGW_R2_S3_REGION }}
           BGM_PUBLIC_GC_DRY_RUN: ${{ vars.BGM_PUBLIC_GC_DRY_RUN || '1' }}
+          AGW_RESET_SYNC: ${{ github.event_name == 'workflow_dispatch' && inputs.reset_sync && '1' || '' }}
         run: node scripts/agw-sync.mjs

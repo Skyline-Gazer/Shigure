@@ -29,6 +29,8 @@ export type AgwBindings = {
 	INTEGRATION_PREVIEW?: string;
 	/** R2 key root for Bangumi public layer objects (default `public/bgm`). */
 	BGM_PUBLIC_LAYER_ROOT?: string;
+	/** When "1", portable writer clears Bangumi fetch cursor and partial pages. */
+	AGW_RESET_SYNC?: string;
 };
 
 export type SnapshotPointer = {

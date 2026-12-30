@@ -63,6 +63,7 @@ async function main() {
 	}
 	if (siteConfig.pages.bangumi && userId) {
 		manifest.bangumi = { userId, subjectTypes };
+		console.log(`[AGW] Bangumi userId=${userId}`);
 	}
 
 	const username = siteConfig.mal?.username?.trim();

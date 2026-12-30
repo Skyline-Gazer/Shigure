@@ -136,6 +136,9 @@ export async function runAgwPortableSyncComplete(
 	let bangumiOk = !manifest.bangumi;
 	let malOk = !manifest.mal;
 	try {
+		if (env.AGW_RESET_SYNC === "1" && manifest.bangumi) {
+			await resetBangumiPortableFetchState(bucket, manifest.bangumi);
+		}
 		if (manifest.bangumi) {
 			try {
 				await drainPortableProvider(bucket, env, manifest, lockOwner, "bgm");
@@ -286,6 +289,23 @@ async function refreshBgmPublicFromActiveSnapshots(
 
 function partialKeyBgm(userId: string, subjectType: number): string {
 	return `bgm/snapshots/${encodeURIComponent(userId)}/subject_${subjectType}/partial.json`;
+}
+
+async function resetBangumiPortableFetchState(
+	bucket: R2Bucket,
+	cfg: NonNullable<AgwManifest["bangumi"]>,
+): Promise<void> {
+	await writeSyncCursor(bucket, null);
+	for (const subjectType of cfg.subjectTypes) {
+		await bucket.delete(partialKeyBgm(cfg.userId, subjectType));
+	}
+	console.log(
+		JSON.stringify({
+			status: "reset",
+			provider: "bgm",
+			userId: cfg.userId,
+		}),
+	);
 }
 
 function bgmStubBackfillKey(userId: string, subjectType: number): string {
