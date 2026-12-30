@@ -5,8 +5,8 @@
  */
 import { collectUniqueBgmImageIds } from "../modules/anime/server/bgm-image-ids";
 import { mergeBgmNsfwFromCache } from "../modules/anime/server/bangumi/nsfw";
-import { isAllowedImageUrl } from "../modules/anime/server/image-core";
-import { collectUrls } from "../modules/anime/server/images";
+import { imageIdFromUrl, isAllowedImageUrl } from "../modules/anime/server/image-core";
+import { addImageSources, readImageSources, collectUrls, imageIndexKey, imageObjectKey } from "../modules/anime/server/images";
 import {
 	computeBgmPublicCategory,
 	type BgmPublicManifest,
@@ -126,6 +126,9 @@ async function main(): Promise<void> {
 			]),
 		);
 
+		const sources = await readImageSources(bucket);
+		let mapPuts = 0;
+		let changedIds = 0;
 		let upstreamHttpsImageFieldCount = 0;
 		const uniqueUpstreamIds = new Set<string>();
 		const uniqueRewrittenIds = new Set<string>();
@@ -133,6 +136,9 @@ async function main(): Promise<void> {
 		for (const subjectType of cfg.subjectTypes) {
 			const items = await loadItems(subjectType);
 			if (!items) continue;
+			const changed = await addImageSources(sources, items);
+			if (changed) mapPuts++;
+			changedIds += changed;
 			for (const url of collectUrls(items)) {
 				if (isAllowedImageUrl(url)) upstreamHttpsImageFieldCount += 1;
 			}
@@ -149,6 +155,15 @@ async function main(): Promise<void> {
 			}
 		}
 
+		let missingBothWithSource = 0;
+		let unresolved = 0;
+		for (const id of uniqueRewrittenIds) {
+			if (listedKeys.has(imageIndexKey("bgm", id))) continue;
+			if (["jpg", "webp", "png", "gif"].some(ext => listedKeys.has(imageObjectKey("bgm", id, ext)))) continue;
+			const url = sources[id];
+			if (url && isAllowedImageUrl(url) && await imageIdFromUrl(url) === id) missingBothWithSource++;
+			else unresolved++;
+		}
 		const imageMeasurement = measureImageIdsAgainstListedKeys(
 			uniqueRewrittenIds,
 			listedKeys,
@@ -203,8 +218,10 @@ async function main(): Promise<void> {
 						manifestUnchanged: pass2.manifest.unchanged,
 					},
 					estimatedProductionMetaWrites: {
-						imageSourcesJson:
-							"not simulated (read-only; production publish may update meta/bgm/image_sources.json)",
+						imageSourcesJson: mapPuts,
+						changedIds,
+						missingBothWithSource,
+						unresolved,
 					},
 					perCategoryPass1: pass1.perCategory.map((row) => ({
 						subjectType: row.subjectType,
@@ -222,6 +239,7 @@ async function main(): Promise<void> {
 			),
 		);
 
+		if (unresolved) throw new Error(`No image source or object for ${unresolved} IDs`);
 		if (pass2NewContent !== 0 || pass2.manifest.wouldWriteManifest) {
 			console.error(
 				`[dry-run] FAIL: pass2 expected 0 new content objects and no manifest write; got content=${pass2NewContent} manifest=${pass2.manifest.wouldWriteManifest}`,

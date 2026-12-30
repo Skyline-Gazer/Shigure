@@ -1,5 +1,5 @@
 import type { CollectionType, UserSubjectCollection } from "@/types/bangumi";
-import { mergeBgmImageSourcesMap, rewriteLazyCdnUrls } from "../images";
+import { mergeBgmImageSourcesMap, previewImageSourcesKey, rewriteLazyCdnUrls } from "../images";
 import { r2GetJson, r2PutJson } from "../r2-store";
 import {
 	BGM_PUBLIC_INTEGRATION_PREVIEW_ROOT,
@@ -314,9 +314,9 @@ export async function publishBgmPublicCategory(
 ): Promise<PublishBgmPublicResult> {
 	const layerRoot = options?.layerRoot ?? BGM_PUBLIC_LAYER_DEFAULT_ROOT;
 	// Integration preview must not write shared production meta (image_sources, etc.).
-	if (layerRoot !== BGM_PUBLIC_INTEGRATION_PREVIEW_ROOT) {
-		await mergeBgmImageSourcesMap(bucket, items);
-	}
+	await mergeBgmImageSourcesMap(bucket, items,
+		layerRoot === BGM_PUBLIC_INTEGRATION_PREVIEW_ROOT ? previewImageSourcesKey : undefined,
+	);
 	const computed = await computeBgmPublicCategory(items, subjectType);
 	if (!computed) {
 		return {

@@ -5,7 +5,7 @@
 1. **Publish**: `publishBgmPublicCategory` did not run `rewriteLazyCdnUrls` before hashing (fixed).
 2. **CDN 1101**: `cachedResponse` returned the same `Response` instance passed to `cache.put`, after the Cache API consumed its body → Cloudflare **error 1101** on first image hit; repeat requests **HIT-L1** (fixed: separate `ArrayBuffer` bodies; `cache.put` failures are non-fatal).
 3. **Content addressing**: Serve-time JSON rewrite broke immutable hash/ETag (fixed: rewrite only at publish; serve returns R2 bytes verbatim).
-4. **Preview isolation**: Integration Preview reads `public/bgm-integration-preview/`. Preview publisher skips `mergeBgmImageSourcesMap` and `createWriteGuardedBucket` blocks writes outside `public/bgm-integration-preview/` (production meta remains read-only).
+4. **Preview isolation**: Integration Preview reads `public/bgm-integration-preview/`. Preview publisher merges sources into `public/bgm-integration-preview/image_sources.json` and `createWriteGuardedBucket` blocks writes outside `public/bgm-integration-preview/` (production meta remains read-only).
 
 ## Dry-run (read-only)
 
@@ -80,4 +80,6 @@ Separate Playwright config (`playwright.bgm-images.config.ts`, retries 0); not w
 ## Cache observability
 
 - `X-Cache-L1`: Cache API `HIT` | `MISS`
-- `X-Cache`: origin layer (`MISS-R2`, `MISS-INDEX-READONLY`, `MISS-MAP-READONLY`, …) preserved on image responses
+- `X-Cache`: origin layer (`MISS-UPSTREAM` for a cold fill, `MISS-R2` for existing bytes, `MISS-INDEX-READONLY`, `MISS-MAP-READONLY`, …) preserved on image responses
+
+The dry run simulates source map updates in memory. It counts entity-only objects separately and fails for IDs lacking an index, an image and a matching source after publication. An index key alone does not verify the contents of its row.

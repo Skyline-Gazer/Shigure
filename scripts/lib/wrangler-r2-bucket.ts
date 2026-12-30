@@ -31,11 +31,7 @@ function classify(
 	code: number | null,
 ): WranglerObjectErrorKind {
 	const s = stderr.toLowerCase();
-	if (
-		s.includes("not found") ||
-		s.includes("404") ||
-		s.includes("does not exist")
-	) {
+	if (s.includes("the specified key does not exist")) {
 		return "not_found";
 	}
 	if (
@@ -89,7 +85,7 @@ export async function wranglerR2ObjectExists(key: string): Promise<boolean> {
 			const kind = classify(stderr, code);
 			if (kind === "not_found") finish(false);
 			else if (code === 0) finish(true);
-			else if (kind === "auth" || kind === "network" || kind === "cli") {
+			else {
 				finish(
 					false,
 					new WranglerR2Error(
@@ -98,8 +94,6 @@ export async function wranglerR2ObjectExists(key: string): Promise<boolean> {
 						stderr,
 					),
 				);
-			} else {
-				finish(false);
 			}
 		});
 	});
@@ -166,14 +160,11 @@ export class WranglerR2Bucket {
 					: "";
 			const kind = classify(stderr, 1);
 			if (kind === "not_found") return null;
-			if (kind === "auth" || kind === "network" || kind === "cli") {
-				throw new WranglerR2Error(
-					`wrangler r2 object get failed: ${stderr}`,
-					kind,
-					stderr,
-				);
-			}
-			return null;
+			throw new WranglerR2Error(
+				`wrangler r2 object get failed for ${key}: ${stderr || String(e)}`,
+				kind,
+				stderr,
+			);
 		}
 	}
 
@@ -201,6 +192,7 @@ export class WranglerR2Bucket {
 			"--content-type",
 			"application/json; charset=utf-8",
 		]);
+		this.#getCache.set(key, body);
 		this.#putKeys.push(key);
 	}
 

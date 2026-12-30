@@ -269,6 +269,8 @@ export type ImageListMeasurement = {
 	listedImageEntityKeys: number;
 	imageIndexExistsCount: number;
 	imageEntityExistsCount: number;
+	imageEntityOnlyMissingIndexCount: number;
+	imageMissingBothCount: number;
 	imageIndexOnlyMissingEntityCount: number;
 	imageMissingIndexCount: number;
 	scopeNote: string;
@@ -296,6 +298,7 @@ export function measureImageIdsAgainstListedKeys(
 	let entityExists = 0;
 	let indexOnlyNoEntity = 0;
 	let missingIndex = 0;
+	let entityOnly = 0;
 
 	const BGM_ENTITY_PREFIX = "bgm/images/";
 	const entityIds = new Set<string>();
@@ -303,13 +306,14 @@ export function measureImageIdsAgainstListedKeys(
 		if (!key.startsWith(BGM_ENTITY_PREFIX)) continue;
 		const rest = key.slice(BGM_ENTITY_PREFIX.length);
 		const dot = rest.indexOf(".");
-		if (dot === 64) entityIds.add(rest.slice(0, 64));
+		if (dot === 64 && /^(jpg|webp|png|gif)$/.test(rest.slice(dot + 1))) entityIds.add(rest.slice(0, 64));
 	}
 
 	for (const id of probeIds) {
 		const idxKey = imageIndexKeyForId(id);
 		if (!listedKeys.has(idxKey)) {
 			missingIndex += 1;
+			if (entityIds.has(id)) entityOnly++;
 			continue;
 		}
 		indexExists += 1;
@@ -334,7 +338,9 @@ export function measureImageIdsAgainstListedKeys(
 		listedMetaImageIndexKeys,
 		listedImageEntityKeys,
 		imageIndexExistsCount: indexExists,
-		imageEntityExistsCount: entityExists,
+		imageEntityExistsCount: entityExists + entityOnly,
+		imageEntityOnlyMissingIndexCount: entityOnly,
+		imageMissingBothCount: missingIndex - entityOnly,
 		imageIndexOnlyMissingEntityCount: indexOnlyNoEntity,
 		imageMissingIndexCount: missingIndex,
 		scopeNote,
@@ -347,7 +353,7 @@ export function measureImageIdsAgainstListedKeys(
 							? indexExists / probeIds.length
 							: 0,
 						entityHitRate: probeIds.length
-							? entityExists / probeIds.length
+							? (entityExists + entityOnly) / probeIds.length
 							: 0,
 						sampleIds: probeIds.slice(0, 10),
 					},
