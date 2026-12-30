@@ -371,6 +371,25 @@ function bgmStubBackfillKey(userId: string, subjectType: number): string {
 	return `${META_PREFIX}bgm/users/${encodeURIComponent(userId)}/subject_${subjectType}/stub_backfill.json`;
 }
 
+/** Clear stub progress that does not match a complete snapshot (collection sync owns first fetch). */
+async function reconcileBgmStubBackfillKey(
+	bucket: R2Bucket,
+	userId: string,
+	subjectType: number,
+	active: { pointer: { itemCount: number }; data: UserSubjectCollection[] } | null,
+	state: { offset: number; done?: boolean } | null,
+): Promise<void> {
+	const key = bgmStubBackfillKey(userId, subjectType);
+	if (!active?.data) {
+		if (state) await bucket.delete(key);
+		return;
+	}
+	const itemCount = active.pointer.itemCount ?? active.data.length;
+	if (state && state.offset > itemCount) {
+		await bucket.delete(key);
+	}
+}
+
 /** Gradually write image index stubs from upstream (for snapshots already storing CDN paths). */
 async function backfillBangumiImageStubsPage(
 	bucket: R2Bucket,
@@ -380,11 +399,15 @@ async function backfillBangumiImageStubsPage(
 	upstream: string,
 ): Promise<void> {
 	const key = bgmStubBackfillKey(userId, subjectType);
-	const pointer = await r2GetJson<{
-		itemCount?: number;
-		complete?: boolean;
-	}>(bucket, bgmActivePointerKey(userId, subjectType));
-	const expectedTotal = pointer?.itemCount ?? 0;
+	const pointerKey = bgmActivePointerKey(userId, subjectType);
+	const active = await readActiveSnapshot<UserSubjectCollection[]>(
+		bucket,
+		pointerKey,
+	);
+	if (!active?.data) {
+		return;
+	}
+	const expectedTotal = active.pointer.itemCount ?? active.data.length;
 
 	const state =
 		(await r2GetJson<{ offset: number; done?: boolean }>(bucket, key)) ?? {
@@ -449,7 +472,7 @@ async function backfillBangumiImageStubsPage(
 	});
 }
 
-async function drainBangumiStubBackfill(
+export async function drainBangumiStubBackfill(
 	bucket: R2Bucket,
 	env: AgwBindings,
 	manifest: AgwManifest,
@@ -477,13 +500,19 @@ async function drainBangumiStubBackfill(
 			bucket,
 			key,
 		);
+		await reconcileBgmStubBackfillKey(
+			bucket,
+			cfg.userId,
+			subjectType,
+			active,
+			state,
+		);
+		if (!active?.data) {
+			continue;
+		}
 		const expected =
-			pointer?.itemCount ?? active?.pointer.itemCount ?? 0;
-		if (
-			active?.data &&
-			expected > 0 &&
-			active.data.length >= expected
-		) {
+			pointer?.itemCount ?? active.pointer.itemCount ?? active.data.length;
+		if (expected > 0 && active.data.length >= expected) {
 			if (!state?.done) {
 				await r2PutJson(bucket, key, {
 					offset: active.data.length,
@@ -492,7 +521,11 @@ async function drainBangumiStubBackfill(
 			}
 			continue;
 		}
-		if (state?.done && expected > 0 && state.offset >= expected) {
+		const stubState = await r2GetJson<{ offset: number; done?: boolean }>(
+			bucket,
+			key,
+		);
+		if (stubState?.done && expected > 0 && stubState.offset >= expected) {
 			continue;
 		}
 
