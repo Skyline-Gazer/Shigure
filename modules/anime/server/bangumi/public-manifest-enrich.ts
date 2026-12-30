@@ -34,6 +34,7 @@ async function visibleStatsForCategory(
 	bucket: R2Bucket,
 	userId: string,
 	ref: BgmPublicCategoryRef,
+	layerRoot: string,
 ): Promise<Record<string, number> | null> {
 	if (ref.visibleStats) return ref.visibleStats;
 	if (ref.visible === ref.total && ref.stats) {
@@ -45,7 +46,7 @@ async function visibleStatsForCategory(
 
 	const index = await r2GetJson<BgmPublicIndex>(
 		bucket,
-		indexObjectKey(userId, ref.indexHash),
+		indexObjectKey(userId, ref.indexHash, layerRoot),
 	);
 	if (!index?.entries?.length) return null;
 
@@ -55,7 +56,7 @@ async function visibleStatsForCategory(
 		chunkHashes.map(async (hash) => {
 			const chunk = await r2GetJson<BgmPublicChunk>(
 				bucket,
-				chunkObjectKey(userId, hash),
+				chunkObjectKey(userId, hash, layerRoot),
 			);
 			if (!chunk?.cards) return;
 			for (const card of Object.values(chunk.cards)) {
@@ -77,6 +78,7 @@ export async function enrichBgmPublicManifestVisibleStats(
 	bucket: R2Bucket,
 	userId: string,
 	manifest: BgmPublicManifest,
+	layerRoot: string,
 ): Promise<BgmPublicManifest> {
 	const cached = enrichedByRevision.get(manifest.revision);
 	if (cached) return cached;
@@ -88,7 +90,12 @@ export async function enrichBgmPublicManifestVisibleStats(
 
 	for (const [catKey, ref] of Object.entries(manifest.categories)) {
 		if (!ref || ref.visibleStats) continue;
-		const computed = await visibleStatsForCategory(bucket, userId, ref);
+		const computed = await visibleStatsForCategory(
+			bucket,
+			userId,
+			ref,
+			layerRoot,
+		);
 		if (!computed) continue;
 		categories[catKey] = { ...ref, visibleStats: computed };
 		needsWrite = true;

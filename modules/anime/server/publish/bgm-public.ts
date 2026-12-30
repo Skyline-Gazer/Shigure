@@ -1,5 +1,11 @@
 import type { CollectionType, UserSubjectCollection } from "@/types/bangumi";
+import { mergeBgmImageSourcesMap, previewImageSourcesKey, rewriteLazyCdnUrls } from "../images";
 import { r2GetJson, r2PutJson } from "../r2-store";
+import {
+	BGM_PUBLIC_INTEGRATION_PREVIEW_ROOT,
+	BGM_PUBLIC_LAYER_DEFAULT_ROOT,
+	publicPrefixFor,
+} from "./bgm-public-layer";
 import { sha256Hex, stableStringify } from "./hash";
 
 export const BGM_PUBLIC_SCHEMA_VERSION = 1;
@@ -61,28 +67,49 @@ export type BgmPublicManifest = {
 	previousRevision?: string;
 };
 
-export function publicPrefix(userId: string): string {
-	return `public/bgm/${encodeURIComponent(userId)}/`;
+export function publicPrefix(
+	userId: string,
+	layerRoot: string = BGM_PUBLIC_LAYER_DEFAULT_ROOT,
+): string {
+	return publicPrefixFor(userId, layerRoot);
 }
 
-export function manifestKey(userId: string): string {
-	return `${publicPrefix(userId)}manifest.json`;
+export function manifestKey(
+	userId: string,
+	layerRoot: string = BGM_PUBLIC_LAYER_DEFAULT_ROOT,
+): string {
+	return `${publicPrefix(userId, layerRoot)}manifest.json`;
 }
 
-export function manifestPrevKey(userId: string): string {
-	return `${publicPrefix(userId)}manifest.prev.json`;
+export function manifestPrevKey(
+	userId: string,
+	layerRoot: string = BGM_PUBLIC_LAYER_DEFAULT_ROOT,
+): string {
+	return `${publicPrefix(userId, layerRoot)}manifest.prev.json`;
 }
 
-export function indexObjectKey(userId: string, hash: string): string {
-	return `${publicPrefix(userId)}indexes/${hash}.json`;
+export function indexObjectKey(
+	userId: string,
+	hash: string,
+	layerRoot: string = BGM_PUBLIC_LAYER_DEFAULT_ROOT,
+): string {
+	return `${publicPrefix(userId, layerRoot)}indexes/${hash}.json`;
 }
 
-export function chunkObjectKey(userId: string, hash: string): string {
-	return `${publicPrefix(userId)}chunks/${hash}.json`;
+export function chunkObjectKey(
+	userId: string,
+	hash: string,
+	layerRoot: string = BGM_PUBLIC_LAYER_DEFAULT_ROOT,
+): string {
+	return `${publicPrefix(userId, layerRoot)}chunks/${hash}.json`;
 }
 
-export function firstPageObjectKey(userId: string, hash: string): string {
-	return `${publicPrefix(userId)}firstpages/${hash}.json`;
+export function firstPageObjectKey(
+	userId: string,
+	hash: string,
+	layerRoot: string = BGM_PUBLIC_LAYER_DEFAULT_ROOT,
+): string {
+	return `${publicPrefix(userId, layerRoot)}firstpages/${hash}.json`;
 }
 
 function chunkSlot(subjectId: number): number {
@@ -93,7 +120,9 @@ function isVisible(item: UserSubjectCollection): boolean {
 	return item.subject?.nsfw === false;
 }
 
-function collectionStats(items: UserSubjectCollection[]): Record<string, number> {
+export function collectionStats(
+	items: UserSubjectCollection[],
+): Record<string, number> {
 	const stats: Record<string, number> = {
 		"1": 0,
 		"2": 0,
@@ -106,6 +135,55 @@ function collectionStats(items: UserSubjectCollection[]): Record<string, number>
 		if (k in stats) stats[k] += 1;
 	}
 	return stats;
+}
+
+export type ComputedBgmPublicCategory = {
+	catKey: string;
+	publishItems: UserSubjectCollection[];
+	categoryRef: BgmPublicCategoryRef;
+	index: BgmPublicIndex;
+	chunks: Map<string, BgmPublicChunk>;
+	indexHash: string;
+	firstPage: { body: BgmPublicFirstPage; hash: string } | null;
+};
+
+/** Shared with dry-run: rewrite, hashes, and manifest category ref (incl. stats / visibleStats). */
+export async function computeBgmPublicCategory(
+	items: UserSubjectCollection[],
+	subjectType: number,
+): Promise<ComputedBgmPublicCategory | null> {
+	const catKey = categoryKeyBySubjectType[subjectType];
+	if (!catKey) return null;
+
+	const publishItems = await rewriteLazyCdnUrls(items, "bgm");
+	const { index, chunks, indexHash } = await buildPublicCategory(
+		publishItems,
+		subjectType,
+	);
+	const visibleItems = publishItems.filter(isVisible);
+	const firstPage =
+		catKey === "anime"
+			? await buildFirstPageVisible(publishItems, subjectType)
+			: null;
+	const categoryRef: BgmPublicCategoryRef = {
+		subjectType,
+		indexHash,
+		total: publishItems.length,
+		visible: visibleItems.length,
+		stats: collectionStats(items),
+		visibleStats: collectionStats(visibleItems),
+		firstPageHash: firstPage?.hash,
+	};
+
+	return {
+		catKey,
+		publishItems,
+		categoryRef,
+		index,
+		chunks,
+		indexHash,
+		firstPage,
+	};
 }
 
 function slimCard(item: UserSubjectCollection): BgmPublicChunkCard {
@@ -223,14 +301,24 @@ export type PublishBgmPublicResult = {
 	reusedFirstPage: boolean;
 };
 
+export type PublishBgmPublicOptions = {
+	layerRoot?: string;
+};
+
 export async function publishBgmPublicCategory(
 	bucket: R2Bucket,
 	userId: string,
 	subjectType: number,
 	items: UserSubjectCollection[],
+	options?: PublishBgmPublicOptions,
 ): Promise<PublishBgmPublicResult> {
-	const catKey = categoryKeyBySubjectType[subjectType];
-	if (!catKey) {
+	const layerRoot = options?.layerRoot ?? BGM_PUBLIC_LAYER_DEFAULT_ROOT;
+	// Integration preview must not write shared production meta (image_sources, etc.).
+	await mergeBgmImageSourcesMap(bucket, items,
+		layerRoot === BGM_PUBLIC_INTEGRATION_PREVIEW_ROOT ? previewImageSourcesKey : undefined,
+	);
+	const computed = await computeBgmPublicCategory(items, subjectType);
+	if (!computed) {
 		return {
 			wroteManifest: false,
 			wroteIndexes: 0,
@@ -241,29 +329,19 @@ export async function publishBgmPublicCategory(
 			reusedFirstPage: false,
 		};
 	}
-
-	const { index, chunks, indexHash } = await buildPublicCategory(
-		items,
-		subjectType,
-	);
-	const visibleItems = items.filter(isVisible);
-	const visible = visibleItems.length;
-	const firstPage =
-		catKey === "anime"
-			? await buildFirstPageVisible(items, subjectType)
-			: null;
-	const categoryRef: BgmPublicCategoryRef = {
-		subjectType,
+	const {
+		catKey,
+		categoryRef,
+		index,
+		chunks,
 		indexHash,
-		total: items.length,
-		visible,
-		stats: collectionStats(items),
-		visibleStats: collectionStats(visibleItems),
-		firstPageHash: firstPage?.hash,
-	};
+		firstPage,
+	} = computed;
 
-	const prevManifest =
-		await r2GetJson<BgmPublicManifest>(bucket, manifestKey(userId));
+	const prevManifest = await r2GetJson<BgmPublicManifest>(
+		bucket,
+		manifestKey(userId, layerRoot),
+	);
 	const nextCategories = { ...(prevManifest?.categories ?? {}) };
 	const prevRef = nextCategories[catKey];
 	const indexUnchanged = prevRef?.indexHash === indexHash;
@@ -271,7 +349,7 @@ export async function publishBgmPublicCategory(
 	let wroteChunks = 0;
 	let reusedChunks = 0;
 	for (const [hash, chunk] of chunks) {
-		const key = chunkObjectKey(userId, hash);
+		const key = chunkObjectKey(userId, hash, layerRoot);
 		const existing = await bucket.head(key);
 		if (existing) {
 			reusedChunks += 1;
@@ -283,14 +361,14 @@ export async function publishBgmPublicCategory(
 
 	let wroteIndexes = 0;
 	if (!indexUnchanged) {
-		await r2PutJson(bucket, indexObjectKey(userId, indexHash), index);
+		await r2PutJson(bucket, indexObjectKey(userId, indexHash, layerRoot), index);
 		wroteIndexes = 1;
 	}
 
 	let wroteFirstPages = 0;
 	let reusedFirstPage = false;
 	if (firstPage) {
-		const fpKey = firstPageObjectKey(userId, firstPage.hash);
+		const fpKey = firstPageObjectKey(userId, firstPage.hash, layerRoot);
 		const prevFp = prevRef?.firstPageHash;
 		const fpUnchanged = prevFp === firstPage.hash;
 		if (fpUnchanged) {
@@ -341,9 +419,9 @@ export async function publishBgmPublicCategory(
 	}
 
 	if (prevManifest) {
-		await r2PutJson(bucket, manifestPrevKey(userId), prevManifest);
+		await r2PutJson(bucket, manifestPrevKey(userId, layerRoot), prevManifest);
 	}
-	await r2PutJson(bucket, manifestKey(userId), nextManifest);
+	await r2PutJson(bucket, manifestKey(userId, layerRoot), nextManifest);
 
 	return {
 		wroteManifest: true,
