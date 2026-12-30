@@ -585,6 +585,30 @@ async function persistBgmFetchCheckpoint(
 	return next;
 }
 
+function trimBgmCollectionsToDeclaredTotal(
+	items: UserSubjectCollection[],
+	declaredTotal: number | undefined,
+	meta: { userId: string; subjectType: number },
+): UserSubjectCollection[] {
+	if (
+		declaredTotal === undefined ||
+		declaredTotal <= 0 ||
+		items.length <= declaredTotal
+	) {
+		return items;
+	}
+	console.log(
+		JSON.stringify({
+			event: "bgm_collections_trim",
+			userId: meta.userId,
+			subjectType: meta.subjectType,
+			collectedCount: items.length,
+			declaredTotal,
+		}),
+	);
+	return items.slice(0, declaredTotal);
+}
+
 async function finishBangumiSubjectType(
 	bucket: R2Bucket,
 	cfg: NonNullable<AgwManifest["bangumi"]>,
@@ -592,11 +616,16 @@ async function finishBangumiSubjectType(
 	partialKey: string,
 	items: UserSubjectCollection[],
 	budget: number,
+	declaredTotal?: number,
 ): Promise<number> {
-	await ensureImageIndexStubsForJson(bucket, "bgm", items);
-	await mergeBgmImageSourcesMap(bucket, items);
-	await mergeBgmNsfwFromCache(bucket, items);
-	const stored = await rewriteLazyCdnUrls(items, "bgm");
+	const capped = trimBgmCollectionsToDeclaredTotal(items, declaredTotal, {
+		userId: cfg.userId,
+		subjectType,
+	});
+	await ensureImageIndexStubsForJson(bucket, "bgm", capped);
+	await mergeBgmImageSourcesMap(bucket, capped);
+	await mergeBgmNsfwFromCache(bucket, capped);
+	const stored = await rewriteLazyCdnUrls(capped, "bgm");
 	const published = await publishSnapshot(
 		bucket,
 		bgmActivePointerKey(cfg.userId, subjectType),
@@ -609,7 +638,7 @@ async function finishBangumiSubjectType(
 		await bucket.delete(partialKey);
 		nextBudget = await syncBangumiImagesBudgeted(
 			bucket,
-			items,
+			capped,
 			budget,
 			cfg.userId,
 			subjectType,
@@ -720,6 +749,7 @@ export async function syncBangumiIncremental(
 						partialKey,
 						items,
 						budget,
+						knownTotal ?? pageTotal,
 					);
 				}
 				const nextType = types[i + 1];
@@ -758,6 +788,7 @@ export async function syncBangumiIncremental(
 					partialKey,
 					items,
 					budget,
+					knownTotal ?? pageTotal,
 				);
 				const nextType = types[i + 1];
 				if (nextType !== undefined && budget > 0) {

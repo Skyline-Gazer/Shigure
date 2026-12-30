@@ -1,5 +1,7 @@
 const DEFAULT_TIMEOUT_MS = 20_000;
 export const BANGUMI_MAX_ATTEMPTS = 4;
+/** Enough for Bangumi JSON error bodies (description after title/status). */
+export const BANGUMI_ERROR_BODY_SNIPPET_MAX = 500;
 const MAX_RETRY_AFTER_MS = 60_000;
 const BASE_BACKOFF_MS = 500;
 
@@ -206,7 +208,7 @@ export async function bangumiFetchRaw(
 				});
 				throw new BangumiHttpError(
 					resp.status,
-					bodyText.slice(0, 200),
+					bodyText.slice(0, BANGUMI_ERROR_BODY_SNIPPET_MAX),
 					endpoint,
 				);
 			}
@@ -326,7 +328,7 @@ export async function bangumiFetch(
 				});
 				throw new BangumiHttpError(
 					resp.status,
-					bodyText.slice(0, 200),
+					bodyText.slice(0, BANGUMI_ERROR_BODY_SNIPPET_MAX),
 					endpoint,
 				);
 			}

@@ -28,8 +28,34 @@ export type CollectionsPageContext = {
 	collectedCount: number;
 };
 
-/** 400 body clearly means offset is past collection size. */
+const BANGUMI_OFFSET_CAP_RE =
+	/offset\s+should\s+be\s+less\s+than\s+or\s+equal\s+to\s+(\d+)/i;
+
+/** Live Bangumi 400 example (2026): description names the max offset/total. */
+export function parseBangumiCollectionsOffsetCap(body: string): number | null {
+	const tryParse = (text: string): number | null => {
+		const m = text.match(BANGUMI_OFFSET_CAP_RE);
+		if (!m?.[1]) return null;
+		const n = Number(m[1]);
+		return Number.isFinite(n) ? n : null;
+	};
+	let cap = tryParse(body);
+	if (cap !== null) return cap;
+	try {
+		const payload = JSON.parse(body) as { description?: string };
+		if (typeof payload.description === "string") {
+			cap = tryParse(payload.description);
+			if (cap !== null) return cap;
+		}
+	} catch {
+		/* plain text body */
+	}
+	return null;
+}
+
+/** Legacy / alternate wording without a parsed cap digit. */
 export function isOffsetExceedsTotal400Body(body: string): boolean {
+	if (parseBangumiCollectionsOffsetCap(body) !== null) return true;
 	const lower = body.toLowerCase();
 	if (!lower.includes("offset")) return false;
 	return (
@@ -53,26 +79,44 @@ export function shouldEndCollectionsPagination(args: {
 	if (batch.length === 0) {
 		const effectiveTotal = knownTotal ?? total;
 		if (effectiveTotal > 0 && offset >= effectiveTotal) return true;
-		if (collectedCount > 0 && effectiveTotal > 0 && collectedCount >= effectiveTotal) {
+		if (
+			collectedCount > 0 &&
+			effectiveTotal > 0 &&
+			collectedCount >= effectiveTotal
+		) {
 			return true;
 		}
 	}
 	return false;
 }
 
+export type CollectionsOffsetPastEnd = {
+	cap: number;
+};
+
 export function collectionsOffsetPastEndFromError(
 	err: unknown,
 	offset: number,
 	ctx: CollectionsPageContext,
-): boolean {
+): CollectionsOffsetPastEnd | null {
 	if (offset <= 0 || !(err instanceof BangumiHttpError) || err.status !== 400) {
-		return false;
+		return null;
 	}
-	if (!isOffsetExceedsTotal400Body(err.bodySnippet)) return false;
-	const known = ctx.knownTotal;
-	if (known !== undefined && offset >= known) return true;
-	if (known !== undefined && ctx.collectedCount >= known) return true;
-	return false;
+	const parsedCap = parseBangumiCollectionsOffsetCap(err.bodySnippet);
+	if (parsedCap !== null) {
+		if (ctx.collectedCount >= parsedCap) {
+			return { cap: parsedCap };
+		}
+		return null;
+	}
+	if (
+		isOffsetExceedsTotal400Body(err.bodySnippet) &&
+		ctx.knownTotal !== undefined &&
+		ctx.collectedCount >= ctx.knownTotal
+	) {
+		return { cap: ctx.knownTotal };
+	}
+	return null;
 }
 
 export async function fetchBangumiCollectionsPageWithTotal(
@@ -109,9 +153,9 @@ export async function fetchBangumiCollectionsPageWithTotal(
 				: offset + data.length;
 		return { data, total };
 	} catch (err) {
-		if (ctx && collectionsOffsetPastEndFromError(err, offset, ctx)) {
-			const total = ctx.knownTotal ?? ctx.collectedCount;
-			return { data: [], total };
+		const eof = ctx && collectionsOffsetPastEndFromError(err, offset, ctx);
+		if (eof) {
+			return { data: [], total: eof.cap };
 		}
 		throw err;
 	}

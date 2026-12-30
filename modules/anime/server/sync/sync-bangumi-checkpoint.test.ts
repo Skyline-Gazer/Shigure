@@ -3,6 +3,8 @@ import {
 	bgmActivePointerKey,
 	readActiveSnapshot,
 	readSyncCursor,
+	r2PutJson,
+	writeSyncCursor,
 } from "../r2-store";
 import { syncBangumiIncremental } from "./run";
 import type { AgwManifest } from "@anime/types";
@@ -58,7 +60,12 @@ describe("syncBangumiIncremental offset-past-total 400", () => {
 				);
 			}
 			if (offset === 30) {
-				return new Response("offset exceeds total", { status: 400 });
+				return new Response(
+					JSON.stringify({
+						description: "offset should be less than or equal to 30",
+					}),
+					{ status: 400 },
+				);
 			}
 			throw new Error(`unexpected offset ${offset}`);
 		});
@@ -77,6 +84,98 @@ describe("syncBangumiIncremental offset-past-total 400", () => {
 		);
 		expect(snap?.data).toHaveLength(30);
 		expect(snap?.pointer.itemCount).toBe(30);
+	});
+
+	it("resume: partial with cap items, no knownTotal, Bangumi cap 400 succeeds", async () => {
+		const { bucket } = mockBucket();
+		const partialKey = "bgm/snapshots/tester/subject_2/partial.json";
+		const items30 = Array.from({ length: 30 }, (_, i) => ({
+			subject_id: i + 1,
+			type: 2,
+			subject: { name: `s${i + 1}` },
+		}));
+		await r2PutJson(bucket, partialKey, items30);
+		const cursor = {
+			provider: "bgm" as const,
+			phase: "fetch" as const,
+			subjectType: 2,
+			offset: 30,
+			partialObjectKey: partialKey,
+			budgetRemaining: 5,
+		};
+		await writeSyncCursor(bucket, cursor);
+		const fetchImpl = vi.fn(async (input: RequestInfo) => {
+			const u = new URL(typeof input === "string" ? input : input.toString());
+			const offset = Number(u.searchParams.get("offset") || "0");
+			if (offset === 30) {
+				return new Response(
+					JSON.stringify({
+						description: "offset should be less than or equal to 30",
+					}),
+					{ status: 400 },
+				);
+			}
+			throw new Error(`unexpected offset ${offset}`);
+		});
+		setBangumiFetchDeps({
+			fetchImpl: fetchImpl as typeof fetch,
+			sleep: async () => {},
+			maxAttempts: 1,
+		});
+		const env = { BANGUMI_ACCESS_TOKEN: "t" } as import("@anime/types").AgwBindings;
+		const result = await syncBangumiIncremental(
+			bucket,
+			env,
+			manifest,
+			5,
+			cursor,
+		);
+		expect(result.cursor).toBeUndefined();
+		expect(fetchImpl).toHaveBeenCalledTimes(1);
+		const snap = await readActiveSnapshot<{ subject_id: number }[]>(
+			bucket,
+			bgmActivePointerKey("tester", 2),
+		);
+		expect(snap?.data).toHaveLength(30);
+	});
+
+	it("resume: collectedCount below cap on same 400 throws", async () => {
+		const { bucket } = mockBucket();
+		const partialKey = "bgm/snapshots/tester/subject_2/partial.json";
+		const items10 = Array.from({ length: 10 }, (_, i) => ({
+			subject_id: i + 1,
+			type: 2,
+			subject: { name: `s${i + 1}` },
+		}));
+		await r2PutJson(bucket, partialKey, items10);
+		const cursor = {
+			provider: "bgm" as const,
+			phase: "fetch" as const,
+			subjectType: 2,
+			offset: 30,
+			partialObjectKey: partialKey,
+			budgetRemaining: 5,
+		};
+		await writeSyncCursor(bucket, cursor);
+		const fetchImpl = vi.fn(async () =>
+			new Response(
+				JSON.stringify({
+					description: "offset should be less than or equal to 30",
+				}),
+				{ status: 400 },
+			),
+		);
+		setBangumiFetchDeps({
+			fetchImpl: fetchImpl as typeof fetch,
+			sleep: async () => {},
+			maxAttempts: 1,
+		});
+		const env = { BANGUMI_ACCESS_TOKEN: "t" } as import("@anime/types").AgwBindings;
+		await expect(
+			syncBangumiIncremental(bucket, env, manifest, 5, cursor),
+		).rejects.toBeInstanceOf(Error);
+		const still = await readSyncCursor(bucket);
+		expect(still?.offset).toBe(30);
 	});
 });
 
