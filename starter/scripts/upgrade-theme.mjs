@@ -1,11 +1,7 @@
 import { join } from "node:path";
 
 import { getSiteRoot, prepareSite, runGit } from "./lib.mjs";
-import {
-	fetchLatestStableReleaseTag,
-	parseExplicitTarget,
-	readPinCommit,
-} from "./theme-version.mjs";
+import { fetchLatestStableReleaseTag, parseExplicitTarget } from "./theme-version.mjs";
 
 const siteRoot = getSiteRoot();
 const themeDir = join(siteRoot, "themes", "shigure");
@@ -19,9 +15,9 @@ if (!target) {
 	target = await fetchLatestStableReleaseTag();
 	if (!target) {
 		console.error(
-			"No stable GitHub Release found. Pin manually or upgrade explicitly:\n" +
-				`  pnpm upgrade-theme -- ${readPinCommit(siteRoot)}\n` +
-				"  pnpm upgrade-theme -- v1.0.0   (when a Release exists)",
+			"No stable GitHub Release found. Specify a tag or commit SHA, e.g.:\n" +
+				"  pnpm upgrade-theme -- v1.0.0\n" +
+				"  pnpm upgrade-theme -- 6f6eec0a4436cfe926bb03b2cd53149ffca56114",
 		);
 		process.exit(1);
 	}

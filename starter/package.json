@@ -12,7 +12,6 @@
 		"clean": "node scripts/clean.mjs",
 		"new-post": "node scripts/new-post.mjs",
 		"upgrade-theme": "node scripts/upgrade-theme.mjs",
-		"pin-theme": "node scripts/pin-theme.mjs",
 		"deploy": "node scripts/deploy.mjs"
 	}
 }

@@ -1,3 +1,0 @@
-# Shigure theme submodule pin (commit SHA). No stable Release yet — use this SHA for first install.
-# After Release tags exist, `pnpm upgrade-theme` selects the latest stable Release unless you pass a tag/SHA.
-commit=8a0852f93fea031ea93284b5c5b2774c302bc022
