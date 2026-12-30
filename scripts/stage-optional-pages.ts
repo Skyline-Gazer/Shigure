@@ -39,7 +39,7 @@ export async function planOptionalRootPages(): Promise<StagePlanEntry[]> {
 			relativePath: string;
 			pageKey: keyof (typeof siteConfig)["pages"];
 		}) => {
-		const enabled = siteConfig.pages[pageKey] !== false;
+			const enabled = siteConfig.pages[pageKey] !== false;
 			return {
 				relativePath,
 				stagedPath: path.join(
@@ -86,9 +86,7 @@ export async function restoreOptionalRootPages(): Promise<void> {
 	for (const name of names) {
 		if (!name.endsWith(DISABLED_SUFFIX)) continue;
 		const staged = path.join(STAGING_DIR, name);
-		const rel = name
-			.slice(0, -DISABLED_SUFFIX.length)
-			.replace(/__/g, "/");
+		const rel = name.slice(0, -DISABLED_SUFFIX.length).replace(/__/g, "/");
 		const target = path.join(ROOT, rel);
 		try {
 			await fs.access(target);

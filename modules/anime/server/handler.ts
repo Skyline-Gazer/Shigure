@@ -12,7 +12,7 @@ import type { AgwBindings, AgwExecutionContext } from "@anime/types";
 export async function handleAgwRequest(
 	request: Request,
 	env: AgwBindings,
-	ctx: AgwExecutionContext,
+	_ctx: AgwExecutionContext,
 ): Promise<Response> {
 	const access = evaluateSameOriginAccess(request);
 	if (!access.allowed) {

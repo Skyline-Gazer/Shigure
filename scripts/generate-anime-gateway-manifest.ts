@@ -9,7 +9,10 @@ const OUT = path.join(
 
 async function main() {
 	const configUrl = pathToFileURL(
-		path.join(path.dirname(fileURLToPath(import.meta.url)), "../src/config/siteConfig.ts"),
+		path.join(
+			path.dirname(fileURLToPath(import.meta.url)),
+			"../src/config/siteConfig.ts",
+		),
 	).href;
 	const { siteConfig } = await import(configUrl);
 
@@ -24,8 +27,7 @@ async function main() {
 	};
 	for (const [key, type] of Object.entries(subjectMap)) {
 		const enabled =
-			categories[key as keyof typeof categories] ??
-			(key !== "real");
+			categories[key as keyof typeof categories] ?? key !== "real";
 		if (enabled) subjectTypes.push(type);
 	}
 
@@ -47,7 +49,8 @@ async function main() {
 	}
 
 	manifest.gatewayEnabled =
-		gatewayEnabled && (manifest.bangumi !== undefined || manifest.mal !== undefined);
+		gatewayEnabled &&
+		(manifest.bangumi !== undefined || manifest.mal !== undefined);
 
 	await fs.writeFile(OUT, `${JSON.stringify(manifest, null, "\t")}\n`);
 	console.log(`[AGW] Wrote ${OUT}`);

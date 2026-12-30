@@ -12,7 +12,10 @@ if (!siteRoot || process.argv.length !== 3) {
 const { output } = syncPreparedSite(siteRoot);
 
 if (!existsSync(join(output, "node_modules"))) {
-	execFileSync("pnpm", ["install", "--frozen-lockfile"], { cwd: output, stdio: "inherit" });
+	execFileSync("pnpm", ["install", "--frozen-lockfile"], {
+		cwd: output,
+		stdio: "inherit",
+	});
 }
 
 let devChild = null;
@@ -31,7 +34,11 @@ function clearDevChild() {
 function startDev() {
 	if (shuttingDown) return;
 	clearDevChild();
-	devChild = spawn("pnpm", ["dev"], { cwd: output, stdio: "inherit", shell: false });
+	devChild = spawn("pnpm", ["dev"], {
+		cwd: output,
+		stdio: "inherit",
+		shell: false,
+	});
 	devChild.on("exit", (code, signal) => {
 		devChild = null;
 		if (shuttingDown) return;
@@ -46,7 +53,10 @@ function runSync() {
 
 function runCompileTheme() {
 	runSync();
-	execFileSync("node", ["scripts/compile-theme.mjs"], { cwd: output, stdio: "inherit" });
+	execFileSync("node", ["scripts/compile-theme.mjs"], {
+		cwd: output,
+		stdio: "inherit",
+	});
 }
 
 function scheduleSyncOnly() {

@@ -24,7 +24,9 @@ try {
 	run("npx tsx scripts/validate-content.ts");
 	run("pnpm type-check");
 	run("pnpm exec astro check");
-	console.log("OK: Shigure does not require .pages.yml for validation or type-check");
+	console.log(
+		"OK: Shigure does not require .pages.yml for validation or type-check",
+	);
 } finally {
 	fs.renameSync(backupPath, pagesPath);
 	console.log("Restored .pages.yml");

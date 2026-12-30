@@ -20,10 +20,7 @@ const POSTS_GLOB = "content/posts/**/*.{md,mdx}";
 async function main() {
 	const files = await glob(POSTS_GLOB, {
 		cwd: ROOT,
-		ignore: [
-			"**/_joint-preview/**",
-			"**/_samples/**",
-		],
+		ignore: ["**/_joint-preview/**", "**/_samples/**"],
 	});
 	const out: Record<string, { sha256: string; size: number }> = {};
 	for (const rel of files) {

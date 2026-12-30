@@ -17,7 +17,9 @@ afterEach(async () => {
 describe("stage-optional-pages", () => {
 	it("plans MAL root page omitted with default Shigure config", async () => {
 		const plan = await planOptionalRootPages();
-		const malEntries = plan.filter((p) => p.relativePath.includes("myanimelist"));
+		const malEntries = plan.filter((p) =>
+			p.relativePath.includes("myanimelist"),
+		);
 		expect(malEntries.length).toBeGreaterThan(0);
 		expect(malEntries.every((p) => !p.enabled)).toBe(true);
 	});

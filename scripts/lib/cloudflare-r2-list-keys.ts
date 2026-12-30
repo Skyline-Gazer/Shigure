@@ -8,7 +8,13 @@ const LIST_API =
 export function resolveCloudflareApiToken(): string {
 	const fromEnv = process.env.CLOUDFLARE_API_TOKEN?.trim();
 	if (fromEnv) return fromEnv;
-	const configPath = join(homedir(), ".config", ".wrangler", "config", "default.toml");
+	const configPath = join(
+		homedir(),
+		".config",
+		".wrangler",
+		"config",
+		"default.toml",
+	);
 	try {
 		const text = readFileSync(configPath, "utf8");
 		const m = /^oauth_token\s*=\s*"([^"]+)"/m.exec(text);
@@ -56,8 +62,7 @@ export async function listR2ObjectKeys(params: {
 		};
 		if (!res.ok || !body.success) {
 			const msg =
-				body.errors?.map((e) => e.message).join("; ") ||
-				`HTTP ${res.status}`;
+				body.errors?.map((e) => e.message).join("; ") || `HTTP ${res.status}`;
 			throw new Error(`R2 list failed for prefix ${params.prefix}: ${msg}`);
 		}
 		for (const row of body.result ?? []) {

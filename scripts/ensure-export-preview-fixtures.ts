@@ -19,7 +19,10 @@ function write(rel: string, fm: Record<string, unknown>, body: string) {
 function main() {
 	const marker = path.join(BASE, ".fixtures-version");
 	const version = "4";
-	if (fs.existsSync(marker) && fs.readFileSync(marker, "utf8").trim() === version) {
+	if (
+		fs.existsSync(marker) &&
+		fs.readFileSync(marker, "utf8").trim() === version
+	) {
 		console.log("Export preview fixtures up to date");
 		return;
 	}

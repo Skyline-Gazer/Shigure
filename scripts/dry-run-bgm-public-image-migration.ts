@@ -5,8 +5,17 @@
  */
 import { collectUniqueBgmImageIds } from "../modules/anime/server/bgm-image-ids";
 import { mergeBgmNsfwFromCache } from "../modules/anime/server/bangumi/nsfw";
-import { imageIdFromUrl, isAllowedImageUrl } from "../modules/anime/server/image-core";
-import { addImageSources, readImageSources, collectUrls, imageIndexKey, imageObjectKey } from "../modules/anime/server/images";
+import {
+	imageIdFromUrl,
+	isAllowedImageUrl,
+} from "../modules/anime/server/image-core";
+import {
+	addImageSources,
+	readImageSources,
+	collectUrls,
+	imageIndexKey,
+	imageObjectKey,
+} from "../modules/anime/server/images";
 import {
 	computeBgmPublicCategory,
 	type BgmPublicManifest,
@@ -159,17 +168,21 @@ async function main(): Promise<void> {
 		let unresolved = 0;
 		for (const id of uniqueRewrittenIds) {
 			if (listedKeys.has(imageIndexKey("bgm", id))) continue;
-			if (["jpg", "webp", "png", "gif"].some(ext => listedKeys.has(imageObjectKey("bgm", id, ext)))) continue;
+			if (
+				["jpg", "webp", "png", "gif"].some((ext) =>
+					listedKeys.has(imageObjectKey("bgm", id, ext)),
+				)
+			)
+				continue;
 			const url = sources[id];
-			if (url && isAllowedImageUrl(url) && await imageIdFromUrl(url) === id) missingBothWithSource++;
+			if (url && isAllowedImageUrl(url) && (await imageIdFromUrl(url)) === id)
+				missingBothWithSource++;
 			else unresolved++;
 		}
 		const imageMeasurement = measureImageIdsAgainstListedKeys(
 			uniqueRewrittenIds,
 			listedKeys,
-			IMAGE_SAMPLE_SIZE > 0
-				? { sampleSize: IMAGE_SAMPLE_SIZE }
-				: undefined,
+			IMAGE_SAMPLE_SIZE > 0 ? { sampleSize: IMAGE_SAMPLE_SIZE } : undefined,
 		);
 
 		const pass1NewContent = countNewContentObjects(pass1.content);
@@ -239,7 +252,8 @@ async function main(): Promise<void> {
 			),
 		);
 
-		if (unresolved) throw new Error(`No image source or object for ${unresolved} IDs`);
+		if (unresolved)
+			throw new Error(`No image source or object for ${unresolved} IDs`);
 		if (pass2NewContent !== 0 || pass2.manifest.wouldWriteManifest) {
 			console.error(
 				`[dry-run] FAIL: pass2 expected 0 new content objects and no manifest write; got content=${pass2NewContent} manifest=${pass2.manifest.wouldWriteManifest}`,

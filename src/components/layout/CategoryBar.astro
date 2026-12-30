@@ -24,8 +24,7 @@ const pathname = Astro.url.pathname.replace(/\/$/, "");
 const { path: localPath } = routeInfo(pathname);
 const normalizedLocal =
 	localPath === "" || localPath === "/" ? "/" : localPath.replace(/\/$/, "");
-const isHome =
-	normalizedLocal === "/" || /^\/\d+$/.test(normalizedLocal);
+const isHome = normalizedLocal === "/" || /^\/\d+$/.test(normalizedLocal);
 const isCategories =
 	normalizedLocal === "/categories" || normalizedLocal.endsWith("/categories");
 const isArchive =

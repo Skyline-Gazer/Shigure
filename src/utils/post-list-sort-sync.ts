@@ -25,8 +25,7 @@ export function syncPostListSortFromStorage(): void {
 	const localeHome =
 		/^\/[a-z]{2}(?:[-_][a-z]{2})?(\/\d+)?\/?$/i.test(path) ||
 		/^\/[a-z]{2}(?:[-_][a-z]{2})?\/updated(\/\d+)?\/?$/i.test(path);
-	const onPublishedHome =
-		path === "/" || /^\/\d+\/?$/.test(path) || localeHome;
+	const onPublishedHome = path === "/" || /^\/\d+\/?$/.test(path) || localeHome;
 	const onUpdatedHome = isUpdatedSortPathname(path);
 	const onArchive = isPublishedArchivePathname(path);
 	const onUpdatedArchive = isUpdatedArchivePathname(path);
