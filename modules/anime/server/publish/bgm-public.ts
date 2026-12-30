@@ -1,4 +1,5 @@
 import type { CollectionType, UserSubjectCollection } from "@/types/bangumi";
+import { mergeBgmImageSourcesMap, rewriteLazyCdnUrls } from "../images";
 import { r2GetJson, r2PutJson } from "../r2-store";
 import { sha256Hex, stableStringify } from "./hash";
 
@@ -229,6 +230,10 @@ export async function publishBgmPublicCategory(
 	subjectType: number,
 	items: UserSubjectCollection[],
 ): Promise<PublishBgmPublicResult> {
+	// Keep source map keyed by upstream URLs for CDN miss resolution (before rewrite).
+	await mergeBgmImageSourcesMap(bucket, items);
+	const publishItems = await rewriteLazyCdnUrls(items, "bgm");
+
 	const catKey = categoryKeyBySubjectType[subjectType];
 	if (!catKey) {
 		return {
@@ -243,19 +248,19 @@ export async function publishBgmPublicCategory(
 	}
 
 	const { index, chunks, indexHash } = await buildPublicCategory(
-		items,
+		publishItems,
 		subjectType,
 	);
-	const visibleItems = items.filter(isVisible);
+	const visibleItems = publishItems.filter(isVisible);
 	const visible = visibleItems.length;
 	const firstPage =
 		catKey === "anime"
-			? await buildFirstPageVisible(items, subjectType)
+			? await buildFirstPageVisible(publishItems, subjectType)
 			: null;
 	const categoryRef: BgmPublicCategoryRef = {
 		subjectType,
 		indexHash,
-		total: items.length,
+		total: publishItems.length,
 		visible,
 		stats: collectionStats(items),
 		visibleStats: collectionStats(visibleItems),

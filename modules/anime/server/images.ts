@@ -158,6 +158,33 @@ export async function mergeBgmImageSourcesMap(
 	}
 }
 
+async function proxyImageReadonly(
+	sourceUrl: string,
+	cacheLabel: string,
+	contentTypeFallback?: string,
+): Promise<Response | null> {
+	try {
+		const resp = await fetchImageWithRedirects(sourceUrl);
+		if (!resp.ok || !resp.body) return null;
+		const contentLength = Number(resp.headers.get("Content-Length") || "0");
+		if (contentLength > MAX_IMAGE_BYTES) return null;
+		const ct =
+			resp.headers.get("Content-Type")?.split(";")[0]?.trim() ||
+			contentTypeFallback ||
+			"image/jpeg";
+		if (!isAllowedImageMime(ct)) return null;
+		const buffer = await resp.arrayBuffer();
+		if (buffer.byteLength > MAX_IMAGE_BYTES) return null;
+		const headers = new Headers();
+		headers.set("Content-Type", ct);
+		headers.set("Cache-Control", "public, max-age=300, no-store");
+		headers.set("X-Cache", cacheLabel);
+		return new Response(buffer, { status: 200, headers });
+	} catch {
+		return null;
+	}
+}
+
 async function resolveBgmSourceUrl(
 	bucket: R2Bucket,
 	imageId: string,
@@ -284,6 +311,16 @@ export async function serveCdnImage(
 					headers.set("X-Cache", "MISS-R2");
 					return new Response(direct.body, { status: 200, headers });
 				}
+				if (provider === "bgm" && integrationPreviewWritesBlocked()) {
+					const sourceUrl = await resolveBgmSourceUrl(bucket, imageId);
+					if (sourceUrl) {
+						const proxied = await proxyImageReadonly(
+							sourceUrl,
+							"MISS-MAP-READONLY",
+						);
+						if (proxied) return proxied;
+					}
+				}
 				return new Response("Not found", { status: 404 });
 			}
 
@@ -291,8 +328,24 @@ export async function serveCdnImage(
 				? await bucket.get(index.objectKey)
 				: null;
 			if (!obj?.body && index.sourceUrl && isAllowedImageUrl(index.sourceUrl)) {
-				// Cold path: redirect first (avoids CPU spikes); cache fill is sync/cron.
-				return Response.redirect(index.sourceUrl, 302);
+				// Never redirect the browser to upstream.
+				if (integrationPreviewWritesBlocked()) {
+					const proxied = await proxyImageReadonly(
+						index.sourceUrl,
+						"MISS-INDEX-READONLY",
+						index.contentType,
+					);
+					if (proxied) return proxied;
+				} else {
+					const filled = await storeImageFromUpstream(
+						bucket,
+						provider,
+						index.sourceUrl,
+					);
+					if (filled?.objectKey) {
+						obj = await bucket.get(filled.objectKey);
+					}
+				}
 			}
 
 			if (!obj?.body) {

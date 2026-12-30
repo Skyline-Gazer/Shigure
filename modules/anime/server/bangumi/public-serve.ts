@@ -10,6 +10,7 @@ import {
 	indexObjectKey,
 	manifestKey,
 } from "../publish/bgm-public";
+import { rewriteLazyCdnUrls } from "../images";
 import { r2GetJson } from "../r2-store";
 import { jsonError } from "../response";
 import {
@@ -113,7 +114,8 @@ export async function serveBgmPublicChunk(
 	const key = chunkObjectKey(userId, hash);
 	const data = await r2GetJson<BgmPublicChunk>(bucket, key);
 	if (!data) return jsonError(404, "Chunk not found.");
-	const body = JSON.stringify(data);
+	const rewritten = await rewriteLazyCdnUrls(data, "bgm");
+	const body = JSON.stringify(rewritten);
 	return new Response(body, {
 		status: 200,
 		headers: {
@@ -143,7 +145,8 @@ export async function serveBgmPublicFirstPage(
 	const key = firstPageObjectKey(userId, hash);
 	const data = await r2GetJson<BgmPublicFirstPage>(bucket, key);
 	if (!data) return jsonError(404, "First page not found.");
-	const body = JSON.stringify(data);
+	const rewritten = await rewriteLazyCdnUrls(data, "bgm");
+	const body = JSON.stringify(rewritten);
 	return new Response(body, {
 		status: 200,
 		headers: {
