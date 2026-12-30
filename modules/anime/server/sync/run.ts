@@ -13,6 +13,7 @@ import {
 import {
 	fetchBangumiCollectionsPage,
 	fetchBangumiCollectionsPageWithTotal,
+	BGM_COLLECTIONS_PAGE_LIMIT,
 } from "../bangumi/upstream";
 import { fetchMalListPage } from "../mal/upstream";
 import {
@@ -318,7 +319,7 @@ async function backfillBangumiImageStubsPage(
 		upstream,
 		userId,
 		subjectType,
-		50,
+		BGM_COLLECTIONS_PAGE_LIMIT,
 		state.offset,
 		env.BANGUMI_ACCESS_TOKEN,
 	);
@@ -470,7 +471,7 @@ async function syncBangumiIncremental(
 				upstream,
 				cfg.userId,
 				subjectType,
-				50,
+				BGM_COLLECTIONS_PAGE_LIMIT,
 				offset,
 				env.BANGUMI_ACCESS_TOKEN,
 			);
@@ -488,9 +489,9 @@ async function syncBangumiIncremental(
 			}
 
 			items = items.concat(batch);
-			offset += 50;
+			offset += BGM_COLLECTIONS_PAGE_LIMIT;
 
-			if (batch.length < 50) {
+			if (batch.length < BGM_COLLECTIONS_PAGE_LIMIT) {
 				await ensureImageIndexStubsForJson(bucket, "bgm", items);
 				await mergeBgmImageSourcesMap(bucket, items);
 				await mergeBgmNsfwFromCache(bucket, items);

@@ -2,6 +2,9 @@ import type { UserSubjectCollection } from "@/types/bangumi";
 
 const DEFAULT_BGM = "https://api.bgm.tv";
 
+/** Bangumi returns 400 when limit > 30 on /v0/users/.../collections */
+export const BGM_COLLECTIONS_PAGE_LIMIT = 30;
+
 export type BangumiCollectionsPage = {
 	data: UserSubjectCollection[];
 	total: number;
@@ -24,7 +27,10 @@ export async function fetchBangumiCollectionsPageWithTotal(
 	if (token) headers.Authorization = `Bearer ${token}`;
 	const resp = await fetch(url, { headers });
 	if (!resp.ok) {
-		throw new Error(`Bangumi upstream ${resp.status}`);
+		const detail = (await resp.text()).slice(0, 200);
+		throw new Error(
+			`Bangumi upstream ${resp.status}${detail ? `: ${detail}` : ""}`,
+		);
 	}
 	const payload = (await resp.json()) as {
 		data?: UserSubjectCollection[];
@@ -64,7 +70,7 @@ export async function fetchBangumiCollectionsAll(
 	subjectType: number,
 	token?: string,
 ): Promise<UserSubjectCollection[]> {
-	const limit = 50;
+	const limit = BGM_COLLECTIONS_PAGE_LIMIT;
 	let offset = 0;
 	const all: UserSubjectCollection[] = [];
 	for (;;) {
