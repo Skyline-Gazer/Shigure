@@ -3,7 +3,9 @@ set -euo pipefail
 theme=$(pwd)
 site=$(mktemp -d)
 trap 'rm -rf "$site"' EXIT
-mkdir -p "$site"/{config,content/posts,public}
+mkdir -p "$site"/{config,content/posts,content/spec,public}
+echo '# About this garden' > "$site/content/spec/about.md"
+echo '# Friends' > "$site/content/spec/friends.md"
 sed 's/^title: .*/title: Independent Garden/' config/site.yaml > "$site/config/site.yaml"
 cp config/profile.yaml "$site/config/"
 printf '%s\n' '---' 'title: Standalone Article' 'published: 2025-01-01' 'slug: standalone' '---' 'Standalone body' > "$site/content/posts/standalone.md"

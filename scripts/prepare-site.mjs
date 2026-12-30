@@ -31,7 +31,12 @@ function copy(source, target) {
 	}
 }
 
-for (const path of ["config/site.yaml", "config/profile.yaml", "content/posts"]) {
+for (const path of [
+	"config/site.yaml",
+	"config/profile.yaml",
+	"content/spec/about.md",
+	"content/posts",
+]) {
 	const stat = lstatSync(join(site, path));
 	if (!(path === "content/posts" ? stat.isDirectory() : stat.isFile())) {
 		throw new Error("Invalid site input: " + path);
@@ -54,4 +59,5 @@ for (const path of ["config", "content", "public", "wrangler.jsonc"]) {
 	const source = join(site, path);
 	if (existsSync(source)) copy(source, join(output, path));
 }
+mkdirSync(join(output, "content/projects"), { recursive: true });
 console.log("Prepared site in " + output);
