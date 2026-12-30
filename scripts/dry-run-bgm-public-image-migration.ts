@@ -13,6 +13,7 @@ import {
 import { BGM_PUBLIC_LAYER_DEFAULT_ROOT } from "../modules/anime/server/publish/bgm-public-layer";
 import {
 	bgmActivePointerKey,
+	r2GetJson,
 	readActiveSnapshot,
 } from "../modules/anime/server/r2-store";
 import type { UserSubjectCollection } from "../src/types/bangumi";
@@ -32,12 +33,10 @@ async function main(): Promise<void> {
 	const w = bucket as unknown as WranglerR2Bucket;
 
 	try {
-		const prevObj = await bucket.get(
+		const prevManifest = await r2GetJson<BgmPublicManifest>(
+			bucket,
 			manifestKey(cfg.userId, BGM_PUBLIC_LAYER_DEFAULT_ROOT),
 		);
-		const prevManifest = prevObj
-			? ((await prevObj.json()) as BgmPublicManifest)
-			: null;
 
 		let upstreamUrls = 0;
 		let wouldRewrite = 0;
