@@ -63,10 +63,16 @@ function errorCauseCode(err: unknown): string | undefined {
 
 export function isRetryableNetworkError(err: unknown): boolean {
 	if (!(err instanceof Error)) return false;
-	if (err.name === "AbortError") return true;
+	if (err.name === "AbortError" || err.name === "TimeoutError") return true;
+	const msg = err.message.toLowerCase();
+	if (
+		msg.includes("aborted due to timeout") ||
+		msg.includes("timeouterror")
+	) {
+		return true;
+	}
 	const code = errorCauseCode(err);
 	if (!code) {
-		const msg = err.message.toLowerCase();
 		return msg.includes("fetch failed") || msg.includes("network");
 	}
 	if (

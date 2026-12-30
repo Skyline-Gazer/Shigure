@@ -223,12 +223,12 @@ async function runSyncInnerForProvider(
 	await runSyncInner(bucket, env, manifestSlice, initialBudget);
 }
 
-async function runSyncInner(
+export async function runSyncInner(
 	bucket: R2Bucket,
 	env: AgwBindings,
 	manifest: AgwManifest,
-	initialBudget = DEFAULT_SYNC_BUDGET,
-	initialCursor?: import("@anime/types").SyncCursor,
+	initialBudget: number = DEFAULT_SYNC_BUDGET,
+	initialCursor?: SyncCursor,
 ): Promise<void> {
 	let cursor = initialCursor ?? (await readSyncCursor(bucket)) ?? undefined;
 	let budget =
@@ -281,19 +281,31 @@ async function runSyncInner(
 			await writeSyncCursor(bucket, { ...cursor, budgetRemaining: budget });
 		}
 	} catch (err) {
-		if (cursor) {
+		const onDisk = await readSyncCursor(bucket);
+		if (onDisk) {
+			await writeSyncCursor(bucket, { ...onDisk, budgetRemaining: budget });
+		} else if (cursor) {
 			await writeSyncCursor(bucket, { ...cursor, budgetRemaining: budget });
-		} else {
-			const partial = await readSyncCursor(bucket);
-			if (partial) {
-				await writeSyncCursor(bucket, {
-					...partial,
-					budgetRemaining: budget,
-				});
-			}
 		}
 		throw err;
 	}
+}
+
+async function isBangumiSubjectTypeFetchComplete(
+	bucket: R2Bucket,
+	userId: string,
+	subjectType: number,
+): Promise<boolean> {
+	const partialKey = partialKeyBgm(userId, subjectType);
+	const partial = await r2GetJson<UserSubjectCollection[]>(bucket, partialKey);
+	if (partial && partial.length > 0) return false;
+	const active = await readActiveSnapshot<UserSubjectCollection[]>(
+		bucket,
+		bgmActivePointerKey(userId, subjectType),
+	);
+	if (!active?.data) return false;
+	const itemCount = active.pointer.itemCount ?? active.data.length;
+	return active.data.length >= itemCount;
 }
 
 async function allBangumiSubjectSnapshotsComplete(
@@ -714,6 +726,17 @@ export async function syncBangumiIncremental(
 	for (let i = typeIdx; i < types.length && budget > 0; i++) {
 		const subjectType = types[i]!;
 		const partialKey = partialKeyBgm(cfg.userId, subjectType);
+		if (await isBangumiSubjectTypeFetchComplete(bucket, cfg.userId, subjectType)) {
+			const nextType = types[i + 1];
+			if (nextType !== undefined) {
+				cursor = bgmCursorForNextSubjectType(cfg, nextType, budget);
+				await writeSyncCursor(bucket, cursor);
+				continue;
+			}
+			cursor = undefined;
+			await writeSyncCursor(bucket, null);
+			continue;
+		}
 		const resumeThisType =
 			cursor?.provider === "bgm" && cursor.subjectType === subjectType;
 		let offset = resumeThisType ? (cursor?.offset ?? 0) : 0;

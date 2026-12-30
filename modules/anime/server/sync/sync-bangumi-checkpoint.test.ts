@@ -1,12 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 import {
 	bgmActivePointerKey,
+	publishSnapshot,
 	readActiveSnapshot,
 	readSyncCursor,
 	r2PutJson,
 	writeSyncCursor,
 } from "../r2-store";
-import { syncBangumiIncremental } from "./run";
+import { runSyncInner, syncBangumiIncremental } from "./run";
 import type { AgwManifest } from "@anime/types";
 import { setBangumiFetchDeps } from "../bangumi/http";
 
@@ -38,6 +39,30 @@ const manifestTwoTypes: AgwManifest = {
 	...manifest,
 	bangumi: { userId: "tester", subjectTypes: [1, 2] },
 };
+
+const manifestThreeTypes: AgwManifest = {
+	...manifest,
+	bangumi: { userId: "tester", subjectTypes: [1, 2, 3] },
+};
+
+function partialKeyFor(userId: string, subjectType: number): string {
+	return `bgm/snapshots/${encodeURIComponent(userId)}/subject_${subjectType}/partial.json`;
+}
+
+async function seedCompleteSnapshot(
+	bucket: R2Bucket,
+	userId: string,
+	subjectType: number,
+	items: { subject_id: number; type: number; subject: { name: string } }[],
+): Promise<void> {
+	await publishSnapshot(
+		bucket,
+		bgmActivePointerKey(userId, subjectType),
+		partialKeyFor(userId, subjectType),
+		items,
+		items.length,
+	);
+}
 
 function collectionPage(offset: number, count: number, total: number) {
 	const items = Array.from({ length: count }, (_, i) => ({
@@ -294,5 +319,92 @@ describe("syncBangumiIncremental checkpoint", () => {
 		expect(second.cursor).toBeUndefined();
 		const pointer = await bucket.get(bgmActivePointerKey("tester", 2));
 		expect(pointer).not.toBeNull();
+	});
+});
+
+describe("syncBangumiIncremental skip complete types", () => {
+	it("does not re-fetch types with complete snapshots when cursor is stale", async () => {
+		const { bucket } = mockBucket();
+		const userId = "tester";
+		await seedCompleteSnapshot(bucket, userId, 1, []);
+		const animeItems = Array.from({ length: 5 }, (_, i) => ({
+			subject_id: i + 1,
+			type: 2,
+			subject: { name: `a${i + 1}` },
+		}));
+		await seedCompleteSnapshot(bucket, userId, 2, animeItems);
+
+		await writeSyncCursor(bucket, {
+			provider: "bgm",
+			phase: "fetch",
+			subjectType: 1,
+			offset: 0,
+			partialObjectKey: partialKeyFor(userId, 1),
+			budgetRemaining: 20,
+		});
+
+		const subjectTypes: number[] = [];
+		setBangumiFetchDeps({
+			fetchImpl: vi.fn(async (input: RequestInfo) => {
+				const u = new URL(typeof input === "string" ? input : input.toString());
+				if (!u.pathname.includes("/collections")) {
+					throw new Error(`unexpected url ${u.pathname}`);
+				}
+				subjectTypes.push(Number(u.searchParams.get("subject_type")));
+				return new Response(JSON.stringify({ data: [], total: 0 }), {
+					status: 200,
+				});
+			}) as typeof fetch,
+			sleep: async () => {},
+			maxAttempts: 1,
+		});
+
+		const env = { BANGUMI_ACCESS_TOKEN: "t" } as import("@anime/types").AgwBindings;
+		await syncBangumiIncremental(bucket, env, manifestThreeTypes, 5);
+		expect(subjectTypes).toEqual([3]);
+	});
+
+	it("runSyncInner catch keeps cursor from failed page, not stale entry cursor", async () => {
+		const { bucket } = mockBucket();
+		const userId = "tester";
+		await seedCompleteSnapshot(bucket, userId, 1, []);
+		await seedCompleteSnapshot(
+			bucket,
+			userId,
+			2,
+			[{ subject_id: 1, type: 2, subject: { name: "x" } }],
+		);
+		await writeSyncCursor(bucket, {
+			provider: "bgm",
+			phase: "fetch",
+			subjectType: 1,
+			offset: 0,
+			partialObjectKey: partialKeyFor(userId, 1),
+			budgetRemaining: 50,
+		});
+
+		const timeoutErr = new Error("The operation was aborted due to timeout");
+		timeoutErr.name = "TimeoutError";
+		setBangumiFetchDeps({
+			fetchImpl: vi.fn(async (input: RequestInfo) => {
+				const u = new URL(typeof input === "string" ? input : input.toString());
+				const subjectType = Number(u.searchParams.get("subject_type"));
+				if (subjectType === 3) throw timeoutErr;
+				return new Response(JSON.stringify({ data: [], total: 0 }), {
+					status: 200,
+				});
+			}) as typeof fetch,
+			sleep: async () => {},
+			maxAttempts: 1,
+		});
+
+		const env = { BANGUMI_ACCESS_TOKEN: "t" } as import("@anime/types").AgwBindings;
+		await expect(
+			runSyncInner(bucket, env, manifestThreeTypes, 50),
+		).rejects.toThrow("timeout");
+
+		const onDisk = await readSyncCursor(bucket);
+		expect(onDisk?.subjectType).toBe(3);
+		expect(onDisk?.offset).toBe(0);
 	});
 });

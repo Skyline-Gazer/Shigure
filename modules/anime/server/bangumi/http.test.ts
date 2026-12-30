@@ -25,6 +25,9 @@ describe("isRetryableNetworkError", () => {
 		expect(isRetryableNetworkError(new DOMException("timeout", "AbortError"))).toBe(
 			true,
 		);
+		const timeoutErr = new Error("The operation was aborted due to timeout");
+		timeoutErr.name = "TimeoutError";
+		expect(isRetryableNetworkError(timeoutErr)).toBe(true);
 		expect(
 			isRetryableNetworkError(
 				Object.assign(new Error("x"), { cause: { code: "ECONNRESET" } }),
@@ -34,6 +37,22 @@ describe("isRetryableNetworkError", () => {
 });
 
 describe("bangumiFetch retries", () => {
+	it("retries TimeoutError then succeeds", async () => {
+		const timeoutErr = new Error("The operation was aborted due to timeout");
+		timeoutErr.name = "TimeoutError";
+		const fetchImpl = vi
+			.fn()
+			.mockRejectedValueOnce(timeoutErr)
+			.mockResolvedValueOnce(mockResponse('{"ok":true}'));
+		setBangumiFetchDeps({
+			fetchImpl,
+			sleep: async () => {},
+			maxAttempts: 4,
+		});
+		await bangumiFetchJson("https://api.bgm.tv/v0/me", {}, { phase: "test" });
+		expect(fetchImpl).toHaveBeenCalledTimes(2);
+	});
+
 	it("succeeds after transient network throw", async () => {
 		const fetchImpl = vi
 			.fn()
