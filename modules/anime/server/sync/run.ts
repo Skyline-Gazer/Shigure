@@ -30,8 +30,10 @@ import {
 	bgmNsfwCacheHitCount,
 	bgmSubjectDetailRequestCount,
 	collectSubjectIdsWithUnknownNsfw,
+	collectUniqueBangumiSubjectIds,
 	mergeBgmNsfwFromCache,
 	refreshBgmNsfwBudgeted,
+	refreshBgmNsfwPortableComplete,
 	resetBgmPortableFetchStats,
 } from "../bangumi/nsfw";
 import type { SyncCursor } from "@anime/types";
@@ -170,6 +172,26 @@ export async function runAgwPortableSyncComplete(
 						"Bangumi sync finished without complete snapshots for all subject types.",
 					);
 				}
+				const snapshotItems =
+					await loadBangumiActiveSnapshotItems(bucket, cfg);
+				const subjectIds = collectUniqueBangumiSubjectIds(snapshotItems);
+				const upstream =
+					env.AGW_UPSTREAM_BGM?.replace(/\/$/, "") || "https://api.bgm.tv";
+				const nsfwRefresh = await refreshBgmNsfwPortableComplete(
+					bucket,
+					upstream,
+					subjectIds,
+					env.BANGUMI_ACCESS_TOKEN,
+				);
+				console.log(
+					JSON.stringify({
+						event: "agw_portable_bgm_nsfw_refresh",
+						subjectDetailRequests: nsfwRefresh.detailRequests,
+						remainingUnknown: nsfwRefresh.remainingUnknown,
+						stoppedBy429: nsfwRefresh.stoppedBy429,
+					}),
+				);
+				await refreshBgmPublicFromActiveSnapshots(bucket, manifest, env);
 				bangumiOk = true;
 			} catch (err) {
 				const msg = err instanceof Error ? err.message : String(err);
@@ -236,11 +258,13 @@ export async function runSyncInner(
 			? cursor.budgetRemaining
 			: initialBudget;
 
+	const portableWriter = initialBudget >= PORTABLE_SYNC_BUDGET;
+
 	try {
 		if (manifest.bangumi && budget > 0) {
 			budget = await drainBangumiStubBackfill(bucket, env, manifest, budget);
 		}
-		if (manifest.bangumi && budget > 0) {
+		if (manifest.bangumi && budget > 0 && !portableWriter) {
 			budget = await drainBangumiNsfwRefresh(bucket, env, manifest, budget);
 		}
 		if (manifest.bangumi && (!cursor || cursor.provider === "bgm")) {
@@ -269,7 +293,7 @@ export async function runSyncInner(
 			budget = result.budget;
 			cursor = result.cursor;
 		}
-		if (manifest.bangumi && !cursor) {
+		if (manifest.bangumi && !cursor && !portableWriter) {
 			const bgmCfg = manifest.bangumi;
 			if (await allBangumiSubjectSnapshotsComplete(bucket, bgmCfg)) {
 				await refreshBgmPublicFromActiveSnapshots(bucket, manifest, env);
@@ -326,6 +350,21 @@ async function allBangumiSubjectSnapshotsComplete(
 		if (partial && partial.length > 0) return false;
 	}
 	return true;
+}
+
+async function loadBangumiActiveSnapshotItems(
+	bucket: R2Bucket,
+	cfg: NonNullable<AgwManifest["bangumi"]>,
+): Promise<UserSubjectCollection[]> {
+	const items: UserSubjectCollection[] = [];
+	for (const subjectType of cfg.subjectTypes) {
+		const snap = await readActiveSnapshot<UserSubjectCollection[]>(
+			bucket,
+			bgmActivePointerKey(cfg.userId, subjectType),
+		);
+		if (snap?.data) items.push(...snap.data);
+	}
+	return items;
 }
 
 async function refreshBgmPublicFromActiveSnapshots(
