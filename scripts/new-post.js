@@ -66,11 +66,7 @@ function appendStableGroupId(postRelId) {
 		Object.entries(groups).sort(([a], [b]) => a.localeCompare(b)),
 	);
 	fs.mkdirSync(path.dirname(STABLE_IDS_PATH), { recursive: true });
-	fs.writeFileSync(
-		STABLE_IDS_PATH,
-		stringify({ groups: sorted }),
-		"utf8",
-	);
+	fs.writeFileSync(STABLE_IDS_PATH, stringify({ groups: sorted }), "utf8");
 }
 
 function getDate() {

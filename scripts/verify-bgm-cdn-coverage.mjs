@@ -11,7 +11,9 @@ const MAP = process.argv[3];
 const BASE = "https://firefly.r7a.workers.dev";
 
 if (!SNAP || !MAP) {
-	console.error("Usage: node scripts/verify-bgm-cdn-coverage.mjs <snap.json> <image_sources.json>");
+	console.error(
+		"Usage: node scripts/verify-bgm-cdn-coverage.mjs <snap.json> <image_sources.json>",
+	);
 	process.exit(1);
 }
 
@@ -45,7 +47,9 @@ for (const url of mediums) {
 	if (!map[h]) missingMap += 1;
 }
 
-console.log(`snapshot_items=${snapshot.length} medium_cdn=${hashes.length} missing_in_map=${missingMap}`);
+console.log(
+	`snapshot_items=${snapshot.length} medium_cdn=${hashes.length} missing_in_map=${missingMap}`,
+);
 
 async function probe(id) {
 	const resp = await fetch(`${BASE}/agw/cdn/bgm/${id}`, { redirect: "manual" });

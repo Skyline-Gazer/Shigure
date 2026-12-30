@@ -11,9 +11,7 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DIST = path.join(ROOT, "dist");
 
 function rim(distOnly: boolean) {
-	const targets = distOnly
-		? [DIST]
-		: [DIST, path.join(ROOT, ".astro")];
+	const targets = distOnly ? [DIST] : [DIST, path.join(ROOT, ".astro")];
 	for (const dir of targets) {
 		if (fs.existsSync(dir)) {
 			fs.rmSync(dir, { recursive: true, force: true });
@@ -65,7 +63,9 @@ function collectCommentThreadTerms(distDir: string): string[] {
 	const terms = new Set<string>();
 	for (const file of walkHtmlFiles(distDir)) {
 		const html = fs.readFileSync(file, "utf8");
-		for (const match of html.matchAll(/\bterm=(['"])(\/posts\/_thread\/[^'"]+)\1/g)) {
+		for (const match of html.matchAll(
+			/\bterm=(['"])(\/posts\/_thread\/[^'"]+)\1/g,
+		)) {
 			terms.add(match[2] ?? "");
 		}
 		for (const match of html.matchAll(

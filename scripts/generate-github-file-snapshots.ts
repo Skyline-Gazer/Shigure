@@ -1,11 +1,11 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import {
-	encodeGithubBlobPath,
-	sliceFileLines,
-} from "@ghc/server/line-range";
+import { encodeGithubBlobPath, sliceFileLines } from "@ghc/server/line-range";
 import { fileSnapshotKey } from "@ghc/server/snapshot-keys";
-import { isLikelyBinaryText, MAX_FILE_BYTES } from "@ghc/server/path-validation";
+import {
+	isLikelyBinaryText,
+	MAX_FILE_BYTES,
+} from "@ghc/server/path-validation";
 import type { GhcRoute } from "@ghc/server/types";
 import { collectGhcRoutes } from "./github-ghc-scan";
 import {
@@ -66,8 +66,7 @@ async function fetchBundleSnapshot(
 
 	const commits = await commitsRes.json();
 	const latest = Array.isArray(commits) ? commits[0] : null;
-	const commitSha =
-		latest && typeof latest.sha === "string" ? latest.sha : "";
+	const commitSha = latest && typeof latest.sha === "string" ? latest.sha : "";
 	if (!commitSha) return { status: "gone" };
 
 	const contentsUrl = new URL(
@@ -99,8 +98,7 @@ async function fetchBundleSnapshot(
 	const fullText = raw.toString("utf-8");
 	if (isLikelyBinaryText(fullText)) return { status: "gone" };
 
-	const hasRange =
-		route.startLine !== undefined || route.endLine !== undefined;
+	const hasRange = route.startLine !== undefined || route.endLine !== undefined;
 	const sliced = sliceFileLines(
 		fullText,
 		route.startLine,
@@ -168,7 +166,9 @@ async function main() {
 			if (result.status === "ok") {
 				next[key] = result.snapshot;
 			} else if (result.status === "gone") {
-				console.warn(`[GHC-FILE] Dropping snapshot for ${key} (resource gone).`);
+				console.warn(
+					`[GHC-FILE] Dropping snapshot for ${key} (resource gone).`,
+				);
 			} else if (existing[key]) {
 				const pub = await fetchPublicRepoJson(route.owner, route.repo);
 				if (pub.ok) {

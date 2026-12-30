@@ -20,7 +20,9 @@ export function isBuildAccessFailure(status: number): boolean {
 export async function fetchPublicRepoJson(
 	owner: string,
 	repo: string,
-): Promise<{ ok: true; data: Record<string, unknown> } | { ok: false; status: number }> {
+): Promise<
+	{ ok: true; data: Record<string, unknown> } | { ok: false; status: number }
+> {
 	const response = await fetch(
 		`https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`,
 		{ headers: githubHeaders(), signal: AbortSignal.timeout(8000) },

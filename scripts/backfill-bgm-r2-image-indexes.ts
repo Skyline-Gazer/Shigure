@@ -117,7 +117,10 @@ function collectImageUrls(batch: unknown[]): string[] {
 		const imgs = item.subject?.images;
 		if (!imgs) continue;
 		for (const url of Object.values(imgs)) {
-			if (url?.startsWith("https://lain.bgm.tv") || url?.startsWith("https://bgm.tv")) {
+			if (
+				url?.startsWith("https://lain.bgm.tv") ||
+				url?.startsWith("https://bgm.tv")
+			) {
 				urls.push(url);
 			}
 		}
@@ -134,13 +137,12 @@ async function main() {
 	const userId = bangumi.userId;
 	const subjectTypes = bangumi.subjectTypes ?? [1, 2, 3, 4];
 
-	let state =
-		r2GetJson<{
-			subjectType: number;
-			offset: number;
-			written: number;
-			done?: boolean;
-		}>(STATE_KEY) ?? { subjectType: subjectTypes[0], offset: 0, written: 0 };
+	let state = r2GetJson<{
+		subjectType: number;
+		offset: number;
+		written: number;
+		done?: boolean;
+	}>(STATE_KEY) ?? { subjectType: subjectTypes[0], offset: 0, written: 0 };
 
 	if (state.done) {
 		console.log("Backfill state marked done; pass --force to restart.");
@@ -151,7 +153,9 @@ async function main() {
 	const sourceMap: Record<string, string> =
 		r2GetJson<Record<string, string>>(SOURCES_KEY) ?? {};
 	let written = state.written;
-	let stIdx = subjectTypes.indexOf(state.subjectType as (typeof subjectTypes)[number]);
+	let stIdx = subjectTypes.indexOf(
+		state.subjectType as (typeof subjectTypes)[number],
+	);
 	if (stIdx < 0) stIdx = 0;
 
 	for (let ti = stIdx; ti < subjectTypes.length; ti++) {

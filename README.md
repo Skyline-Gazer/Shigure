@@ -48,7 +48,7 @@ Configure the demo via `config/site.yaml`, `src/config/*.ts`, etc. — not the s
 ## Cloudflare Workers
 
 - **Blog only:** site `wrangler.jsonc` — static assets + Worker shell (see `starter/wrangler.jsonc`).
-- **Anime Gateway / Cron / R2:** `starter/wrangler.agw.jsonc.example` — set your R2 bucket, `AGW_SYNC_SECRET`, enable Bangumi in YAML. Reuses this repo’s `worker/` and `modules/` (no second implementation).
+- **Anime Gateway / R2 / GHA writer:** `starter/wrangler.agw.jsonc.example` and `.github/workflows/agw-sync.yml` — R2 bucket + S3 API tokens in GitHub Secrets; Worker is read-only (no Cron). Reuses this repo’s `worker/` and `modules/` (no second implementation).
 
 Deploy from the prepared site: `SITE_URL=… pnpm deploy` (runs inside `.shigure/`).
 

@@ -14,9 +14,6 @@
 			"bucket_name": "anime-cache"
 		}
 	],
-	"triggers": {
-		"crons": ["0 20 * * *"]
-	},
 	"vars": {
 		"BGM_PUBLIC_GC_DRY_RUN": "1"
 	}

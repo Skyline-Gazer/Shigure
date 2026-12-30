@@ -9,8 +9,8 @@ import {
 } from "@/utils/post-list-sort-client";
 
 function localePrefixFromPath(path: string): string {
-	const match = path.match(/^\/([a-z]{2}(?:-[a-z]{2})?)(?:\/|$)/i);
-	return match?.[1] ?? "";
+	const match = path.match(/^\/([a-z]{2}(?:[-_][a-z]{2})?)(?:\/|$)/i);
+	return match?.[1]?.replace(/_/g, "-").toLowerCase() ?? "";
 }
 
 function homePageFromPath(path: string): number {
@@ -22,10 +22,10 @@ function homePageFromPath(path: string): number {
 export function syncPostListSortFromStorage(): void {
 	if (typeof window === "undefined") return;
 	const path = window.location.pathname;
-	const onPublishedHome =
-		path === "/" ||
-		/^\/\d+\/?$/.test(path) ||
-		/^\/[a-z]{2}(?:-[a-z]{2})?(\/\d+)?\/?$/i.test(path);
+	const localeHome =
+		/^\/[a-z]{2}(?:[-_][a-z]{2})?(\/\d+)?\/?$/i.test(path) ||
+		/^\/[a-z]{2}(?:[-_][a-z]{2})?\/updated(\/\d+)?\/?$/i.test(path);
+	const onPublishedHome = path === "/" || /^\/\d+\/?$/.test(path) || localeHome;
 	const onUpdatedHome = isUpdatedSortPathname(path);
 	const onArchive = isPublishedArchivePathname(path);
 	const onUpdatedArchive = isUpdatedArchivePathname(path);

@@ -145,9 +145,6 @@ export async function writeGhcManifest(outputPath: string): Promise<number> {
 	const routes = await collectGhcRoutes();
 	const manifest = routesToManifest(routes);
 	await fs.mkdir(path.dirname(outputPath), { recursive: true });
-	await fs.writeFile(
-		outputPath,
-		`${JSON.stringify(manifest, null, "\t")}\n`,
-	);
+	await fs.writeFile(outputPath, `${JSON.stringify(manifest, null, "\t")}\n`);
 	return Object.keys(manifest.resources).length;
 }

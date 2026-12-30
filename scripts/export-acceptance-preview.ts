@@ -56,7 +56,9 @@ async function assertPagefindExcludesMdMirrors() {
 	}
 
 	async function scanPagefindDir(dir: string) {
-		const entries = await fs.readdir(dir, { withFileTypes: true }).catch(() => []);
+		const entries = await fs
+			.readdir(dir, { withFileTypes: true })
+			.catch(() => []);
 		for (const entry of entries) {
 			const full = path.join(dir, entry.name);
 			if (entry.isDirectory()) {
@@ -64,7 +66,10 @@ async function assertPagefindExcludesMdMirrors() {
 				continue;
 			}
 			const text = await fs.readFile(full, "utf8").catch(() => "");
-			if (text.includes("export-post-01.md") || text.includes("/posts/rich-features.md")) {
+			if (
+				text.includes("export-post-01.md") ||
+				text.includes("/posts/rich-features.md")
+			) {
 				throw new Error(`pagefind asset indexes .md mirror: ${entry.name}`);
 			}
 		}
@@ -115,7 +120,9 @@ async function main() {
 		(await readOptional("dist/en/posts/indexen.md")) ??
 		"";
 	if (!enRichMd) {
-		throw new Error("Missing localized EN markdown mirror for rich-features group");
+		throw new Error(
+			"Missing localized EN markdown mirror for rich-features group",
+		);
 	}
 	assertNoCrossLocaleFakeTranslation({ enLlms, enRichMd });
 
@@ -131,7 +138,9 @@ async function main() {
 
 	const bulkMd = await readText("dist/posts/export-post-22.md");
 	if (!bulkMd.includes("Bulk 22") && !bulkMd.includes("Export bulk post 22")) {
-		throw new Error("Per-post .md mirror for export-post-22 missing expected body");
+		throw new Error(
+			"Per-post .md mirror for export-post-22 missing expected body",
+		);
 	}
 
 	const sitemap = await readText("dist/sitemap-0.xml");

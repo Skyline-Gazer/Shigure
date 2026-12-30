@@ -16,7 +16,8 @@ import { fileURLToPath } from "node:url";
 
 import { modules } from "./theme-sections.mjs";
 
-const THEME_SKIP = /^(content\/|data\/|\.github\/|\.env|\.dev\.vars|wrangler[.]|vercel[.]json|\.pages[.]yml)/;
+const THEME_SKIP =
+	/^(content\/|data\/|\.github\/|\.env|\.dev\.vars|wrangler[.]|vercel[.]json|\.pages[.]yml)/;
 const MANIFEST_NAME = ".standalone-sync.json";
 const OVERLAY_DIRS = ["config", "content", "data", "public"];
 const REQUIRED_SITE_PATHS = [
@@ -85,13 +86,19 @@ export function getThemeFileList(theme) {
 	const files = execFileSync("git", ["ls-files", "-z", "--cached"], {
 		cwd: theme,
 		encoding: "utf8",
-	}).split("\0").filter(Boolean);
-	if (!files.includes("astro.config.mjs")) throw new Error("Missing Shigure checkout");
-	return files.filter(path => !THEME_SKIP.test(path));
+	})
+		.split("\0")
+		.filter(Boolean);
+	if (!files.includes("astro.config.mjs"))
+		throw new Error("Missing Shigure checkout");
+	return files.filter((path) => !THEME_SKIP.test(path));
 }
 
 export function getThemeRevision(theme) {
-	return execFileSync("git", ["rev-parse", "HEAD"], { cwd: theme, encoding: "utf8" }).trim();
+	return execFileSync("git", ["rev-parse", "HEAD"], {
+		cwd: theme,
+		encoding: "utf8",
+	}).trim();
 }
 
 export function collectOverlayFiles(site) {
@@ -101,7 +108,8 @@ export function collectOverlayFiles(site) {
 		for (const rel of walkFiles(root)) paths.push(dir + "/" + rel);
 	}
 	const wrangler = join(site, "wrangler.jsonc");
-	if (existsSync(wrangler) && lstatSync(wrangler).isFile()) paths.push("wrangler.jsonc");
+	if (existsSync(wrangler) && lstatSync(wrangler).isFile())
+		paths.push("wrangler.jsonc");
 	return paths.sort();
 }
 
@@ -112,7 +120,10 @@ function readManifest(output) {
 }
 
 function writeManifest(output, data) {
-	writeFileSync(join(output, MANIFEST_NAME), JSON.stringify(data, null, 2) + "\n");
+	writeFileSync(
+		join(output, MANIFEST_NAME),
+		JSON.stringify(data, null, 2) + "\n",
+	);
 }
 
 function removePreparedPath(output, relPath) {
@@ -151,7 +162,8 @@ function removeStale(output, previous, currentThemeFiles, currentOverlayFiles) {
 	const themeSet = new Set(currentThemeFiles);
 	const overlaySet = new Set(currentOverlayFiles);
 	for (const path of previous.themeFiles ?? []) {
-		if (!themeSet.has(path) && !overlaySet.has(path)) removePreparedPath(output, path);
+		if (!themeSet.has(path) && !overlaySet.has(path))
+			removePreparedPath(output, path);
 	}
 	for (const path of previous.overlayFiles ?? []) {
 		if (!overlaySet.has(path)) removePreparedPath(output, path);
@@ -172,19 +184,29 @@ export function syncPreparedSite(siteArg) {
 	const themeRev = getThemeRevision(theme);
 	const overlayFiles = collectOverlayFiles(site);
 	const siteThemeYaml = join(site, "config/theme.yaml");
-	const standaloneTheme = existsSync(siteThemeYaml) && lstatSync(siteThemeYaml).isFile();
+	const standaloneTheme =
+		existsSync(siteThemeYaml) && lstatSync(siteThemeYaml).isFile();
 	const themeConfigNames = new Set(Object.values(modules));
 
 	for (const path of themeFiles) {
 		const configMatch = /^src\/config\/(.+)\.ts$/.exec(path);
-		if (standaloneTheme && configMatch && themeConfigNames.has(configMatch[1])) {
+		if (
+			standaloneTheme &&
+			configMatch &&
+			themeConfigNames.has(configMatch[1])
+		) {
 			const source = join(theme, path);
-			if (!lstatSync(source).isFile()) throw new Error("Expected a tracked file: " + path);
-			copyEntry(source, join(output, "src/config", configMatch[1] + ".defaults.ts"));
+			if (!lstatSync(source).isFile())
+				throw new Error("Expected a tracked file: " + path);
+			copyEntry(
+				source,
+				join(output, "src/config", configMatch[1] + ".defaults.ts"),
+			);
 			continue;
 		}
 		const source = join(theme, path);
-		if (!lstatSync(source).isFile()) throw new Error("Expected a tracked file: " + path);
+		if (!lstatSync(source).isFile())
+			throw new Error("Expected a tracked file: " + path);
 		copyEntry(source, join(output, path));
 	}
 	for (const path of overlayFiles) {

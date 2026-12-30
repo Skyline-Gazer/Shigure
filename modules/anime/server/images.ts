@@ -18,6 +18,7 @@ import {
 import { BGM_PUBLIC_INTEGRATION_PREVIEW_ROOT } from "./publish/bgm-public-layer";
 import { cachedImageResponse } from "./cache-layer";
 import { integrationPreviewWritesBlocked } from "./preview-guard";
+import { bangumiFetchRaw } from "./bangumi/http";
 
 export type ImageIndexEntry = {
 	sourceUrl: string;
@@ -95,10 +96,14 @@ export async function fetchImageWithRedirects(
 		if (!isAllowedImageUrl(current)) {
 			throw new Error("Image URL not allowlisted");
 		}
-		const resp = await fetch(current, {
-			redirect: "manual",
-			headers: { Accept: "image/*" },
-		});
+		const resp = await bangumiFetchRaw(
+			current,
+			{
+				redirect: "manual",
+				headers: { Accept: "image/*" },
+			},
+			{ provider: "bgm", phase: "image_download" },
+		);
 		if (resp.status >= 300 && resp.status < 400) {
 			const location = resp.headers.get("Location");
 			if (!location) throw new Error("Redirect without Location");

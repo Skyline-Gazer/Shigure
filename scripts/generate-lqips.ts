@@ -11,10 +11,7 @@ const CONTENT_DIR = "content";
 const PUBLIC_DIR = "public";
 const OUTPUT_FILE = "src/constants/lqips.json";
 // 需要忽略的目录（相对于项目根目录）
-const IGNORE_DIRS = [
-	"public/favicon/**",
-	"public/assets/images/effects/**",
-];
+const IGNORE_DIRS = ["public/favicon/**", "public/assets/images/effects/**"];
 
 interface RgbColor {
 	r: number;
@@ -29,7 +26,10 @@ function rgbToHex(color: RgbColor): string {
 	return `#${hex(color.r)}${hex(color.g)}${hex(color.b)}`;
 }
 
-async function processImage(imagePath: string, input: Buffer): Promise<string | null> {
+async function processImage(
+	imagePath: string,
+	input: Buffer,
+): Promise<string | null> {
 	try {
 		const { data, info } = await sharp(input)
 			.resize(2, 2, { fit: "fill" })
@@ -78,10 +78,13 @@ async function main() {
 		// 首次运行或缓存损坏时重建。
 	}
 
-	const files = await glob("{src,content,public}/**/*.{png,jpg,jpeg,webp,avif}", {
-		ignore: IGNORE_DIRS,
-		nodir: true,
-	});
+	const files = await glob(
+		"{src,content,public}/**/*.{png,jpg,jpeg,webp,avif}",
+		{
+			ignore: IGNORE_DIRS,
+			nodir: true,
+		},
+	);
 	const current: LqipMap = {};
 	const lqips: LqipMap = {};
 	let processed = 0;
@@ -105,7 +108,9 @@ async function main() {
 	await fs.writeFile(OUTPUT_FILE, JSON.stringify(lqips, null, 2), "utf-8");
 	await fs.mkdir(path.dirname(CACHE_FILE), { recursive: true });
 	await fs.writeFile(CACHE_FILE, JSON.stringify(current), "utf-8");
-	console.log(`LQIP: processed ${processed}, total ${Object.keys(lqips).length}`);
+	console.log(
+		`LQIP: processed ${processed}, total ${Object.keys(lqips).length}`,
+	);
 }
 
 main();
