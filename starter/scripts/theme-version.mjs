@@ -1,20 +1,5 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-
-import { getSiteRoot } from "./lib.mjs";
-
 const REPO = "Skyline-Gazer/Shigure";
 const BRANCH_NAMES = new Set(["dev", "master", "main", "HEAD"]);
-
-export function readPinCommit(siteRoot = getSiteRoot()) {
-	const pinPath = join(siteRoot, "shigure-theme.pin");
-	const text = readFileSync(pinPath, "utf8");
-	const match = /^commit=(.+)$/m.exec(text);
-	if (!match?.[1]?.trim()) {
-		throw new Error(`Missing commit= line in ${pinPath}`);
-	}
-	return match[1].trim();
-}
 
 export function isCommitSha(value) {
 	return /^[0-9a-f]{7,40}$/i.test(value);
