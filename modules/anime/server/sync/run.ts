@@ -12,7 +12,6 @@ import {
 } from "../r2-store";
 import {
 	fetchBangumiCollectionsPage,
-	fetchBangumiCollectionsPageWithTotal,
 	BGM_COLLECTIONS_PAGE_LIMIT,
 } from "../bangumi/upstream";
 import { fetchMalListPage } from "../mal/upstream";
