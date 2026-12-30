@@ -2,7 +2,7 @@ import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
 import { renderFeedEntries } from "@utils/feed-utils";
 import { hastToLlmsMarkdown } from "@utils/llms-full-markdown";
-import { url } from "@utils/url-utils";
+import { getPostUrlBySlug, url } from "@utils/url-utils";
 import type { APIRoute } from "astro";
 import { fromHtml } from "hast-util-from-html";
 import { siteConfig } from "@/config";
@@ -12,7 +12,6 @@ import {
 	llmsFullPath,
 	llmsIndexPath,
 } from "@/utils/llms-export";
-import { getPostUrlBySlug } from "@utils/url-utils";
 
 const KEY_PAGES = [
 	{ labelKey: I18nKey.home, path: "/" },
@@ -70,7 +69,8 @@ export function createLlmsFullHandler(uiLocale?: string): { GET: APIRoute } {
 		const entries = await renderFeedEntries(posts, { includeContent: true });
 		const sections = [
 			"# " + siteConfig.title,
-			"> " + (siteConfig.description || siteConfig.subtitle || siteConfig.title),
+			"> " +
+				(siteConfig.description || siteConfig.subtitle || siteConfig.title),
 			"[Index](" + new URL(url(llmsIndexPath(uiLocale)), base).href + ")",
 		];
 		for (const entry of entries) {

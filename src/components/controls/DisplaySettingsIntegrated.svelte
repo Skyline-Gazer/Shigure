@@ -1,11 +1,11 @@
 <script lang="ts">
 import { siteConfig as languageConfig } from "@/config/browser";
 import { uiLanguage } from "@/i18n/ui-client";
-import { languages, UI_LANGUAGE_STORAGE_KEY } from "@/i18n/ui-locale-core";
 import {
 	resolveUiLanguageNavigation,
 	standardUiLanguageKey,
 } from "@/i18n/ui-language";
+import { languages, UI_LANGUAGE_STORAGE_KEY } from "@/i18n/ui-locale-core";
 
 const standard = standardUiLanguageKey();
 const activeLanguage = uiLanguage() || standard;

@@ -1,18 +1,14 @@
 import { type CollectionEntry, getCollection } from "astro:content";
-import {
-	getCategoryListItems,
-	getTagListItems,
-} from "@/utils/taxonomy-service";
 import { siteConfig } from "@/config";
 import { uiLanguage } from "@/i18n/ui";
-import {
-	filterPostsForDefaultContentLanguage,
-	resolvePostsForUiLocale,
-} from "@/utils/locale-content-resolver";
 import {
 	getPostPermalinkSlug,
 	getProjectPermalinkSlug,
 } from "@/utils/content-permalink";
+import {
+	filterPostsForDefaultContentLanguage,
+	resolvePostsForUiLocale,
+} from "@/utils/locale-content-resolver";
 import {
 	comparePostsForList,
 	getConfiguredListSortMode,
@@ -23,6 +19,10 @@ import {
 	getTranslationGroupKey,
 } from "@/utils/post-translation-identity";
 import { sortPostsBySeriesOrder } from "@/utils/series-sort";
+import {
+	getCategoryListItems,
+	getTagListItems,
+} from "@/utils/taxonomy-service";
 
 // // Retrieve posts and sort them by publication date
 async function getRawSortedPosts() {

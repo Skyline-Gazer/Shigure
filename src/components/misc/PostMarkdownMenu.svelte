@@ -1,9 +1,9 @@
 <script lang="ts">
-import Icon from "@/components/common/Icon.svelte";
 import I18nKey from "@i18n/i18nKey";
 import { i18nClient } from "@i18n/translation-client";
+import Icon from "@/components/common/Icon.svelte";
 
-export let markdownUrl: string = "";
+export let markdownUrl = "";
 
 let open = false;
 let copied = false;

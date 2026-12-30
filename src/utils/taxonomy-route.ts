@@ -7,7 +7,9 @@ export type ParsedTaxonomyTermRoute = {
 };
 
 /** Locale-neutral taxonomy term detail path (`/categories/slug/` or `/tags/slug/2/`). */
-export function parseTaxonomyTermRoute(path: string): ParsedTaxonomyTermRoute | null {
+export function parseTaxonomyTermRoute(
+	path: string,
+): ParsedTaxonomyTermRoute | null {
 	const local = path.endsWith("/") ? path : `${path}/`;
 	const match = local.match(/^\/(categories|tags)\/([^/]+)(?:\/(\d+))?\/?$/);
 	if (!match) return null;

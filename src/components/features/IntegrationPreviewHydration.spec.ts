@@ -32,10 +32,7 @@ test.describe("integration preview — hydration & interactions", () => {
 		await input.click();
 		await input.fill("katex");
 		await page.waitForFunction(
-			() =>
-				Boolean(
-					document.querySelector("#search-panel a[href*='/posts/']"),
-				),
+			() => Boolean(document.querySelector("#search-panel a[href*='/posts/']")),
 			undefined,
 			{ timeout: 60000 },
 		);

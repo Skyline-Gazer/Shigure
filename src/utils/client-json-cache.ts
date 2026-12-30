@@ -31,7 +31,10 @@ export function writeClientJsonCache<T>(
 	try {
 		localStorage.setItem(
 			prefix + key,
-			JSON.stringify({ data, fetchedAt: Date.now() } satisfies ClientCacheEnvelope<T>),
+			JSON.stringify({
+				data,
+				fetchedAt: Date.now(),
+			} satisfies ClientCacheEnvelope<T>),
 		);
 	} catch {
 		/* quota */

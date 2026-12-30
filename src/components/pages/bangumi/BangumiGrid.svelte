@@ -1,5 +1,6 @@
 <script lang="ts">
 import {
+	type BgmPublicManifest,
 	categoryCountFromManifest,
 	formatPublicLoaderCacheTime,
 	getManifestCacheTimestamp,
@@ -7,7 +8,6 @@ import {
 	loadFullCategoryByKeyPublic,
 	loadManifest,
 	statusFilterCountsFromManifest,
-	type BgmPublicManifest,
 } from "@anime/bangumi/client/public-loader";
 import { onMount } from "svelte";
 import GridSkeleton from "@/components/common/GridSkeleton.svelte";

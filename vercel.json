@@ -34,5 +34,23 @@
         }
       ]
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/agw/bgm/manifest.json",
+      "destination": "https://shigure-integration-preview.r7a.workers.dev/agw/bgm/manifest.json"
+    },
+    {
+      "source": "/agw/bgm/indexes/:hash([a-f0-9]{64}).json",
+      "destination": "https://shigure-integration-preview.r7a.workers.dev/agw/bgm/indexes/:hash.json"
+    },
+    {
+      "source": "/agw/bgm/chunks/:hash([a-f0-9]{64}).json",
+      "destination": "https://shigure-integration-preview.r7a.workers.dev/agw/bgm/chunks/:hash.json"
+    },
+    {
+      "source": "/agw/bgm/firstpages/:hash([a-f0-9]{64}).json",
+      "destination": "https://shigure-integration-preview.r7a.workers.dev/agw/bgm/firstpages/:hash.json"
+    }
   ]
 }

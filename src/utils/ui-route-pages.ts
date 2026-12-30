@@ -1,15 +1,15 @@
 import { siteConfig } from "@/config";
 import {
+	stripRoutePathSuffix,
 	UI_ROUTE_SEGMENTS,
 	UI_SEGMENT_PAGE_KEY,
-	stripRoutePathSuffix,
 	uiSegmentFromPath,
 } from "@/utils/ui-route-pages-core";
 
 export {
+	stripRoutePathSuffix,
 	UI_ROUTE_SEGMENTS,
 	UI_SEGMENT_PAGE_KEY,
-	stripRoutePathSuffix,
 	uiSegmentFromPath,
 } from "@/utils/ui-route-pages-core";
 

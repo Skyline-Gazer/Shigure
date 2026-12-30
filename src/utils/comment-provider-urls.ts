@@ -3,10 +3,8 @@ import type { CommentConfig } from "@/types/commentConfig";
 const TWIKOO_FALLBACK_JS =
 	"https://registry.npmmirror.com/twikoo/1.7.13/files/dist/twikoo.min.js";
 
-const WALINE_CLIENT_CSS =
-	"https://unpkg.com/@waline/client@v3/dist/waline.css";
-const WALINE_CLIENT_JS =
-	"https://unpkg.com/@waline/client@v3/dist/waline.js";
+const WALINE_CLIENT_CSS = "https://unpkg.com/@waline/client@v3/dist/waline.css";
+const WALINE_CLIENT_JS = "https://unpkg.com/@waline/client@v3/dist/waline.js";
 const GISCUS_MODULE = "https://esm.sh/giscus";
 const ARTALK_CSS = "https://unpkg.com/artalk/dist/Artalk.css";
 const ARTALK_MJS = "https://unpkg.com/artalk/dist/Artalk.mjs";
@@ -38,9 +36,7 @@ export function commentProviderExternalUrls(
 			return [GISCUS_MODULE];
 		case "disqus": {
 			const shortname = config.disqus?.shortname?.trim();
-			return shortname
-				? [`https://${shortname}.disqus.com/embed.js`]
-				: [];
+			return shortname ? [`https://${shortname}.disqus.com/embed.js`] : [];
 		}
 		case "artalk":
 			return [ARTALK_CSS, ARTALK_MJS];

@@ -1,8 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-	fetchWithOneRetry,
-	isRetriableHttpStatus,
-} from "./network-fetch";
+import { fetchWithOneRetry, isRetriableHttpStatus } from "./network-fetch";
 
 describe("network-fetch", () => {
 	afterEach(() => {
@@ -42,7 +39,9 @@ describe("network-fetch", () => {
 	it("does not retry after abort", async () => {
 		const controller = new AbortController();
 		controller.abort();
-		const fetchMock = vi.fn().mockRejectedValue(new DOMException("Aborted", "AbortError"));
+		const fetchMock = vi
+			.fn()
+			.mockRejectedValue(new DOMException("Aborted", "AbortError"));
 		vi.stubGlobal("fetch", fetchMock);
 
 		await expect(

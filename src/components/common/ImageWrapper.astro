@@ -92,9 +92,7 @@ if (isLocal) {
 	];
 	const file = lookupKeys.map((key) => files[key]).find(Boolean);
 	if (!file) {
-		console.error(
-			`\n[ERROR] Image file not found: ${relativeFromRoot}`,
-		);
+		console.error(`\n[ERROR] Image file not found: ${relativeFromRoot}`);
 	} else {
 		img = await file();
 	}

@@ -1,8 +1,8 @@
 import { siteConfig } from "@/config/browser";
 import Key from "@/i18n/i18nKey";
+import { getTranslation } from "@/i18n/translation-maps";
 import { uiLanguage, uiPath } from "@/i18n/ui-client";
 import { routeInfo } from "@/i18n/ui-locale-core";
-import { getTranslation } from "@/i18n/translation-maps";
 
 const allowedKeys = new Set<string>(Object.values(Key));
 

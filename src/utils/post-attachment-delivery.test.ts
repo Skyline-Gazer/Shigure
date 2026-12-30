@@ -1,7 +1,7 @@
+import type { CollectionEntry } from "astro:content";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import type { CollectionEntry } from "astro:content";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /** Same shape as `resolvePostsContentRoot()` — posts collection base, not repo `content/`. */
@@ -73,11 +73,9 @@ describe("post-attachment-delivery", () => {
 		const slug = "safe-bundle";
 		digestStore = {};
 
-		const listed = listPostAttachments(
-			entry,
-			"https://example.com",
-			{ contentRoot: FIXTURE_CONTENT_ROOT },
-		);
+		const listed = listPostAttachments(entry, "https://example.com", {
+			contentRoot: FIXTURE_CONTENT_ROOT,
+		});
 		expect(listed).toHaveLength(1);
 		expect(listed[0]?.name).toBe("ok.txt");
 		expect(listed[0]?.mime).toBe("text/plain");

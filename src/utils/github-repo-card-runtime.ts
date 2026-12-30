@@ -1,14 +1,14 @@
-import { formatCount } from "@/utils/github-card-utils";
 import {
 	readClientJsonCache,
 	removeClientJsonCache,
 	writeClientJsonCache,
 } from "@/utils/client-json-cache";
 import { fetchGhcResource } from "@/utils/ghc-fetch";
+import { formatCount } from "@/utils/github-card-utils";
 import {
+	type GithubRepoPayload,
 	planRepoCardRefresh,
 	REVOKED_REPO_TEXT,
-	type GithubRepoPayload,
 	type RepoCardTextSnapshot,
 } from "@/utils/github-repo-card-client";
 
@@ -59,11 +59,17 @@ function applyData(card: Element, data: GithubRepoPayload): void {
 		stars: formatCount(data.stargazers_count),
 		forks: formatCount(data.forks),
 		description:
-			data.description?.replace(/:[a-zA-Z0-9_]+:/g, "") || "Description not set",
+			data.description?.replace(/:[a-zA-Z0-9_]+:/g, "") ||
+			"Description not set",
 		language: data.language ?? "Unavailable",
 		license: data.license?.spdx_id || "no-license",
 	});
-	card.classList.remove("fetch-waiting", "fetch-error", "fetch-revoked", "fetch-stale");
+	card.classList.remove(
+		"fetch-waiting",
+		"fetch-error",
+		"fetch-revoked",
+		"fetch-stale",
+	);
 }
 
 function applyRevoked(card: Element): void {
@@ -80,9 +86,9 @@ function applyStatic(card: Element, snapshot: RepoCardTextSnapshot): void {
 
 function enhanceCard(card: HTMLElement): void {
 	const repoId = card.getAttribute("data-ghc-repo");
-	const avatarId = card.querySelector<HTMLElement>(".gc-avatar")?.getAttribute(
-		"data-ghc-avatar",
-	);
+	const avatarId = card
+		.querySelector<HTMLElement>(".gc-avatar")
+		?.getAttribute("data-ghc-avatar");
 	if (!repoId) return;
 
 	const staticFallback = captureStaticText(card);
@@ -133,7 +139,9 @@ function enhanceCard(card: HTMLElement): void {
 function enhanceCards(): void {
 	document
 		.querySelectorAll<HTMLElement>(".card-github[data-ghc-repo]")
-		.forEach((card) => enhanceCard(card));
+		.forEach((card) => {
+			enhanceCard(card);
+		});
 }
 
 export function bootGithubRepoCards(): void {

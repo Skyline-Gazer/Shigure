@@ -5,10 +5,10 @@ import {
 } from "@/utils/client-json-cache";
 import { fetchGhcResource } from "@/utils/ghc-fetch";
 import {
-	planFileCardRefresh,
-	REVOKED_FILE_TEXT,
 	type ContentsPayload,
 	type FileCardTextSnapshot,
+	planFileCardRefresh,
+	REVOKED_FILE_TEXT,
 } from "@/utils/github-file-card-client";
 
 const CACHE_TTL = 30 * 60 * 1000;
@@ -42,7 +42,10 @@ function captureStatic(card: HTMLElement): FileCardTextSnapshot {
 	};
 }
 
-function applySnapshot(card: HTMLElement, snapshot: FileCardTextSnapshot): void {
+function applySnapshot(
+	card: HTMLElement,
+	snapshot: FileCardTextSnapshot,
+): void {
 	const code = codeEl(card);
 	const msg = card.querySelector(".gfc-commit-msg");
 	const dateEl = card.querySelector(".gfc-commit-date");
@@ -68,7 +71,12 @@ function applyContents(card: HTMLElement, contents: ContentsPayload): void {
 	if (dateEl instanceof HTMLTimeElement && contents.commitDate) {
 		dateEl.dateTime = contents.commitDate;
 	}
-	card.classList.remove("fetch-waiting", "fetch-error", "fetch-revoked", "fetch-stale");
+	card.classList.remove(
+		"fetch-waiting",
+		"fetch-error",
+		"fetch-revoked",
+		"fetch-stale",
+	);
 }
 
 function applyRevoked(card: HTMLElement): void {
@@ -126,7 +134,9 @@ function enhanceCard(card: HTMLElement): void {
 function enhanceAll(): void {
 	document
 		.querySelectorAll<HTMLElement>(".card-github-file[data-ghc-contents]")
-		.forEach((card) => enhanceCard(card));
+		.forEach((card) => {
+			enhanceCard(card);
+		});
 }
 
 export function bootGithubFileCards(): void {

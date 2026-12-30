@@ -17,17 +17,17 @@ describe("export-acceptance-checks", () => {
 
 	it("detects sitemap .md mirror URLs", () => {
 		expect(
-			sitemapIndexesMarkdownMirrors('<loc>https://x/posts/foo.md</loc>'),
+			sitemapIndexesMarkdownMirrors("<loc>https://x/posts/foo.md</loc>"),
 		).toBe(true);
-		expect(sitemapIndexesMarkdownMirrors("<loc>https://x/posts/foo/</loc>")).toBe(
-			false,
-		);
+		expect(
+			sitemapIndexesMarkdownMirrors("<loc>https://x/posts/foo/</loc>"),
+		).toBe(false);
 	});
 
 	it("detects pagefind indexing markdown mirrors", () => {
-		expect(pagefindIndexesMarkdownMirrorPath('{"url":"/posts/export-post-01.md"}')).toBe(
-			true,
-		);
+		expect(
+			pagefindIndexesMarkdownMirrorPath('{"url":"/posts/export-post-01.md"}'),
+		).toBe(true);
 	});
 
 	it("enforces missing-translation llms policy", () => {

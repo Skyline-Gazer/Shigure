@@ -2,9 +2,9 @@ import type { CollectionEntry } from "astro:content";
 import { z } from "astro/zod";
 import { siteConfig } from "@/config";
 import { getPostPermalinkSlug } from "@/utils/content-permalink";
-import { getPostUrlBySlug } from "@/utils/url-utils";
 import { getTranslationGroupKey } from "@/utils/post-translation-identity";
 import { loadRootYaml } from "@/utils/root-yaml";
+import { getPostUrlBySlug } from "@/utils/url-utils";
 
 export type ArticleStableIdStore = {
 	groups: Record<string, string>;
@@ -74,7 +74,10 @@ export function resolveRssGuidForPost(
 	return new URL(path, site).href;
 }
 
-export function legacyPermalinkGuid(siteUrl: string, post: CollectionEntry<"posts">): string {
+export function legacyPermalinkGuid(
+	siteUrl: string,
+	post: CollectionEntry<"posts">,
+): string {
 	const slug = getPostPermalinkSlug(post.id, post.data.slug);
 	const path = getPostUrlBySlug(slug);
 	return new URL(path, siteConfig.site_url || siteUrl).href;

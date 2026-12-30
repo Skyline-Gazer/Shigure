@@ -1,11 +1,11 @@
 <script lang="ts">
+import { i18nClient } from "@i18n/translation-client";
 import { onMount } from "svelte";
 import Icon from "@/components/common/Icon.svelte";
 import { siteConfig } from "@/config/browser";
 import iconsData from "@/constants/icons-data.json";
 import { url as withBase } from "@/utils/url-client";
 import I18nKey from "../../i18n/i18nKey";
-import { i18nClient } from "@i18n/translation-client";
 
 export let title: string;
 export let author: string;
@@ -532,7 +532,11 @@ async function generatePoster() {
 		ctx.textBaseline = "top";
 		ctx.fillStyle = "#9ca3af";
 		ctx.font = `${12 * scale}px 'Roboto', sans-serif`;
-		ctx.fillText(i18nClient(I18nKey.author), authorTextX, textCenterY - 20 * scale);
+		ctx.fillText(
+			i18nClient(I18nKey.author),
+			authorTextX,
+			textCenterY - 20 * scale,
+		);
 
 		ctx.fillStyle = "#1f2937";
 		ctx.font = `700 ${20 * scale}px 'Roboto', sans-serif`;

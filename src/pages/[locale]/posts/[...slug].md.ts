@@ -1,7 +1,7 @@
 import type { APIRoute, GetStaticPaths } from "astro";
-import { enumerateLocalizedMarkdownPaths } from "@/utils/post-markdown-static-paths";
 import { siteConfig } from "@/config";
 import { renderPostMarkdownBody } from "@/utils/post-markdown-export";
+import { enumerateLocalizedMarkdownPaths } from "@/utils/post-markdown-static-paths";
 
 export const prerender = true;
 

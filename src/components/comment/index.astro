@@ -3,8 +3,8 @@ import type { CollectionEntry } from "astro:content";
 import { commentConfig } from "@/config/commentConfig";
 import Key from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
-import { isCommentFeatureActive } from "@/utils/optional-features";
 import { commentThreadPath } from "@/utils/comment-thread-id";
+import { isCommentFeatureActive } from "@/utils/optional-features";
 import { removeFileExtension } from "@/utils/url-utils";
 
 interface Props {
@@ -34,25 +34,15 @@ const postTitle = post && "title" in post.data ? post.data.title : undefined;
 const commentService: string = commentConfig?.type || "none";
 
 const Twikoo =
-	commentService === "twikoo"
-		? (await import("./Twikoo.astro")).default
-		: null;
+	commentService === "twikoo" ? (await import("./Twikoo.astro")).default : null;
 const Waline =
-	commentService === "waline"
-		? (await import("./Waline.astro")).default
-		: null;
+	commentService === "waline" ? (await import("./Waline.astro")).default : null;
 const Giscus =
-	commentService === "giscus"
-		? (await import("./Giscus.astro")).default
-		: null;
+	commentService === "giscus" ? (await import("./Giscus.astro")).default : null;
 const Disqus =
-	commentService === "disqus"
-		? (await import("./Disqus.astro")).default
-		: null;
+	commentService === "disqus" ? (await import("./Disqus.astro")).default : null;
 const Artalk =
-	commentService === "artalk"
-		? (await import("./Artalk.astro")).default
-		: null;
+	commentService === "artalk" ? (await import("./Artalk.astro")).default : null;
 ---
 
 {

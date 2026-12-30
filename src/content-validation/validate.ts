@@ -1,4 +1,5 @@
 import path from "node:path";
+import { siteConfig } from "@/config";
 import { EXPORT_PREVIEW_POSTS_DIR } from "@/constants/export-preview-posts";
 import {
 	KNOWN_POST_FM_KEYS,
@@ -10,7 +11,7 @@ import {
 	projectFrontmatterSchema,
 	specFrontmatterSchema,
 } from "@/content-schemas";
-import { siteConfig } from "@/config";
+import { validateArticleStableIdRegistry } from "./article-stable-ids";
 import {
 	coerceFrontmatterDates,
 	findUnknownFrontmatterKeys,
@@ -26,7 +27,6 @@ import {
 	findProjectPermalinkConflicts,
 	findSameLocalePermalinkConflicts,
 } from "./permalink";
-import { validateArticleStableIdRegistry } from "./article-stable-ids";
 import { findTaxonomySlugConflicts, normalizeTags } from "./taxonomy-slug";
 import type {
 	ParsedContentEntry,

@@ -8,12 +8,15 @@ function mirrorHasMermaidOrMath(text: string): boolean {
 		/mermaid/i.test(text) ||
 		/```mermaid/.test(text) ||
 		/graph\s+LR/i.test(text);
-	const hasMath = /mc\^2/i.test(text) || /E=mc/i.test(text) || /\$\$/.test(text);
+	const hasMath =
+		/mc\^2/i.test(text) || /E=mc/i.test(text) || /\$\$/.test(text);
 	return hasMermaid || hasMath;
 }
 
 test.describe("#94 export preview — llms, markdown mirrors, UI copy, attachments", () => {
-	test("llms.txt lists at least 22 export-post entries", async ({ request }) => {
+	test("llms.txt lists at least 22 export-post entries", async ({
+		request,
+	}) => {
 		const res = await request.get("/llms.txt");
 		expect(res.ok()).toBeTruthy();
 		const body = await res.text();
@@ -39,7 +42,9 @@ test.describe("#94 export preview — llms, markdown mirrors, UI copy, attachmen
 		}
 		await page.goto("/posts/rich-features/", { waitUntil: "domcontentloaded" });
 
-		const markdownToggle = page.locator("button").filter({ hasText: "Markdown" });
+		const markdownToggle = page
+			.locator("button")
+			.filter({ hasText: "Markdown" });
 		await expect(markdownToggle).toBeVisible();
 		await markdownToggle.click();
 

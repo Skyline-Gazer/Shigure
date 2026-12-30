@@ -6,7 +6,9 @@ import {
 
 describe("post-markdown-url", () => {
 	it("builds default locale mirror path", () => {
-		expect(postMarkdownUrlPath("cloudflare")).toMatch(/\/posts\/cloudflare\.md$/);
+		expect(postMarkdownUrlPath("cloudflare")).toMatch(
+			/\/posts\/cloudflare\.md$/,
+		);
 	});
 
 	it("builds localized mirror path", () => {

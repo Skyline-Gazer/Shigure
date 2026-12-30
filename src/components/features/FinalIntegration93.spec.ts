@@ -6,8 +6,9 @@ test.beforeEach(async ({ page }, testInfo) => {
 	});
 	testInfo.annotations.push({
 		type: "device-class",
-		description:
-			testInfo.project.name.includes("mobile") ? "mobile-viewport" : "desktop-viewport",
+		description: testInfo.project.name.includes("mobile")
+			? "mobile-viewport"
+			: "desktop-viewport",
 	});
 	if (testInfo.project.name.includes("webkit")) {
 		testInfo.annotations.push({

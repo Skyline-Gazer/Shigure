@@ -25,9 +25,7 @@ export const siteYamlSchema: z.ZodType<SiteYaml> = z
 		subtitle: z.string().optional(),
 		description: z.string().optional(),
 		keywords: z.array(z.string()).optional(),
-		lang: z
-			.enum(["en", "zh_CN", "zh_TW", "ja", "ru", "ko", "es"])
-			.optional(),
+		lang: z.enum(["en", "zh_CN", "zh_TW", "ja", "ru", "ko", "es"]).optional(),
 		siteStartDate: z.string().optional(),
 		timezone: z.string().optional(),
 		navbar: z

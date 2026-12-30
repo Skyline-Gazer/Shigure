@@ -9,7 +9,10 @@ import { url } from "./url-utils";
 // 本模块只被服务端 .astro 组件导入（构建期），不要被客户端 .svelte 引用，
 // 否则会把 import.meta.glob（Vite 构建期特性）连带进客户端 bundle。
 const projectImages = import.meta.glob<ImageMetadata>(
-	["/src/**/*.{png,jpg,jpeg,webp,avif,gif,svg}", "/content/**/*.{png,jpg,jpeg,webp,avif,gif,svg}"],
+	[
+		"/src/**/*.{png,jpg,jpeg,webp,avif,gif,svg}",
+		"/content/**/*.{png,jpg,jpeg,webp,avif,gif,svg}",
+	],
 	{ import: "default" },
 );
 

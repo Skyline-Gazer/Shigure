@@ -1,9 +1,9 @@
 <script lang="ts">
+import type { BangumiStatusFilterCounts } from "@anime/bangumi/client/public-loader";
 import ClientPagination from "@/components/common/ClientPagination.svelte";
 import FilterControls from "@/components/common/FilterControls.svelte";
 import I18nKey from "@/i18n/i18nKey";
 import { i18nClient } from "@/i18n/translation-client";
-import type { BangumiStatusFilterCounts } from "@anime/bangumi/client/public-loader";
 import type { UserSubjectCollection } from "@/types/bangumi";
 import type { NsfwMode } from "@/types/nsfw";
 import { filterBangumiNsfw, isBangumiNsfw } from "@/utils/nsfw-utils";
@@ -106,10 +106,11 @@ const filters = $derived(() => {
 		(manifestFilterCounts.statusBreakdownTrusted ||
 			manifestFilterCounts.all > 0);
 	const counts = statusCounts();
-	const allCount = useManifest
-		? manifestFilterCounts!.all
-		: safeItems.length;
-	const statusCount = (key: keyof typeof counts, manifestKey: keyof BangumiStatusFilterCounts) => {
+	const allCount = useManifest ? manifestFilterCounts!.all : safeItems.length;
+	const statusCount = (
+		key: keyof typeof counts,
+		manifestKey: keyof BangumiStatusFilterCounts,
+	) => {
 		if (useManifest && manifestFilterCounts!.statusBreakdownTrusted) {
 			const v = manifestFilterCounts![manifestKey];
 			return typeof v === "number" ? v : 0;

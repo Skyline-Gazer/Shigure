@@ -1,7 +1,7 @@
 import type { SiteConfig } from "@/types/siteConfig";
+import { resolvePageToggles } from "../utils/page-toggle-utils";
 import { siteYamlSchema } from "../utils/root-config-schemas";
 import { loadRootYaml } from "../utils/root-yaml";
-import { resolvePageToggles } from "../utils/page-toggle-utils";
 import { resolveSiteLang, resolveSiteUrl } from "../utils/site-config-utils";
 
 const siteYaml = loadRootYaml("config/site.yaml", siteYamlSchema);
@@ -106,8 +106,7 @@ export const siteConfig: SiteConfig = {
 			alt: "🍀",
 		},
 		// 导航栏标题（config/site.yaml → navbar.title）
-		title:
-			siteYaml?.navbar?.title ?? SITE_IDENTITY_DEFAULTS.navbarTitle,
+		title: siteYaml?.navbar?.title ?? SITE_IDENTITY_DEFAULTS.navbarTitle,
 		// 全宽导航栏，导航栏是否占满屏幕宽度
 		widthFull: false,
 		// 导航菜单对齐方式，left：左对齐，center：居中

@@ -1,4 +1,4 @@
-import { z, type ZodType } from "astro/zod";
+import { type ZodType, z } from "astro/zod";
 
 export type PostAttachment = {
 	name: string;
@@ -94,7 +94,9 @@ export const postFrontmatterSchema: ZodType<PostFrontmatter> = z.object({
 		)
 		.optional()
 		.default([]),
-	outdatedAfter: z.union([z.number().int().positive(), z.literal(false)]).optional(),
+	outdatedAfter: z
+		.union([z.number().int().positive(), z.literal(false)])
+		.optional(),
 	prevTitle: z.string().default(""),
 	prevSlug: z.string().default(""),
 	nextTitle: z.string().default(""),

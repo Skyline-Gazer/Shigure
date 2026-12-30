@@ -116,6 +116,8 @@ export const ja: Translation = {
 	[Key.bangumiStatusWish]: "見たい",
 	[Key.bangumiStatusWatched]: "見た",
 	[Key.bangumiStatusWatching]: "視聴中",
+	[Key.bangumiEpisodeProgress]: "{count} 話",
+	[Key.bangumiEpisodesWatched]: "{count} 話視聴済み",
 	[Key.bangumiStatusOnHold]: "保留",
 	[Key.bangumiStatusDropped]: "中断",
 	[Key.bangumiStatusGameWish]: "プレイしたい",

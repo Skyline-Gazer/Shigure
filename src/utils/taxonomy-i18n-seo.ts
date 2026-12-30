@@ -2,11 +2,11 @@ import { siteConfig } from "@/config/browser";
 import { standardUiLanguageKey } from "@/i18n/ui-language";
 import { routeInfo } from "@/i18n/ui-locale-core";
 import type { TaxonomyKind } from "@/types/taxonomy";
-import { getTaxonomyTermPath } from "@/utils/taxonomy-url";
 import {
 	parseTaxonomyTermRoute,
 	taxonomyTermOverviewPath,
 } from "@/utils/taxonomy-route";
+import { getTaxonomyTermPath } from "@/utils/taxonomy-url";
 
 export type HreflangAlternate = { tag: string; href: string };
 

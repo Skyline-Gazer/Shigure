@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { parse } from "yaml";
 import type { z } from "astro/zod";
+import { parse } from "yaml";
 import { resolveRepoRoot } from "./repo-root";
 
 /**
