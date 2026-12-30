@@ -8,10 +8,9 @@ import matter from "gray-matter";
 import { pinyin } from "pinyin-pro";
 import { parse, stringify } from "yaml";
 
-const ROOT = path.resolve(
-	path.dirname(fileURLToPath(import.meta.url)),
-	"..",
-);
+const ROOT = process.env.SHIGURE_SITE_ROOT
+	? path.resolve(process.env.SHIGURE_SITE_ROOT)
+	: path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const POSTS_ROOT = path.join(ROOT, "content/posts");
 const STABLE_IDS_PATH = path.join(ROOT, "data/article-stable-ids.yaml");
 

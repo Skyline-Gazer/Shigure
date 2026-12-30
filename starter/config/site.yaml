@@ -1,0 +1,19 @@
+# Site identity — edit for your garden (not theme TypeScript).
+title: My Garden
+subtitle: ""
+description: A personal site powered by Shigure.
+keywords:
+  - blog
+lang: zh_CN
+siteStartDate: "2025-01-01"
+timezone: Asia/Shanghai
+
+navbar:
+  title: My Garden
+
+pages:
+  friends: false
+  projects: true
+  bangumi: false
+  mal: false
+  sponsor: false

@@ -1,0 +1,18 @@
+{
+	"$schema": "./.shigure/node_modules/wrangler/config-schema.json",
+	"name": "my-garden",
+	"compatibility_date": "2025-01-01",
+	"compatibility_flags": ["nodejs_compat"],
+	"main": "worker/index.ts",
+	"assets": {
+		"directory": "./dist",
+		"binding": "ASSETS"
+	},
+	"vars": {},
+	"r2_buckets": [
+		{
+			"binding": "ANIME_CACHE",
+			"bucket_name": "REPLACE_ME"
+		}
+	]
+}
