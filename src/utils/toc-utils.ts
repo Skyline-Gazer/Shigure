@@ -3,14 +3,63 @@
  * 用于 SidebarTOC 和 FloatingTOC 的共享逻辑
  */
 
-import I18nKey from "@/i18n/i18nKey";
-import { i18nClient } from "@/i18n/translation-client";
 import {
 	computeTocItems,
 	renderTocItemHTML,
 	type TocInput,
 } from "@/utils/toc-shared";
 import { isArticleDetailPage } from "@/utils/url-client";
+
+function findContentContainer(): Element | null {
+	return (
+		document.querySelector(".custom-md") ||
+		document.querySelector(".prose") ||
+		document.querySelector(".markdown-content")
+	);
+}
+
+function cleanHeadingText(element: HTMLElement): string {
+	const clone = element.cloneNode(true) as HTMLElement;
+	for (const el of clone.querySelectorAll("script, style")) {
+		el.remove();
+	}
+	return clone.textContent || "";
+}
+
+function domHeadingsToTocInputs(headings: HTMLElement[]): TocInput[] {
+	return headings.map((heading) => {
+		const depth = Number.parseInt(heading.tagName.charAt(1), 10);
+		let text = cleanHeadingText(heading)
+			.replace(/#+\s*$/, "")
+			.trim();
+		if (!text) {
+			const dataSubtitles = heading.getAttribute("data-subtitles");
+			if (dataSubtitles) {
+				try {
+					const subtitles = JSON.parse(dataSubtitles);
+					text = Array.isArray(subtitles) ? subtitles[0] : subtitles;
+				} catch {
+					// ignore
+				}
+			}
+		}
+		return { depth, slug: heading.id, text };
+	});
+}
+
+/** 当前正文是否包含有效目录标题（SidebarTOC / FloatingTOC / 网格列回收共用真源） */
+export function pageHasTocHeadings(maxLevel = 3): boolean {
+	if (typeof document === "undefined") return false;
+	const container = findContentContainer();
+	if (!container) return false;
+	const headings = Array.from(
+		container.querySelectorAll<HTMLElement>("h1, h2, h3, h4, h5, h6"),
+	);
+	if (headings.length === 0) return false;
+	return (
+		computeTocItems(domHeadingsToTocInputs(headings), { maxLevel }).length > 0
+	);
+}
 
 export interface TOCConfig {
 	contentId: string;
@@ -71,10 +120,17 @@ export class TOCManager {
 	}
 
 	/**
-	 * 空状态文案
+	 * 空状态文案（无有效目录时不渲染占位提示，由外层隐藏目录卡片并回收列宽）
 	 */
 	private getEmptyStateHTML(): string {
-		return `<div class="text-center py-8 text-gray-500 dark:text-gray-400"><p>${i18nClient(I18nKey.tocEmpty)}</p></div>`;
+		return "";
+	}
+
+	/**
+	 * 当前目录是否包含有效条目
+	 */
+	public hasItems(): boolean {
+		return this.tocItems.length > 0;
 	}
 
 	/**

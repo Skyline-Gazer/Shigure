@@ -32,6 +32,8 @@ export const en: Translation = {
 	[Key.recentPosts]: "Recent posts",
 	[Key.postList]: "Post list",
 	[Key.tableOfContents]: "Table of contents",
+	[Key.backToTop]: "Back to top",
+	[Key.scrollToComments]: "Scroll to comments",
 	[Key.tocEmpty]: "No table of contents on this page",
 
 	[Key.comments]: "Comments",
@@ -53,6 +55,7 @@ export const en: Translation = {
 	[Key.projectSearch]: "Search projects",
 	[Key.projectStatusPlanning]: "Planning",
 	[Key.projectStatusDeveloping]: "In progress",
+	[Key.projectStatusActive]: "Active",
 	[Key.projectStatusPublished]: "Published",
 	[Key.projectStatusArchived]: "Archived",
 
@@ -97,7 +100,7 @@ export const en: Translation = {
 	[Key.bangumi]: "Bangumi",
 
 	// Bangumi filter and status
-	[Key.bangumiSubtitle]: "My anime, books, and games collection",
+	[Key.bangumiSubtitle]: "My Bangumi collection",
 	[Key.bangumiFilterAll]: "All",
 	[Key.bangumiFilterWatched]: "Watched",
 	[Key.bangumiFilterWatching]: "Watching",
@@ -138,6 +141,9 @@ export const en: Translation = {
 	[Key.bangumiFetchError]: "Couldn't load Bangumi data",
 	[Key.bangumiFetchErrorDesc]:
 		"Unable to load collections from the Bangumi gateway. Refresh and try again later.",
+	[Key.bangumiNotConfigured]: "Bangumi user ID not configured",
+	[Key.bangumiNotConfiguredDesc]:
+		"Set your Bangumi user ID in site configuration to enable this page.",
 
 	// Bangumi categories
 	[Key.bangumiCategoryBook]: "Books",
@@ -151,7 +157,7 @@ export const en: Translation = {
 
 	// MyAnimeList
 	[Key.mal]: "MyAnimeList",
-	[Key.malSubtitle]: "My anime and manga lists on MyAnimeList",
+	[Key.malSubtitle]: "My MyAnimeList collection",
 	[Key.malCategoryAnime]: "Anime",
 	[Key.malCategoryManga]: "Manga",
 	[Key.malFilterAll]: "All",

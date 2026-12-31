@@ -188,7 +188,7 @@ $: if (initialized && (keywordMobile || keywordMobile === "")) {
 </script>
 
 <!-- search bar for desktop view -->
-<div id="search-bar" class="hidden lg:flex transition-all items-center h-11 mr-2 rounded-lg
+<div id="search-bar" class="hidden lg:flex shrink-0 relative transition-all items-center h-11 mr-1 rounded-lg
       bg-black/4 hover:bg-black/6 focus-within:bg-black/6
       dark:bg-white/5 dark:hover:bg-white/10 dark:focus-within:bg-white/10
 ">
@@ -197,15 +197,15 @@ $: if (initialized && (keywordMobile || keywordMobile === "")) {
     <input id="search-input-desktop" placeholder="{i18nClient(I18nKey.search)}" bind:value={keywordDesktop}
            aria-controls="search-panel" data-floating-panel-no-expanded
            on:focus={handleDesktopFocus}
-           class="transition-all pl-10 text-sm bg-transparent outline-0
-         h-full w-40 active:w-60 focus:w-60 text-black/50 dark:text-white/50"
+           class="transition-all pl-10 pr-2 text-sm bg-transparent outline-0
+         h-full w-36 active:w-48 focus:w-48 text-black/50 dark:text-white/50"
     >
 </div>
 
-<!-- toggle btn for phone/tablet view -->
+<!-- toggle btn for phone/tablet/compact desktop view -->
 <button on:click={togglePanel} aria-label={i18nClient(I18nKey.navSearchPanel)} aria-controls="search-panel" aria-expanded="false" id="search-switch"
-		class="btn-plain scale-animation lg:hidden! rounded-lg w-11 h-11 active:scale-90">
-    <Icon icon="material-symbols:search" class="text-[1.25rem]"></Icon>
+		class="btn-plain scale-animation shrink-0 lg:hidden! rounded-lg w-11 h-11 active:scale-90">
+    <Icon icon="material-symbols:search" class="text-[1.25rem] shrink-0"></Icon>
 </button>
 
 <!-- search panel -->
@@ -299,5 +299,17 @@ top-20 left-4 md:left-[unset] right-4 shadow-2xl rounded-2xl p-2"
     .search-panel {
         max-height: calc(100vh - 100px);
         overflow-y: auto;
+    }
+
+    :global(#navbar[data-nav-compact-search="true"]) #search-bar {
+        display: none !important;
+    }
+
+    :global(#navbar[data-nav-compact-search="true"]) #search-switch {
+        display: inline-flex !important;
+    }
+
+    :global(#navbar[data-nav-compact-search="true"]) #search-bar-inside {
+        display: flex !important;
     }
 </style>

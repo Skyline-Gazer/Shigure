@@ -31,6 +31,8 @@ export const zh_CN: Translation = {
 	[Key.recentPosts]: "最新文章",
 	[Key.postList]: "文章列表",
 	[Key.tableOfContents]: "目录",
+	[Key.backToTop]: "返回顶部",
+	[Key.scrollToComments]: "跳转到评论区",
 	[Key.tocEmpty]: "当前页面暂无目录",
 
 	[Key.comments]: "评论",
@@ -52,6 +54,7 @@ export const zh_CN: Translation = {
 	[Key.projectSearch]: "搜索项目",
 	[Key.projectStatusPlanning]: "计划中",
 	[Key.projectStatusDeveloping]: "开发中",
+	[Key.projectStatusActive]: "活跃",
 	[Key.projectStatusPublished]: "已发布",
 	[Key.projectStatusArchived]: "已归档",
 
@@ -96,7 +99,7 @@ export const zh_CN: Translation = {
 	[Key.bangumi]: "番组计划",
 
 	// 番组计划筛选和状态文本
-	[Key.bangumiSubtitle]: "记录我的追番与收藏",
+	[Key.bangumiSubtitle]: "我的 Bangumi 收藏记录",
 	[Key.bangumiFilterAll]: "全部",
 	[Key.bangumiFilterWatched]: "看过",
 	[Key.bangumiFilterWatching]: "在看",
@@ -136,6 +139,9 @@ export const zh_CN: Translation = {
 	[Key.bangumiFetchError]: "Bangumi 数据加载失败",
 	[Key.bangumiFetchErrorDesc]:
 		"无法从 Bangumi 网关加载收藏数据，请稍后刷新重试。",
+	[Key.bangumiNotConfigured]: "未配置 Bangumi 用户 ID",
+	[Key.bangumiNotConfiguredDesc]:
+		"请在站点配置中填写你的 Bangumi 用户 ID 以启用此页面。",
 
 	// 番组分类
 	[Key.bangumiCategoryBook]: "书籍",
@@ -149,7 +155,7 @@ export const zh_CN: Translation = {
 
 	// MyAnimeList
 	[Key.mal]: "MyAnimeList",
-	[Key.malSubtitle]: "我的 MyAnimeList 动画与漫画列表",
+	[Key.malSubtitle]: "我的 MyAnimeList 收藏记录",
 	[Key.malCategoryAnime]: "动画",
 	[Key.malCategoryManga]: "漫画",
 	[Key.malFilterAll]: "全部",

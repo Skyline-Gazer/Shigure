@@ -26,7 +26,8 @@ const hideSidebarOnPostPage =
     id="floating-toc-btn"
     icon="material-symbols:format-list-bulleted"
     toggleIcon="material-symbols:close"
-    ariaLabel="Table of Contents"
+    ariaLabel={i18n(I18nKey.tableOfContents)}
+    ariaLabelI18nKey={I18nKey.tableOfContents}
     onclick="window.toggleFloatingTOC()"
     class="hide"
   />
@@ -69,11 +70,6 @@ const hideSidebarOnPostPage =
             ))}
             <div id="floating-active-indicator" class="toc-active-indicator" style="opacity: 0;"></div>
           </>
-        )}
-        {items.length === 0 && (
-          <div class="text-center py-8 text-gray-500 dark:text-gray-400">
-            <p>{i18n(I18nKey.tocEmpty)}</p>
-          </div>
         )}
         </div>
     </div>
@@ -142,7 +138,7 @@ const hideSidebarOnPostPage =
 </style>
 
 <script>
-  import { TOCManager, isPostPage } from "@/utils/toc-utils";
+  import { TOCManager, isPostPage, pageHasTocHeadings } from "@/utils/toc-utils";
 
   if (typeof window.FloatingTOC === "undefined") {
     window.FloatingTOC = {
@@ -251,8 +247,8 @@ const hideSidebarOnPostPage =
 
   // 检查是否应该显示悬浮目录
   function shouldShowFloatingTOC() {
-    // 只在文章页面显示
-    if (!window.FloatingTOC.isPostPage()) {
+    // 只在文章/项目详情页且存在有效目录条目时显示
+    if (!window.FloatingTOC.isPostPage() || !pageHasTocHeadings(3)) {
       return false;
     }
 
@@ -303,6 +299,7 @@ const hideSidebarOnPostPage =
       // attach() 自校正：SSR 锚点与当前正文一致则直接附着；
       // 缺失或过时（异常情况）则自动回退 DOM 遍历重建。
       window.FloatingTOC.manager.attach();
+      updateFloatingTOCVisibility();
 
       // 设置点击事件 - 标记为 TOC 内部导航
       const tocContent = document.getElementById("floating-toc-content");
@@ -345,8 +342,11 @@ const hideSidebarOnPostPage =
       setTimeout(initFloatingTOC, 200);
     });
 
-    // 监听布局模式切换（通过自定义事件）
+    // 监听布局模式切换与目录显隐变化
     window.addEventListener('layoutChange', () => {
+      updateFloatingTOCVisibility();
+    });
+    window.addEventListener('tocVisibilityChange', () => {
       updateFloatingTOCVisibility();
     });
 

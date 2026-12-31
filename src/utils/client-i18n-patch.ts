@@ -85,4 +85,7 @@ export function patchClientI18n(): void {
 			),
 		);
 	}
+	(
+		window as unknown as { __updateNavbarLayout?: () => void }
+	).__updateNavbarLayout?.();
 }

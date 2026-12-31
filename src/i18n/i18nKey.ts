@@ -27,6 +27,8 @@ enum I18nKey {
 	recentPosts = "recentPosts",
 	postList = "postList",
 	tableOfContents = "tableOfContents",
+	backToTop = "backToTop",
+	scrollToComments = "scrollToComments",
 	tocEmpty = "tocEmpty",
 
 	// 公告栏
@@ -90,6 +92,7 @@ enum I18nKey {
 	projectSearch = "projectSearch",
 	projectStatusPlanning = "projectStatusPlanning",
 	projectStatusDeveloping = "projectStatusDeveloping",
+	projectStatusActive = "projectStatusActive",
 	projectStatusPublished = "projectStatusPublished",
 	projectStatusArchived = "projectStatusArchived",
 
@@ -135,6 +138,8 @@ enum I18nKey {
 	// 番组错误
 	bangumiFetchError = "bangumiFetchError",
 	bangumiFetchErrorDesc = "bangumiFetchErrorDesc",
+	bangumiNotConfigured = "bangumiNotConfigured",
+	bangumiNotConfiguredDesc = "bangumiNotConfiguredDesc",
 
 	// 番组分类
 	bangumiCategoryBook = "bangumiCategoryBook",

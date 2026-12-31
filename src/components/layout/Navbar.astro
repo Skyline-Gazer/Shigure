@@ -5,6 +5,8 @@ import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
 import type { ImageMetadata } from "astro";
 import { Icon } from "astro-icon/components";
+import DropdownItem from "@/components/common/DropdownItem.astro";
+import DropdownPanel from "@/components/common/DropdownPanel.astro";
 import LanguageMenu from "@/components/common/LanguageMenu.astro";
 import DisplaySettings from "@/components/controls/DisplaySettingsIntegrated.svelte";
 import LightDarkSwitch from "@/components/controls/LightDarkSwitch.svelte";
@@ -117,7 +119,7 @@ const links: NavBarLink[] = resolveNavMenuLinks();
 const logoConfig = siteConfig.navbar.logo;
 const logoAlt = logoConfig?.alt || siteConfig.title;
 const logoIsImage = logoConfig?.type === "image" || logoConfig?.type === "url";
-const logoBaseClass = "navbar-logo h-7 w-7 mb-1 mr-2 object-contain";
+const logoBaseClass = "navbar-logo h-7 w-7 mr-2 shrink-0 object-contain";
 
 const logoFiles = import.meta.glob<ImageMetadata>(
 	"../../**/*.{png,jpg,jpeg,webp,avif,gif,svg}",
@@ -204,14 +206,14 @@ const logoVariants = await Promise.all(
         className,
         "overflow-visible! h-18 px-4"
     ]}>
-        <div class="mx-auto h-full w-full max-w-(--page-width) grid grid-cols-[auto_minmax(0,1fr)_auto] items-center">
-            <a href={url('/')} data-i18n-nav-href="/" class="btn-plain scale-animation rounded-lg h-13 px-3 md:px-5 font-bold active:scale-95">
+        <div class="mx-auto h-full w-full max-w-(--page-width) flex items-center justify-between gap-2">
+            <a href={url('/')} data-i18n-nav-href="/" class="btn-plain scale-animation shrink-0 rounded-lg h-13 px-2.5 md:px-4 font-bold active:scale-95 whitespace-nowrap">
                 <div class:list={[
-                    "flex flex-row items-center text-md",
+                    "flex flex-row items-center text-md whitespace-nowrap",
                     siteConfig.navbar.followTheme ? "text-(--primary)" : "dark:text-white text-black"
                 ]} style="font-family: var(--font-navbar-title, inherit)">
                                     {logoConfig?.type === "icon" ? (
-                                        <Icon name={logoConfig.value || "material-symbols:home-pin-outline"} class="navbar-logo text-[1.75rem] mb-1 mr-2" />
+                                        <Icon name={logoConfig.value || "material-symbols:home-pin-outline"} class="navbar-logo text-[1.75rem] shrink-0 mr-2" />
                                     ) : logoIsImage && logoVariants.length > 0 ? (
                                         logoVariants.map((variant) => variant.image ? (
                                             <Picture
@@ -229,29 +231,82 @@ const logoVariants = await Promise.all(
                                             <img src={variant.src} alt={logoAlt} class={variant.class} data-logo-theme={variant.theme} fetchpriority="high" />
                                         ))
                                     ) : (
-                                        <Icon name="material-symbols:home-pin-outline" class="navbar-logo text-[1.75rem] mb-1 mr-2" />
+                                        <Icon name="material-symbols:home-pin-outline" class="navbar-logo text-[1.75rem] shrink-0 mr-2" />
                                     )}
-                    {navbarTitle}
+                    <span class="whitespace-nowrap">{navbarTitle}</span>
                 </div>
             </a>
-            <div class:list={[
-                "hidden lg:flex items-center space-x-1 col-start-2",
-                isNavbarMenuCentered
-                    ? "justify-center"
-                    : "justify-start pl-2"
-            ]}>
-                {links.map((l) => {
-                    return <DropdownMenu link={l} />;
+            <nav
+                id="navbar-links"
+                aria-label={i18n(I18nKey.navMenuButton)}
+                data-i18n-aria-label={I18nKey.navMenuButton}
+                class:list={[
+                    "hidden lg:flex flex-1 min-w-0 items-center gap-0.5",
+                    isNavbarMenuCentered
+                        ? "justify-center"
+                        : "justify-start pl-1"
+                ]}
+            >
+                {links.map((l, idx) => {
+                    return <DropdownMenu link={l} navIndex={idx} />;
                 })}
-            </div>
-            <div class="flex col-start-3 justify-self-end">
+                <div id="navbar-more" class="dropdown-container shrink-0 hidden relative isolate z-[90]" data-dropdown>
+                    <button
+                        type="button"
+                        class="btn-plain scale-animation rounded-lg h-10 font-bold px-2.5 pr-6 active:scale-95 dropdown-trigger relative whitespace-nowrap shrink-0"
+                        aria-expanded="false"
+                        aria-haspopup="true"
+                        data-dropdown-trigger
+                    >
+                        <span class="whitespace-nowrap" data-i18n-key={I18nKey.more}>{i18n(I18nKey.more)}</span>
+                        <Icon name="material-symbols:keyboard-arrow-down-rounded" class="text-[1.15rem] shrink-0 transition-transform duration-200 dropdown-arrow absolute right-1.5 top-1/2 -translate-y-1/2" />
+                    </button>
+                    <div class="dropdown-menu absolute top-full right-0 pt-2 pointer-events-none z-[90]" data-dropdown-menu>
+                        <DropdownPanel class="dropdown-content">
+                            {links.map((l, idx) =>
+                                l.children && l.children.length > 0 ? (
+                                    <div class="hidden" data-nav-more-index={String(idx)}>
+                                        <div class="px-3 py-1 text-xs font-semibold text-black/45 dark:text-white/45 whitespace-nowrap" data-i18n-key={l.i18nKey}>{l.name}</div>
+                                        {l.children.map((child) => (
+                                            <DropdownItem
+                                                href={child.external ? child.url : url(child.url)}
+                                                data-i18n-nav-href={child.external ? undefined : child.url}
+                                                target={child.external ? "_blank" : undefined}
+                                                class="dropdown-item focus-ring-inset h-10 whitespace-nowrap"
+                                            >
+                                                {child.icon && <Icon name={child.icon} class="text-[1.2rem] mr-2.5 shrink-0 navbar-icon" />}
+                                                <span class="whitespace-nowrap" data-i18n-key={child.i18nKey}>{child.name}</span>
+                                                {child.external && <Icon name="fa7-solid:arrow-up-right-from-square" class="text-[0.75rem] shrink-0 text-black/25 dark:text-white/25 ml-auto" />}
+                                            </DropdownItem>
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <div class="hidden" data-nav-more-index={String(idx)}>
+                                        <DropdownItem
+                                            href={l.external ? l.url : url(l.url)}
+                                            data-i18n-nav-href={l.external ? undefined : l.url}
+                                            target={l.external ? "_blank" : undefined}
+                                            class="dropdown-item focus-ring-inset h-10 whitespace-nowrap"
+                                        >
+                                            {l.icon && <Icon name={l.icon} class="text-[1.2rem] mr-2.5 shrink-0 navbar-icon" />}
+                                            <span class="whitespace-nowrap" data-i18n-key={l.i18nKey}>{l.name}</span>
+                                            {l.external && <Icon name="fa7-solid:arrow-up-right-from-square" class="text-[0.75rem] shrink-0 text-black/25 dark:text-white/25 ml-auto" />}
+                                        </DropdownItem>
+                                    </div>
+                                )
+                            )}
+                        </DropdownPanel>
+                    </div>
+                </div>
+            </nav>
+            <div id="navbar-tools" class="flex items-center shrink-0 gap-0.5">
                 <!--<SearchPanel client:load>-->
                 <Search
                     client:load
                 />
                 {hasDisplaySettings && (
-                        <button aria-label={i18n(I18nKey.navDisplaySettings)} data-i18n-aria-label={I18nKey.navDisplaySettings} aria-controls="display-setting" aria-expanded="false" class="btn-plain scale-animation rounded-lg h-11 w-11 active:scale-90" id="display-settings-switch">
-                            <Icon name="material-symbols:palette-outline" class="text-[1.25rem]"></Icon>
+                        <button aria-label={i18n(I18nKey.navDisplaySettings)} data-i18n-aria-label={I18nKey.navDisplaySettings} aria-controls="display-setting" aria-expanded="false" class="btn-plain scale-animation shrink-0 rounded-lg h-11 w-11 active:scale-90" id="display-settings-switch">
+                            <Icon name="material-symbols:palette-outline" class="text-[1.25rem] shrink-0"></Icon>
                         </button>
                 )}
                 {/* @ts-ignore */}
@@ -261,8 +316,8 @@ const logoVariants = await Promise.all(
                     current={currentUiLanguage}
                     items={languageItems}
                 />
-                <button aria-label={i18n(I18nKey.navMenuButton)} data-i18n-aria-label={I18nKey.navMenuButton} aria-controls="nav-menu-panel" aria-expanded="false" name="Nav Menu" class="btn-plain scale-animation rounded-lg w-11 h-11 active:scale-90 lg:hidden!" id="nav-menu-switch">
-                    <Icon name="material-symbols:menu-rounded" class="text-[1.25rem]"></Icon>
+                <button aria-label={i18n(I18nKey.navMenuButton)} data-i18n-aria-label={I18nKey.navMenuButton} aria-controls="nav-menu-panel" aria-expanded="false" name="Nav Menu" class="btn-plain scale-animation shrink-0 rounded-lg w-11 h-11 active:scale-90 lg:hidden!" id="nav-menu-switch">
+                    <Icon name="material-symbols:menu-rounded" class="text-[1.25rem] shrink-0"></Icon>
                 </button>
             </div>
         </div>
@@ -321,6 +376,195 @@ function loadButtonScript() {
 }
 
 loadButtonScript();
+
+// 桌面端导航栏响应式空间适配：
+// 按可用宽度渐进降级：0. 完整导航+搜索框 -> 1. 搜索框收缩为图标 -> 2. 隐藏导航项装饰图标并收紧内边距 -> 3. 超出项收入本地化 More 菜单
+function updateNavbarResponsiveLayout() {
+    const navbar = document.getElementById("navbar");
+    const navLinks = document.getElementById("navbar-links");
+    const moreContainer = document.getElementById("navbar-more");
+    if (!navbar || !navLinks || !moreContainer) return;
+
+    const items = Array.from(
+        navLinks.querySelectorAll<HTMLElement>(":scope > [data-nav-item-index]")
+    );
+    const moreEntries = Array.from(
+        moreContainer.querySelectorAll<HTMLElement>("[data-nav-more-index]")
+    );
+
+    // 移动端抽屉接管 (< lg)，清理桌面降级状态
+    if (window.getComputedStyle(navLinks).display === "none") {
+        navbar.removeAttribute("data-nav-compact-search");
+        navbar.removeAttribute("data-nav-compact-items");
+        items.forEach((el) => el.classList.remove("hidden"));
+        moreContainer.classList.add("hidden");
+        moreEntries.forEach((el) => el.classList.add("hidden"));
+        return;
+    }
+
+    // 重置到 Stage 0（完整展示）
+    navbar.removeAttribute("data-nav-compact-search");
+    navbar.removeAttribute("data-nav-compact-items");
+    items.forEach((el) => el.classList.remove("hidden"));
+    moreContainer.classList.add("hidden");
+    moreEntries.forEach((el) => el.classList.add("hidden"));
+
+    const gapPx = Number.parseFloat(window.getComputedStyle(navLinks).columnGap || "2") || 2;
+    const getAvailableWidth = () => {
+        const cs = window.getComputedStyle(navLinks);
+        const padX =
+            (Number.parseFloat(cs.paddingLeft) || 0) +
+            (Number.parseFloat(cs.paddingRight) || 0);
+        return Math.max(0, navLinks.getBoundingClientRect().width - padX - 4);
+    };
+    const totalNeeded = () =>
+        items.reduce(
+            (sum, el, i) => sum + el.getBoundingClientRect().width + (i > 0 ? gapPx : 0),
+            0,
+        );
+
+    // Stage 0 放得下
+    if (totalNeeded() <= getAvailableWidth()) return;
+
+    // Stage 1: 搜索框收缩为图标按钮
+    navbar.setAttribute("data-nav-compact-search", "true");
+    if (totalNeeded() <= getAvailableWidth()) return;
+
+    // Stage 2: 收紧导航内边距并隐藏导航项装饰图标（保留完整单行文字）
+    navbar.setAttribute("data-nav-compact-items", "true");
+    if (totalNeeded() <= getAvailableWidth()) return;
+
+    // Stage 3: 逐项保留能放下的前导项，其余收入本地化 More 菜单
+    moreContainer.classList.remove("hidden");
+    const moreWidth = moreContainer.getBoundingClientRect().width || 72;
+    const availableForItems = Math.max(0, getAvailableWidth() - moreWidth - gapPx);
+
+    let used = 0;
+    let cutoff = items.length;
+    for (let i = 0; i < items.length; i++) {
+        const w = items[i].getBoundingClientRect().width + (i > 0 ? gapPx : 0);
+        if (used + w <= availableForItems) {
+            used += w;
+        } else {
+            cutoff = i;
+            break;
+        }
+    }
+
+    if (cutoff >= items.length) {
+        moreContainer.classList.add("hidden");
+        return;
+    }
+
+    for (let i = cutoff; i < items.length; i++) {
+        items[i].classList.add("hidden");
+    }
+    for (const entry of moreEntries) {
+        const idx = Number(entry.getAttribute("data-nav-more-index"));
+        if (Number.isFinite(idx) && idx >= cutoff) {
+            entry.classList.remove("hidden");
+        }
+    }
+}
+
+(window as unknown as { __updateNavbarLayout?: () => void }).__updateNavbarLayout =
+    updateNavbarResponsiveLayout;
+
+function initNavbarResponsiveLayout() {
+    updateNavbarResponsiveLayout();
+    if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => {
+            requestAnimationFrame(updateNavbarResponsiveLayout);
+        });
+    }
+    if ((window as unknown as { __navbarLayoutObserverInit?: boolean }).__navbarLayoutObserverInit) {
+        return;
+    }
+    (window as unknown as { __navbarLayoutObserverInit?: boolean }).__navbarLayoutObserverInit = true;
+
+    let rafId = 0;
+    let skipNextObserver = false;
+    const schedule = () => {
+        if (rafId) cancelAnimationFrame(rafId);
+        rafId = requestAnimationFrame(() => {
+            rafId = 0;
+            skipNextObserver = true;
+            updateNavbarResponsiveLayout();
+            requestAnimationFrame(() => {
+                skipNextObserver = false;
+            });
+        });
+    };
+
+    const navbarEl = document.getElementById("navbar");
+    const navLinksEl = document.getElementById("navbar-links");
+    const toolsEl = document.getElementById("navbar-tools");
+    const brandEl = navbarEl?.querySelector<HTMLElement>("a[href]");
+    if (navbarEl && typeof ResizeObserver !== "undefined") {
+        const ro = new ResizeObserver(() => {
+            if (skipNextObserver) return;
+            schedule();
+        });
+        ro.observe(navbarEl);
+        if (navLinksEl) ro.observe(navLinksEl);
+        if (toolsEl) ro.observe(toolsEl);
+        if (brandEl) ro.observe(brandEl);
+    }
+
+    // #navbar-more 鼠标点击与键盘交互支持
+    const moreContainer = document.getElementById("navbar-more");
+    const moreTrigger = moreContainer?.querySelector<HTMLElement>("[data-dropdown-trigger]");
+    if (moreContainer && moreTrigger) {
+        const setMoreOpen = (open: boolean) => {
+            if (open) {
+                moreContainer.setAttribute("data-open", "true");
+                moreTrigger.setAttribute("aria-expanded", "true");
+            } else {
+                moreContainer.removeAttribute("data-open");
+                moreTrigger.setAttribute("aria-expanded", "false");
+            }
+        };
+        moreTrigger.addEventListener("click", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            setMoreOpen(moreContainer.getAttribute("data-open") !== "true");
+        });
+        moreTrigger.addEventListener("keydown", (e: KeyboardEvent) => {
+            if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                setMoreOpen(moreContainer.getAttribute("data-open") !== "true");
+            } else if (e.key === "ArrowDown") {
+                e.preventDefault();
+                setMoreOpen(true);
+                const first = moreContainer.querySelector<HTMLElement>("[data-nav-more-index]:not(.hidden) a");
+                first?.focus();
+            } else if (e.key === "Escape") {
+                setMoreOpen(false);
+            }
+        });
+        moreContainer.addEventListener("keydown", (e: KeyboardEvent) => {
+            if (e.key === "Escape") {
+                setMoreOpen(false);
+                moreTrigger.focus();
+            }
+        });
+        document.addEventListener("click", (e) => {
+            if (!moreContainer.contains(e.target as Node)) {
+                setMoreOpen(false);
+            }
+        });
+    }
+
+    window.addEventListener("resize", schedule, { passive: true });
+    document.addEventListener("swup:contentReplaced", schedule);
+    document.addEventListener("astro:page-load", schedule);
+}
+
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initNavbarResponsiveLayout);
+} else {
+    initNavbarResponsiveLayout();
+}
 
 // 为semifull模式添加滚动检测逻辑
 function initSemifullScrollDetection() {
@@ -400,6 +644,28 @@ if (document.readyState === 'loading') {
     initSemifullScrollDetection();
 }
 </script>
+
+<style>
+#navbar-more:hover [data-dropdown-menu],
+#navbar-more[data-open="true"] [data-dropdown-menu] {
+    pointer-events: auto;
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+}
+
+#navbar-more [data-dropdown-menu] {
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-4px);
+    transition: opacity 0.15s ease, transform 0.15s ease, visibility 0.15s ease;
+}
+
+#navbar-more:hover .dropdown-arrow,
+#navbar-more[data-open="true"] .dropdown-arrow {
+    transform: translateY(-50%) rotate(180deg);
+}
+</style>
 
 {
     import.meta.env.PROD && (

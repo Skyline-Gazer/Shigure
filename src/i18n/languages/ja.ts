@@ -32,6 +32,8 @@ export const ja: Translation = {
 	[Key.recentPosts]: "最新の記事",
 	[Key.postList]: "記事一覧",
 	[Key.tableOfContents]: "目次",
+	[Key.backToTop]: "ページトップに戻る",
+	[Key.scrollToComments]: "コメント欄へ移動",
 	[Key.tocEmpty]: "このページには目次がありません",
 
 	[Key.comments]: "コメント",
@@ -53,6 +55,7 @@ export const ja: Translation = {
 	[Key.projectSearch]: "プロジェクトを検索",
 	[Key.projectStatusPlanning]: "計画中",
 	[Key.projectStatusDeveloping]: "開発中",
+	[Key.projectStatusActive]: "アクティブ",
 	[Key.projectStatusPublished]: "公開済み",
 	[Key.projectStatusArchived]: "アーカイブ",
 
@@ -97,7 +100,7 @@ export const ja: Translation = {
 	[Key.bangumi]: "Bangumi",
 
 	// Bangumi フィルタとステータス
-	[Key.bangumiSubtitle]: "アニメ・書籍・ゲームの記録",
+	[Key.bangumiSubtitle]: "Bangumi のコレクション記録",
 	[Key.bangumiFilterAll]: "すべて",
 	[Key.bangumiFilterWatched]: "視聴済み",
 	[Key.bangumiFilterWatching]: "視聴中",
@@ -138,6 +141,9 @@ export const ja: Translation = {
 	[Key.bangumiFetchError]: "Bangumi データの読み込みに失敗しました",
 	[Key.bangumiFetchErrorDesc]:
 		"Bangumi ゲートウェイからデータを読み込めませんでした。しばらくしてから再読み込みしてください。",
+	[Key.bangumiNotConfigured]: "Bangumi ユーザー ID が未設定です",
+	[Key.bangumiNotConfiguredDesc]:
+		"このページを有効にするには、サイト設定で Bangumi ユーザー ID を設定してください。",
 
 	// Bangumi カテゴリ
 	[Key.bangumiCategoryBook]: "書籍",
@@ -151,7 +157,7 @@ export const ja: Translation = {
 
 	// MyAnimeList
 	[Key.mal]: "MyAnimeList",
-	[Key.malSubtitle]: "MyAnimeList のアニメ・マンガリスト",
+	[Key.malSubtitle]: "MyAnimeList のコレクション記録",
 	[Key.malCategoryAnime]: "アニメ",
 	[Key.malCategoryManga]: "マンガ",
 	[Key.malFilterAll]: "すべて",
