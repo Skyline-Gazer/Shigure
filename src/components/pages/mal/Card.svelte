@@ -4,11 +4,8 @@ import { i18nClient } from "@/i18n/translation-client";
 import type { MalListItem } from "@/types/mal";
 import type { NsfwMode } from "@/types/nsfw";
 import { getFailedCovers, markCoverFailed } from "@/utils/failed-covers";
-import {
-	getMalSeasonText,
-	getMalStatusText,
-	type MalListKind,
-} from "@/utils/mal-utils";
+import { getMalSeasonText, getMalStatusText } from "@/utils/mal-client";
+import type { MalListKind } from "@/utils/mal-utils";
 import { isMalNsfw } from "@/utils/nsfw-utils";
 
 interface Props {
@@ -205,6 +202,11 @@ function handleError(e: Event) {
           {#if hiddenGenreCount > 0}
             <span class="text-[0.6rem] px-1.5 py-0.5 rounded bg-white/20 text-white/60 backdrop-blur-sm">+{hiddenGenreCount}</span>
           {/if}
+        </div>
+      {/if}
+      {#if ["watching", "reading", "on_hold", "dropped"].includes(userStatus) && total > 0 && watched >= 0 && watched <= total && (watched > 0 || userStatus === "watching" || userStatus === "reading")}
+        <div class="mt-2 h-[3px] overflow-hidden rounded-full bg-white/30" aria-hidden="true">
+          <div class="h-full rounded-full bg-[var(--primary)]" style:width={`${(watched / total) * 100}%`}></div>
         </div>
       {/if}
     </div>

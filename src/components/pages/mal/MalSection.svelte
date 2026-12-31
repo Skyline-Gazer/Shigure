@@ -5,11 +5,8 @@ import I18nKey from "@/i18n/i18nKey";
 import { i18nClient } from "@/i18n/translation-client";
 import type { MalListItem } from "@/types/mal";
 import type { NsfwMode } from "@/types/nsfw";
-import {
-	getMalStatusOrder,
-	getMalStatusText,
-	type MalListKind,
-} from "@/utils/mal-utils";
+import { getMalStatusOrder, getMalStatusText } from "@/utils/mal-client";
+import type { MalListKind } from "@/utils/mal-utils";
 import { filterNsfw, isMalNsfw } from "@/utils/nsfw-utils";
 import Card from "./Card.svelte";
 
