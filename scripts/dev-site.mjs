@@ -80,12 +80,14 @@ function isProcessAlive(pid) {
 }
 
 function isAstroProcess(pid) {
-	if (process.platform !== "linux") return false;
+	if (process.platform === "win32") return false;
 	try {
-		const cmdline = readFileSync(`/proc/${pid}/cmdline`, "utf8").replace(
-			/\0/g,
-			" ",
-		);
+		const cmdline =
+			process.platform === "linux"
+				? readFileSync(`/proc/${pid}/cmdline`, "utf8").replace(/\0/g, " ")
+				: execFileSync("ps", ["-p", String(pid), "-o", "command="], {
+						encoding: "utf8",
+					});
 		return ASTRO_COMMAND_PATTERN.test(cmdline);
 	} catch {
 		return false;
@@ -255,12 +257,12 @@ function compileTheme() {
 async function startDev() {
 	if (shuttingDown) return;
 	await clearDevChild();
+	await stopStaleOwnedDevServer();
 	if (sessionPort != null && !(await portFree(sessionPort))) {
 		throw new Error(
 			`Port ${sessionPort} is in use and cannot be used for this dev session`,
 		);
 	}
-	await stopStaleOwnedDevServer();
 	if (hasThemeYaml) {
 		compileTheme();
 	}
