@@ -5,7 +5,8 @@ Official **exampleSite** and starter template for the [Shigure](https://github.c
 ## Features
 
 - YAML-driven configuration for site identity, profile, and theme overrides.
-- Multilingual posts and UI, SEO/RSS/sitemap/`llms.txt` exports, Markdown exports, search, code highlighting, and diagrams.
+- Four-locale UI & content support (`zh-CN`, `zh-TW`, `en`, `ja`) with self-hosted Noto Sans Variable Web Fonts (optional external font CDN via `fonts.cdn` in `config/theme.yaml` or `PUBLIC_FONTS_CDN_URL`; mirror `dist/_astro/*.woff2` with CORS `Access-Control-Allow-Origin: *`, `font/woff2` MIME, and `immutable` cache headers).
+- Page Bundles with attachments, SEO, underlying RSS feed (`/rss.xml`), sitemap, `llms.txt`, Markdown exports, Pagefind search, code highlighting, and diagrams.
 - Optional Anime Gateway (Bangumi/MAL) and GitHub Card caching on Cloudflare Workers with R2.
 - Optional AGW GitHub Actions portable writer that syncs snapshots and the public layer to R2.
 
