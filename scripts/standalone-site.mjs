@@ -4,11 +4,12 @@ import {
 	existsSync,
 	lstatSync,
 	mkdirSync,
-	readFileSync,
 	readdirSync,
+	readFileSync,
 	realpathSync,
 	renameSync,
 	rmSync,
+	utimesSync,
 	writeFileSync,
 } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
@@ -39,8 +40,7 @@ export function resolveSitePaths(siteArg) {
 		throw new Error("Use a separate site directory");
 	}
 	if (site.startsWith(theme + sep)) {
-		const allowed =
-			site === exampleSite || site.startsWith(exampleSite + sep);
+		const allowed = site === exampleSite || site.startsWith(exampleSite + sep);
 		if (!allowed) {
 			throw new Error("Use a separate site directory");
 		}
@@ -59,6 +59,23 @@ export function validateSiteInputs(site) {
 	}
 }
 
+function fileContentMatches(source, target) {
+	const s = lstatSync(source);
+	const t = lstatSync(target);
+	if (!t.isFile() || s.size !== t.size) return false;
+	return readFileSync(source).equals(readFileSync(target));
+}
+
+function copyFileIfChanged(source, target) {
+	const stat = lstatSync(source);
+	if (!stat.isFile()) throw new Error("Expected a file: " + source);
+	if (existsSync(target) && fileContentMatches(source, target)) return false;
+	mkdirSync(dirname(target), { recursive: true });
+	copyFileSync(source, target);
+	utimesSync(target, stat.atime, stat.mtime);
+	return true;
+}
+
 function copyEntry(source, target) {
 	const stat = lstatSync(source);
 	if (stat.isDirectory()) {
@@ -67,11 +84,16 @@ function copyEntry(source, target) {
 			if (name !== ".git") copyEntry(join(source, name), join(target, name));
 		}
 	} else if (stat.isFile()) {
-		mkdirSync(dirname(target), { recursive: true });
-		copyFileSync(source, target);
+		copyFileIfChanged(source, target);
 	} else {
 		throw new Error("Unsupported file or symbolic link: " + source);
 	}
+}
+
+function copyThemeFile(source, target) {
+	if (!lstatSync(source).isFile())
+		throw new Error("Expected a tracked file: " + source);
+	copyFileIfChanged(source, target);
 }
 
 function walkFiles(dir, base = "") {
@@ -201,18 +223,71 @@ function removeStale(output, previous, currentThemeFiles, currentOverlayFiles) {
 	}
 }
 
+function removeStaleOverlay(output, previousOverlayFiles, currentOverlayFiles) {
+	if (!previousOverlayFiles) return;
+	const overlaySet = new Set(currentOverlayFiles);
+	for (const path of previousOverlayFiles) {
+		if (!overlaySet.has(path)) removePreparedPath(output, path);
+	}
+}
+
+function syncThemeFileToPrepared(
+	theme,
+	output,
+	path,
+	standaloneTheme,
+	themeConfigNames,
+) {
+	const configMatch = /^src\/config\/(.+)\.ts$/.exec(path);
+	if (standaloneTheme && configMatch && themeConfigNames.has(configMatch[1])) {
+		copyThemeFile(
+			join(theme, path),
+			join(output, "src/config", configMatch[1] + ".defaults.ts"),
+		);
+		return;
+	}
+	copyThemeFile(join(theme, path), join(output, path));
+}
+
+function syncOverlayPath(site, output, relPath) {
+	const source = join(site, relPath);
+	if (!existsSync(source)) {
+		removePreparedPath(output, relPath);
+		return;
+	}
+	copyEntry(source, join(output, relPath));
+}
+
 /**
  * Idempotent prepare/sync into `.shigure` only. Never modifies site or theme checkouts.
+ * @param {{ overlayPaths?: string[] }} [options]
+ *   overlayPaths — incremental overlay sync (content/public/config/data/wrangler); full theme sync when omitted or when theme revision changed.
  */
-export function syncPreparedSite(siteArg) {
+export function syncPreparedSite(siteArg, options = {}) {
 	const { site, theme, output } = resolveSitePaths(siteArg);
 	validateSiteInputs(site);
 
 	const previous = existsSync(output) ? readManifest(output) : null;
 	mkdirSync(output, { recursive: true });
 
-	const themeFiles = getThemeFileList(theme);
 	const themeRev = getThemeRevision(theme);
+	const themeRevChanged = !previous?.themeRev || previous.themeRev !== themeRev;
+	const overlayPaths = options.overlayPaths?.filter(Boolean);
+
+	if (overlayPaths?.length && previous && !themeRevChanged) {
+		for (const rel of overlayPaths) syncOverlayPath(site, output, rel);
+		const overlayFiles = collectOverlayFiles(site);
+		removeStaleOverlay(output, previous.overlayFiles, overlayFiles);
+		writeManifest(output, { ...previous, overlayFiles });
+		return {
+			site,
+			theme,
+			output,
+			hasThemeYaml: previous.hasThemeYaml ?? false,
+		};
+	}
+
+	const themeFiles = getThemeFileList(theme);
 	const overlayFiles = collectOverlayFiles(site);
 	const siteThemeYaml = join(site, "config/theme.yaml");
 	const standaloneTheme =
@@ -220,28 +295,16 @@ export function syncPreparedSite(siteArg) {
 	const themeConfigNames = new Set(Object.values(modules));
 
 	for (const path of themeFiles) {
-		const configMatch = /^src\/config\/(.+)\.ts$/.exec(path);
-		if (
-			standaloneTheme &&
-			configMatch &&
-			themeConfigNames.has(configMatch[1])
-		) {
-			const source = join(theme, path);
-			if (!lstatSync(source).isFile())
-				throw new Error("Expected a tracked file: " + path);
-			copyEntry(
-				source,
-				join(output, "src/config", configMatch[1] + ".defaults.ts"),
-			);
-			continue;
-		}
-		const source = join(theme, path);
-		if (!lstatSync(source).isFile())
-			throw new Error("Expected a tracked file: " + path);
-		copyEntry(source, join(output, path));
+		syncThemeFileToPrepared(
+			theme,
+			output,
+			path,
+			standaloneTheme,
+			themeConfigNames,
+		);
 	}
 	for (const path of overlayFiles) {
-		copyEntry(join(site, path), join(output, path));
+		syncOverlayPath(site, output, path);
 	}
 	mkdirSync(join(output, "content/projects"), { recursive: true });
 
