@@ -1,6 +1,6 @@
 import type { CollectionEntry } from "astro:content";
 import { describe, expect, it } from "vitest";
-import { comparePostsForList, postListSortTime } from "./post-list-sort";
+import { comparePostsForList } from "./post-order";
 
 function post(
 	partial: Partial<CollectionEntry<"posts">["data"]> & { id?: string },
@@ -35,20 +35,28 @@ function post(
 	} as CollectionEntry<"posts">;
 }
 
-describe("post-list-sort", () => {
-	it("uses updated ?? published for updated mode", () => {
-		const a = post({
+describe("post-order", () => {
+	it("orders by published date descending regardless of updated timestamp", () => {
+		const older = post({
 			published: new Date("2024-01-01"),
-			updated: new Date("2024-06-01"),
+			updated: new Date("2025-01-01"),
+			id: "1.md",
 		});
-		expect(postListSortTime(a, "updated")).toBe(
-			new Date("2024-06-01").getTime(),
-		);
+		const newer = post({ published: new Date("2024-02-01"), id: "2.md" });
+		expect(comparePostsForList(older, newer)).toBeGreaterThan(0);
 	});
 
-	it("orders by published desc by default", () => {
-		const older = post({ published: new Date("2024-01-01"), id: "1.md" });
-		const newer = post({ published: new Date("2024-02-01"), id: "2.md" });
-		expect(comparePostsForList(older, newer, "published")).toBeGreaterThan(0);
+	it("keeps pinned posts ahead of newer unpinned posts", () => {
+		const pinnedOlder = post({
+			published: new Date("2023-01-01"),
+			pinned: true,
+			id: "1.md",
+		});
+		const newer = post({
+			published: new Date("2025-01-01"),
+			pinned: false,
+			id: "2.md",
+		});
+		expect(comparePostsForList(pinnedOlder, newer)).toBeLessThan(0);
 	});
 });

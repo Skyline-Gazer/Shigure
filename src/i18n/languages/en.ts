@@ -297,8 +297,6 @@ export const en: Translation = {
 	[Key.postListLayout]: "Post list layout",
 	[Key.postListLayoutList]: "List",
 	[Key.postListLayoutGrid]: "Grid",
-	[Key.postListSortPublished]: "Latest published",
-	[Key.postListSortUpdated]: "Recently updated",
 
 	// Sponsor Page
 	[Key.sponsor]: "Sponsor",

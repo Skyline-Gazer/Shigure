@@ -4,11 +4,6 @@ import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import { getSortedPostsList, postPermalinkSlug } from "@/utils/content-utils";
 import { isDateOnly } from "@/utils/date-utils";
-import type { PostListSortMode } from "@/utils/post-list-sort";
-import {
-	getConfiguredListSortMode,
-	postListSortTime,
-} from "@/utils/post-list-sort";
 import { getPostContentLocale } from "@/utils/post-translation-identity";
 import {
 	buildLegacyArchiveRedirectMap,
@@ -16,16 +11,9 @@ import {
 } from "@/utils/taxonomy-service";
 import { getPostUrlBySlug, url } from "@/utils/url-utils";
 
-interface Props {
-	listSort?: PostListSortMode;
-}
-
-const { listSort: listSortProp } = Astro.props as Props;
-
 // 归档列表：全量按年分组，服务端渲染。筛选（?tag=/?category=/?uncategorized）
 // 与年份折叠由客户端脚本处理——数据本身在构建期已全部就绪。
-const archiveSort = listSortProp ?? getConfiguredListSortMode();
-const sortedPostsList = await getSortedPostsList({ listSort: archiveSort });
+const sortedPostsList = await getSortedPostsList();
 const taxonomyRegistry = await getTaxonomyRegistry();
 const legacyRedirects = await buildLegacyArchiveRedirectMap();
 
@@ -50,16 +38,9 @@ function getPostYear(date: Date): number {
 	return Number(yearFormatter.format(date));
 }
 
-function sortDateForPost(
-	post: (typeof posts)[number],
-	mode: PostListSortMode,
-): Date {
-	return new Date(postListSortTime(post, mode));
-}
-
 const grouped = new Map<number, typeof posts>();
 for (const post of posts) {
-	const year = getPostYear(sortDateForPost(post, archiveSort));
+	const year = getPostYear(post.data.published);
 	if (!grouped.has(year)) grouped.set(year, []);
 	grouped.get(year)?.push(post);
 }
@@ -182,7 +163,7 @@ function taxonomySlugsForPost(post: (typeof posts)[number]): {
               <div class="flex flex-row justify-start items-center h-full">
                 {/* date */}
                 <div class="w-[15%] md:w-[10%] transition text-sm text-right text-50">
-                  {formatDate(sortDateForPost(post, archiveSort))}
+                  {formatDate(post.data.published)}
                 </div>
 
                 {/* dot and line */}

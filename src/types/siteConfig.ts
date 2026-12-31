@@ -154,7 +154,6 @@ export type SiteConfig = {
 		showLastModified: boolean;
 		// 文章过期阈值（天数），超过此天数才显示"上次编辑"卡片
 		outdatedThreshold?: number;
-		listSort?: "published" | "updated";
 		// 是否显示文章页的分享按钮
 		share: boolean;
 		// 是否显示上一篇/下一篇文章导航

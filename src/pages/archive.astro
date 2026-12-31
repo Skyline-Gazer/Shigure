@@ -3,20 +3,8 @@ import ArchivePanel from "@components/controls/ArchivePanel.astro";
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
 import MainGridLayout from "@layouts/MainGridLayout.astro";
-import type { PostListSortMode } from "@/utils/post-list-sort";
-
-interface Props {
-	listSort?: PostListSortMode;
-}
-
-const { listSort = "published" } = Astro.props as Props;
 ---
 
-<MainGridLayout
-	title={i18n(I18nKey.archive)}
-	showPostListSort
-	postListSort={listSort}
-	postListSortContext="archive"
->
-	<ArchivePanel listSort={listSort} />
+<MainGridLayout title={i18n(I18nKey.archive)}>
+	<ArchivePanel />
 </MainGridLayout>

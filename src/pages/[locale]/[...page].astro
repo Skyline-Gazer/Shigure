@@ -11,18 +11,12 @@ import {
 export const getStaticPaths = (async (ctx) => {
 	const paths = [];
 	for (const locale of otherLanguages(siteConfig.lang)) {
-		paths.push(...(await createHomePaginatedPaths("published", locale)(ctx)));
+		paths.push(...(await createHomePaginatedPaths(locale)(ctx)));
 	}
 	return paths;
 }) satisfies GetStaticPaths;
 
-const { page, listSort, paginationBase, localePrefix } =
-	Astro.props as HomePageRouteProps;
+const { page, paginationBase } = Astro.props as HomePageRouteProps;
 ---
 
-<HomePaginatedView
-  page={page}
-  listSort={listSort}
-  paginationBase={paginationBase}
-  localePrefix={localePrefix}
-/>
+<HomePaginatedView page={page} paginationBase={paginationBase} />

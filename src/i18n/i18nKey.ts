@@ -283,8 +283,6 @@ enum I18nKey {
 	postListLayout = "postListLayout",
 	postListLayoutList = "postListLayoutList",
 	postListLayoutGrid = "postListLayoutGrid",
-	postListSortPublished = "postListSortPublished",
-	postListSortUpdated = "postListSortUpdated",
 
 	// 打赏页面
 	sponsor = "sponsor",

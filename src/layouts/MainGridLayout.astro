@@ -5,7 +5,6 @@ import NavMenuPanel from "@components/layout/NavMenuPanel.astro";
 import SideBar from "@components/layout/SideBar.astro";
 import type { MarkdownHeading } from "astro";
 import FloatingControls from "@/components/controls/FloatingControls.astro";
-import PostListSortToggle from "@/components/controls/PostListSortToggle.svelte";
 import CategoryBar from "@/components/layout/CategoryBar.astro";
 import SidebarColumn from "@/components/layout/SidebarColumn.astro";
 import WallpaperSection from "@/components/layout/WallpaperSection.astro";
@@ -13,7 +12,6 @@ import { navbarMode, sidebarLayoutConfig, siteConfig } from "@/config";
 import { getBannerVisibilityState } from "@/utils/banner-visibility-utils";
 import { getBackgroundImages, isHomePage } from "@/utils/layout-utils";
 import { resolveNavMenuLinks } from "@/utils/nav-menu-utils";
-import type { PostListSortMode } from "@/utils/post-list-sort";
 import { getEffectiveSidebarState } from "@/utils/sidebar-effective-utils";
 import Layout from "./Layout.astro";
 
@@ -48,11 +46,6 @@ interface Props {
 		localeMaxPages: Record<string, number>;
 	};
 	articleTranslations?: Record<string, string>;
-	showPostListSort?: boolean;
-	postListSort?: PostListSortMode;
-	postListLocalePrefix?: string;
-	postListPage?: number;
-	postListSortContext?: "home" | "archive";
 }
 
 const backgroundImages = getBackgroundImages();
@@ -74,11 +67,6 @@ const {
 	hreflangAlternates,
 	taxonomyNavContext,
 	articleTranslations,
-	showPostListSort,
-	postListSort = "published",
-	postListLocalePrefix = "",
-	postListPage = 1,
-	postListSortContext = "home",
 } = Astro.props;
 
 const isHomePageCheck = isHomePage(Astro.url.pathname);
@@ -147,17 +135,6 @@ const {
                 {shouldRenderCategoryBar && (
                   <div id="category-bar-wrapper">
                     <CategoryBar currentPostCategory={postCategory} />
-                  </div>
-                )}
-                {showPostListSort && (
-                  <div class="flex justify-end px-1 mb-2 onload-animation">
-                    <PostListSortToggle
-                      client:load
-                      currentMode={postListSort}
-                      localePrefix={postListLocalePrefix}
-                      pageNumber={postListPage}
-                      context={postListSortContext}
-                    />
                   </div>
                 )}
                 {/* 主内容区 - 始终渲染，确保 Swup 容器存在 */}

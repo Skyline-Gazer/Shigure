@@ -7,21 +7,13 @@ import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import MainGridLayout from "@/layouts/MainGridLayout.astro";
 import "@/styles/banner-home.css";
-import type { PostListSortMode } from "@/utils/post-list-sort";
 
 interface Props {
 	page: Page;
-	listSort?: PostListSortMode;
 	paginationBase?: string;
-	localePrefix?: string;
 }
 
-const {
-	page,
-	listSort = "published",
-	paginationBase = "/",
-	localePrefix = "",
-} = Astro.props as Props;
+const { page, paginationBase = "/" } = Astro.props as Props;
 
 const len = page.data.length;
 const heading =
@@ -30,13 +22,7 @@ const heading =
 		: `${i18n(I18nKey.home)} · ${page.currentPage}`;
 ---
 
-<MainGridLayout
-  heading={heading}
-  showPostListSort
-  postListSort={listSort}
-  postListLocalePrefix={localePrefix}
-  postListPage={page.currentPage}
->
+<MainGridLayout heading={heading}>
   <PostPage page={page} />
   {
     page.total > page.size && (

@@ -1,7 +1,7 @@
 {
   "name": "shigure",
   "type": "module",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Shigure — an Astro 7 personal-site theme with Svelte islands, YAML configuration, and optional Cloudflare Workers gateways.",
   "license": "MIT",
   "author": "Shigure contributors",
