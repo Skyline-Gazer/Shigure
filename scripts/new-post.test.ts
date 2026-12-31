@@ -64,4 +64,15 @@ describe("new-post.js", () => {
 		expect(body).toMatch(/^title: /m);
 		expect(body).not.toMatch(/^title: post:/m);
 	});
+
+	it("writes published as an unquoted YAML date", async () => {
+		const full = path.join(POSTS, "accept-probe.md");
+		await removeIfExists(full);
+		created.push(full);
+		const result = runNewPost(["accept-probe"]);
+		expect(result.status).toBe(0);
+		const body = await fs.readFile(full, "utf8");
+		expect(body).toMatch(/^published: \d{4}-\d{2}-\d{2}\s*$/m);
+		expect(body).not.toMatch(/^published: ['"]/m);
+	});
 });

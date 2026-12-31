@@ -4,7 +4,6 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { randomUUID } from "node:crypto";
-import matter from "gray-matter";
 import { pinyin } from "pinyin-pro";
 import { parse, stringify } from "yaml";
 
@@ -164,7 +163,8 @@ const frontmatter = {
 	slug,
 };
 
-const content = matter.stringify("\n", frontmatter);
+const yamlBody = stringify(frontmatter).trimEnd();
+const content = `---\n${yamlBody}\n---\n\n`;
 
 fs.writeFileSync(fullPath, content, "utf8");
 appendStableGroupId(path.relative(POSTS_ROOT, fullPath).replaceAll("\\", "/"));
