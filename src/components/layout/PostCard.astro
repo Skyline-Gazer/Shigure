@@ -6,14 +6,9 @@ import CoverImage from "@/components/common/CoverImage.astro";
 import PostMetadata from "@/components/layout/PostMeta.astro";
 import PostStats from "@/components/layout/PostStats.astro";
 import { siteConfig } from "@/config";
-import I18nKey from "@/i18n/i18nKey";
-import { i18n } from "@/i18n/translation";
 import { uiLanguage } from "@/i18n/ui";
 import { getApiUrlList, processCoverImageSync } from "@/utils/image-utils";
-import {
-	getPostContentLocale,
-	isContentFallbackForUi,
-} from "@/utils/post-translation-identity";
+import { getPostCardLanguage } from "@/utils/post-card-language-data";
 import {
 	resolvePostCategoryForUi,
 	resolvePostTagsForUi,
@@ -98,25 +93,11 @@ const bottomTagsAsText =
 const descriptionClampLines = String(descriptionLines);
 const shouldClampDescription = descriptionLines > 0;
 
-const showContentLanguageBadge = isContentFallbackForUi(
-	entry.id,
-	entry.data.lang,
-	uiLanguage(),
-	siteConfig.lang,
-);
-const contentLocale = getPostContentLocale(
-	entry.id,
-	entry.data.lang,
-	siteConfig.lang,
-);
-const contentLanguageLabel =
-	new Intl.DisplayNames([contentLocale.replace("_", "-")], {
-		type: "language",
-	}).of(contentLocale) || contentLocale;
-const contentLanguageBadge = i18n(I18nKey.postContentLanguage).replace(
-	"{language}",
-	contentLanguageLabel,
-);
+const cardLanguage = await getPostCardLanguage(entry, {
+	uiLocale: uiLanguage(),
+	currentHref: url,
+	cacheKey: Astro.locals,
+});
 
 const { remarkPluginFrontmatter } = await render(entry);
 const descriptionText = description || remarkPluginFrontmatter.excerpt || "";
@@ -172,21 +153,11 @@ const hiddenTagCount = hiddenTagLinks.length;
 
     </a>
 
-    {
-      showContentLanguageBadge && (
-        <p
-          class="mb-2 text-xs text-50 w-fit rounded-(--radius-small) border border-(--line-divider) px-2 py-0.5"
-          lang={contentLocale}
-        >
-          {contentLanguageBadge}
-        </p>
-      )
-    }
-
     <!-- metadata -->
     <PostMetadata
       published={published}
       tags={tags}
+      language={cardLanguage}
       showPublished={metaShowPublished}
       showCategory={showCategory}
       showTags={showTagsInMeta}

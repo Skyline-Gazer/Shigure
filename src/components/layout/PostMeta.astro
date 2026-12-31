@@ -1,7 +1,10 @@
 ---
 import { Icon } from "astro-icon/components";
+import LanguageMenu from "@/components/common/LanguageMenu.astro";
 import { commentConfig } from "@/config";
+import { nativeLanguageName } from "@/i18n/native-language-name";
 import { isCommentFeatureActive } from "@/utils/optional-features";
+import type { PostCardLanguage } from "@/utils/post-card-language";
 
 const commentFeatureActive = isCommentFeatureActive();
 
@@ -38,6 +41,7 @@ export interface Props {
 	minutes?: number;
 	showWords?: boolean;
 	showReadingTime?: boolean;
+	language?: PostCardLanguage;
 	variant?: "default" | "cover";
 }
 
@@ -64,6 +68,7 @@ const {
 	minutes,
 	showWords = false,
 	showReadingTime = false,
+	language,
 	variant = "default",
 } = Astro.props;
 
@@ -312,10 +317,42 @@ const visibleTags =
     )
   }
 
+  {
+    language?.kind === "plain" && (
+      <span
+        class="post-meta-language text-50 text-sm font-medium"
+        lang={language.locale}
+      >
+        {nativeLanguageName(language.locale)}
+      </span>
+    )
+  }
+
+  {
+    language?.kind === "menu" && (
+      <div
+        class="post-meta-language post-meta-language-menu flex items-center"
+        data-no-card-click
+        onclick="event.stopPropagation()"
+      >
+        <LanguageMenu
+          variant="article"
+          current={language.current}
+          items={language.items}
+        />
+      </div>
+    )
+  }
+
 </div>
 
 <style>
   .post-meta-tags {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .post-meta-language {
     min-width: 0;
     max-width: 100%;
   }
