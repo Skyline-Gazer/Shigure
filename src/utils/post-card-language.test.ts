@@ -89,9 +89,7 @@ describe("resolvePostCardLanguage", () => {
 				{ locale: "ja", href: "/posts/hello-ja/" },
 			]),
 		);
-		const zhItem = result.items.find((item) =>
-			item.locale.startsWith("zh"),
-		);
+		const zhItem = result.items.find((item) => item.locale.startsWith("zh"));
 		expect(zhItem?.href).toBe("/posts/hello-zh/");
 		expect(result.items.some((item) => item.locale === result.current)).toBe(
 			true,
@@ -130,7 +128,10 @@ describe("resolvePostCardLanguage", () => {
 			"en",
 		]);
 
-		const onlyPublished = [mock("solo.md"), mock("solo.en.md", { draft: true })];
+		const onlyPublished = [
+			mock("solo.md"),
+			mock("solo.en.md", { draft: true }),
+		];
 		expect(resolve(onlyPublished[0], onlyPublished, "zh-cn")).toEqual({
 			kind: "hidden",
 		});

@@ -34,10 +34,7 @@ export type UiLanguageNavigation =
 	| { kind: "assign"; href: string }
 	| { kind: "reload" };
 
-export type UiLanguageLocation = Pick<
-	Location,
-	"pathname" | "search" | "hash"
->;
+export type UiLanguageLocation = Pick<Location, "pathname" | "search" | "hash">;
 
 export type UiLanguageTargetContext = {
 	localeMaxPages?: Record<string, number> | null;
@@ -47,7 +44,9 @@ export type UiLanguageTargetContext = {
 
 export type UiLanguageMenuItem = { locale: string; href: string };
 
-function parseJsonRecord<T>(raw: string | null | undefined): Record<string, T> | null {
+function parseJsonRecord<T>(
+	raw: string | null | undefined,
+): Record<string, T> | null {
 	if (!raw) return null;
 	try {
 		const parsed = JSON.parse(raw) as unknown;
@@ -123,7 +122,11 @@ function articleTranslationHref(
 	return null;
 }
 
-function appendQueryAndHash(href: string, search: string, hash: string): string {
+function appendQueryAndHash(
+	href: string,
+	search: string,
+	hash: string,
+): string {
 	if (!search && !hash) return href;
 	const hashIndex = href.indexOf("#");
 	const withoutHash = hashIndex >= 0 ? href.slice(0, hashIndex) : href;

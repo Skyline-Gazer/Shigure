@@ -17,7 +17,9 @@ async function loadCardLanguageIndex(): Promise<PostCardLanguageIndex> {
 	return buildPostCardLanguageIndex(posts, siteConfig.lang);
 }
 
-function getCardLanguageIndex(cacheKey: object): Promise<PostCardLanguageIndex> {
+function getCardLanguageIndex(
+	cacheKey: object,
+): Promise<PostCardLanguageIndex> {
 	const cached = indexByRender.get(cacheKey);
 	if (cached) return cached;
 	const pending = loadCardLanguageIndex();

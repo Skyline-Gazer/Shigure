@@ -143,11 +143,7 @@ describe("taxonomy registry", () => {
 				category: [],
 				tag: [],
 			});
-			const category = registry.resolveString(
-				"category",
-				"文章示例",
-				"zh-cn",
-			);
+			const category = registry.resolveString("category", "文章示例", "zh-cn");
 			const tag = registry.resolveString("tag", "文章示例", "zh-cn");
 			expect(category.kind).toBe("category");
 			expect(tag.kind).toBe("tag");
@@ -181,9 +177,9 @@ describe("taxonomy registry", () => {
 		expect(tag.kind).toBe("tag");
 		expect(category.slug).toBe("文章-示例");
 		expect(tag.slug).toBe("文章-示例");
-		expect(
-			registry.resolveString("category", "文章 示例", "zh-cn").id,
-		).toBe(category.id);
+		expect(registry.resolveString("category", "文章 示例", "zh-cn").id).toBe(
+			category.id,
+		);
 	});
 
 	it("resolves English, Japanese, and aliases per kind", () => {
