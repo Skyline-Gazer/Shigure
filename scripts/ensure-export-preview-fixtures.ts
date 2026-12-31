@@ -1,5 +1,5 @@
 /**
- * Materialize isolated LLM/Markdown acceptance fixtures under fixtures/export-preview/.
+ * Materialize isolated LLM/Markdown acceptance fixtures under tests/fixtures/export-preview/.
  * Not loaded in production builds (see content.config.ts).
  */
 import fs from "node:fs";
@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import matter from "gray-matter";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
-const BASE = path.join(ROOT, "fixtures/export-preview");
+const BASE = path.join(ROOT, "tests/fixtures/export-preview");
 
 function write(rel: string, fm: Record<string, unknown>, body: string) {
 	const full = path.join(BASE, rel);

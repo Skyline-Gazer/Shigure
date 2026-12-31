@@ -8,7 +8,11 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
-const REPORT = path.join(ROOT, "docs/wp06-build-cache-measurements.json");
+const REPORT = path.join(ROOT, "scripts/reports/wp06-build-cache-measurements.json");
+const POST_PROBE = path.join(
+	ROOT,
+	"exampleSite/content/posts/markdown-extended.md",
+);
 
 function hashTree(dir: string): string {
 	const h = crypto.createHash("sha256");
@@ -31,7 +35,7 @@ function hashTree(dir: string): string {
 
 function astroBuild(label: string, force: boolean, touchPost?: boolean) {
 	if (touchPost) {
-		const p = path.join(ROOT, "content/posts/markdown-extended.md");
+		const p = POST_PROBE;
 		const text = fs.readFileSync(p, "utf8");
 		fs.writeFileSync(p, `${text}\n<!-- cache-probe -->\n`, "utf8");
 	}
@@ -45,7 +49,7 @@ function astroBuild(label: string, force: boolean, touchPost?: boolean) {
 	const ms = Date.now() - started;
 	const digest = hashTree(path.join(ROOT, "dist"));
 	if (touchPost) {
-		const p = path.join(ROOT, "content/posts/markdown-extended.md");
+		const p = POST_PROBE;
 		fs.writeFileSync(
 			p,
 			fs.readFileSync(p, "utf8").replace(/\n<!-- cache-probe -->\n$/, "\n"),

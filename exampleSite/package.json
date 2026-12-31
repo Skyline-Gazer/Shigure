@@ -1,0 +1,18 @@
+{
+	"name": "shigure-example-site",
+	"private": true,
+	"type": "module",
+	"packageManager": "pnpm@12.23.0",
+	"engines": {
+		"node": ">=22.23.4"
+	},
+	"scripts": {
+		"dev": "node themes/shigure/scripts/site/dev.mjs",
+		"build": "node themes/shigure/scripts/site/build.mjs",
+		"clean": "node themes/shigure/scripts/site/clean.mjs",
+		"new-post": "node themes/shigure/scripts/site/new-post.mjs",
+		"deploy": "node themes/shigure/scripts/site/deploy.mjs",
+		"agw:sync": "node themes/shigure/scripts/site/agw-sync.mjs",
+		"upgrade-theme": "node themes/shigure/scripts/site/upgrade-theme.mjs"
+	}
+}

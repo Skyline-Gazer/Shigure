@@ -11,7 +11,7 @@ describe("uiPath", () => {
 		expect(uiPath("/about/")).toBe(true);
 		expect(uiPath("/{page}/")).toBe(true);
 		expect(uiPath("/projects/")).toBe(true);
-		expect(uiPath("/bangumi/")).toBe(true);
+		expect(uiPath("/bangumi/")).toBe(false);
 		expect(uiPath("/posts/demo/")).toBe(false);
 		expect(uiPath("/projects/demo/")).toBe(false);
 	});

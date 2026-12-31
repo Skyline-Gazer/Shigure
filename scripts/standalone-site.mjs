@@ -17,7 +17,7 @@ import { fileURLToPath } from "node:url";
 import { modules } from "./theme-sections.mjs";
 
 const THEME_SKIP =
-	/^(content\/|data\/|\.github\/|\.env|\.dev\.vars|wrangler[.]|vercel[.]json|\.pages[.]yml)/;
+	/^(content\/|data\/|exampleSite\/|\.github\/|\.env|\.dev\.vars|wrangler[.]|vercel[.]json|\.pages[.]yml)/;
 const MANIFEST_NAME = ".standalone-sync.json";
 const OVERLAY_DIRS = ["config", "content", "data", "public"];
 const REQUIRED_SITE_PATHS = [
@@ -34,8 +34,16 @@ export function resolveSitePaths(siteArg) {
 	}
 	const site = realpathSync(siteArg);
 	const output = join(site, ".shigure");
-	if (site === theme || site.startsWith(theme + sep)) {
+	const exampleSite = join(theme, "exampleSite");
+	if (site === theme) {
 		throw new Error("Use a separate site directory");
+	}
+	if (site.startsWith(theme + sep)) {
+		const allowed =
+			site === exampleSite || site.startsWith(exampleSite + sep);
+		if (!allowed) {
+			throw new Error("Use a separate site directory");
+		}
 	}
 	return { site, theme, output };
 }
@@ -91,7 +99,9 @@ export function getThemeFileList(theme) {
 		.filter(Boolean);
 	if (!files.includes("astro.config.mjs"))
 		throw new Error("Missing Shigure checkout");
-	return files.filter((path) => !THEME_SKIP.test(path));
+	return files.filter(
+		(path) => !THEME_SKIP.test(path) && !path.startsWith("exampleSite/"),
+	);
 }
 
 export function getThemeRevision(theme) {
@@ -130,6 +140,27 @@ function removePreparedPath(output, relPath) {
 	const full = join(output, relPath);
 	if (!existsSync(full)) return;
 	rmSync(full, { recursive: true, force: true });
+}
+
+function patchPreparedPackageJson(output) {
+	const manifest = join(output, "package.json");
+	const pkg = JSON.parse(readFileSync(manifest, "utf8"));
+	const themeBuild = pkg.scripts?.["build:theme"];
+	if (themeBuild) {
+		pkg.scripts.build = themeBuild;
+	}
+	for (const [name, fallback] of [
+		["dev", "astro dev"],
+		["start", "astro dev"],
+		["check", "astro check"],
+		["preview", "astro preview"],
+	]) {
+		const script = pkg.scripts?.[name] ?? "";
+		if (script.includes("scripts/site/")) {
+			pkg.scripts[name] = fallback;
+		}
+	}
+	writeFileSync(manifest, JSON.stringify(pkg, null, 2) + "\n");
 }
 
 function applyStandaloneThemeLayer(output) {
@@ -216,6 +247,7 @@ export function syncPreparedSite(siteArg) {
 
 	removeStale(output, previous, themeFiles, overlayFiles);
 
+	patchPreparedPackageJson(output);
 	const hasThemeYaml = applyStandaloneThemeLayer(output);
 	writeManifest(output, {
 		themeRev,

@@ -3,7 +3,7 @@ import path from "node:path";
 import { parse } from "yaml";
 import { languageKey } from "@/i18n/ui";
 import type { TaxonomyKind, VocabTerm } from "@/types/taxonomy";
-import { resolveRepoRoot } from "@/utils/repo-root";
+import { resolveSiteOverlayRoot } from "@/utils/resolve-site-overlay";
 import { normalizeTaxonomyString } from "@/utils/taxonomy-normalize";
 
 export type TaxonomyVocabFile = {
@@ -12,7 +12,7 @@ export type TaxonomyVocabFile = {
 
 function vocabPath(kind: TaxonomyKind): string {
 	const file = kind === "category" ? "categories.yaml" : "tags.yaml";
-	return path.join(resolveRepoRoot(), "data", "taxonomy", file);
+	return path.join(resolveSiteOverlayRoot(), "data", "taxonomy", file);
 }
 
 function normalizeNamesRecord(

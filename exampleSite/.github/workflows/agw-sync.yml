@@ -1,0 +1,59 @@
+# AGW portable writer — sync Bangumi/MAL snapshots and public layer to your R2 bucket.
+# Schedule: 20:00 UTC (04:00 Asia/Shanghai). Does not rebuild the site or redeploy the Worker.
+name: AGW sync
+
+on:
+  schedule:
+    - cron: "0 20 * * *"
+  workflow_dispatch:
+    inputs:
+      reset_sync:
+        description: Clear R2 sync cursor and Bangumi partial pages (full resync)
+        type: boolean
+        default: false
+
+concurrency:
+  group: agw-portable-writer
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    if: ${{ vars.AGW_WRITER_ENABLED != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.23.0
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: pnpm
+          cache-dependency-path: themes/shigure/pnpm-lock.yaml
+
+      - name: Run portable writer
+        env:
+          SHIGURE_SITE_ROOT: ${{ github.workspace }}
+          BANGUMI_ACCESS_TOKEN: ${{ secrets.BANGUMI_ACCESS_TOKEN }}
+          BANGUMI_USER_ID: ${{ vars.BANGUMI_USER_ID }}
+          MAL_CLIENT_ID: ${{ secrets.MAL_CLIENT_ID }}
+          AGW_R2_ACCESS_KEY_ID: ${{ secrets.AGW_R2_ACCESS_KEY_ID }}
+          AGW_R2_SECRET_ACCESS_KEY: ${{ secrets.AGW_R2_SECRET_ACCESS_KEY }}
+          AGW_R2_BUCKET: ${{ vars.AGW_R2_BUCKET }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          AGW_R2_S3_ENDPOINT: ${{ vars.AGW_R2_S3_ENDPOINT }}
+          AGW_R2_S3_REGION: ${{ vars.AGW_R2_S3_REGION }}
+          BGM_PUBLIC_GC_DRY_RUN: ${{ vars.BGM_PUBLIC_GC_DRY_RUN || '1' }}
+          AGW_RESET_SYNC: ${{ github.event_name == 'workflow_dispatch' && inputs.reset_sync && '1' || '' }}
+        run: node themes/shigure/scripts/site/agw-sync.mjs

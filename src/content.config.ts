@@ -1,8 +1,25 @@
 import { defineCollection } from "astro:content";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import type { CollectionConfig } from "astro/content/config";
 import { glob } from "astro/loaders";
 import type { ZodType } from "astro/zod";
 import { EXPORT_PREVIEW_POSTS_DIR } from "./constants/export-preview-posts";
+
+/** Glob loader `base` when site content lives under `exampleSite/content/`. */
+function resolveContentGlobBase(...segments: string[]): string {
+	const rel = join("content", ...segments).replaceAll("\\", "/");
+	const atRoot = `./${rel}`;
+	if (existsSync(join(process.cwd(), rel))) {
+		return atRoot;
+	}
+	const exampleRel = join("exampleSite", rel).replaceAll("\\", "/");
+	if (existsSync(join(process.cwd(), exampleRel))) {
+		return `./${exampleRel}`;
+	}
+	return atRoot;
+}
+
 import {
 	type PostFrontmatter,
 	type ProjectFrontmatter,
@@ -32,19 +49,25 @@ const postsCollection: ContentCollection<PostFrontmatter> = defineCollection({
 				],
 		base: exportPreviewOnly
 			? `./${EXPORT_PREVIEW_POSTS_DIR}`
-			: "./content/posts",
+			: resolveContentGlobBase("posts"),
 	}),
 	schema: postFrontmatterSchema,
 });
 
 const specCollection: ContentCollection<SpecFrontmatter> = defineCollection({
-	loader: glob({ pattern: "**/*.{md,mdx}", base: "./content/spec" }),
+	loader: glob({
+		pattern: "**/*.{md,mdx}",
+		base: resolveContentGlobBase("spec"),
+	}),
 	schema: specFrontmatterSchema,
 });
 
 const projectsCollection: ContentCollection<ProjectFrontmatter> =
 	defineCollection({
-		loader: glob({ pattern: "**/*.{md,mdx}", base: "./content/projects" }),
+		loader: glob({
+			pattern: "**/*.{md,mdx}",
+			base: resolveContentGlobBase("projects"),
+		}),
 		schema: projectFrontmatterSchema,
 	});
 

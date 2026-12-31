@@ -2,29 +2,37 @@ import { execSync } from "node:child_process";
 import fs from "node:fs/promises";
 import path from "node:path";
 
-const root = process.cwd();
+const themeRoot = process.cwd();
+const exampleSite = path.join(themeRoot, "exampleSite");
+const preparedDist = path.join(exampleSite, ".shigure", "dist");
+const jointFixture = path.join(
+	themeRoot,
+	"tests/fixtures/content/posts/_joint-preview",
+);
+const jointDest = path.join(exampleSite, "content/posts/_joint-preview");
 
 const env = {
 	...process.env,
 	JOINT_LOADER_INCLUDE_JOINT_PREVIEW: "1",
 	JOINT_PREVIEW: "1",
+	SHIGURE_SITE_ROOT: exampleSite,
+	SITE_URL: process.env.SITE_URL ?? "https://example.com",
 };
 
 function run(cmd: string) {
-	execSync(cmd, { cwd: root, env, stdio: "inherit" });
+	execSync(cmd, { cwd: themeRoot, env, stdio: "inherit" });
 }
 
-async function assertExists(rel: string) {
-	const full = path.join(root, rel);
+async function assertExists(abs: string) {
 	try {
-		await fs.access(full);
+		await fs.access(abs);
 	} catch {
-		throw new Error(`Missing expected output: ${rel}`);
+		throw new Error(`Missing expected output: ${abs}`);
 	}
 }
 
-async function readText(rel: string): Promise<string> {
-	return fs.readFile(path.join(root, rel), "utf8");
+async function readText(abs: string): Promise<string> {
+	return fs.readFile(abs, "utf8");
 }
 
 async function findHtmlWithMarker(
@@ -48,17 +56,21 @@ async function findHtmlWithMarker(
 
 async function main() {
 	console.log("=== Joint acceptance preview build (#92) ===\n");
+
+	await fs.rm(jointDest, { recursive: true, force: true });
+	await fs.cp(jointFixture, jointDest, { recursive: true });
+
 	run("npx tsx scripts/validate-content.ts");
-	run("npx astro build --force");
+	run("node scripts/site/build.mjs");
 
 	const jaJoint = await findHtmlWithMarker(
-		path.join(root, "dist/ja/categories"),
+		path.join(preparedDist, "ja/categories"),
 		"Joint C (ja)",
 	);
 	if (!jaJoint) {
 		throw new Error("ja category page with Joint C (ja) not found in dist/");
 	}
-	console.log(`Found ja joint category page: ${path.relative(root, jaJoint)}`);
+	console.log(`Found ja joint category page: ${path.relative(themeRoot, jaJoint)}`);
 
 	const jointHtml = await fs.readFile(jaJoint, "utf8");
 	if (
@@ -77,7 +89,7 @@ async function main() {
 			throw new Error("ja category page 2 missing canonical or hreflang");
 		}
 		console.log(
-			`Validated paginated page: ${path.relative(root, jaPage2Path)}`,
+			`Validated paginated page: ${path.relative(themeRoot, jaPage2Path)}`,
 		);
 	} else {
 		throw new Error(
@@ -85,17 +97,14 @@ async function main() {
 		);
 	}
 
-	await assertExists("dist/categories/network/index.html");
+	await assertExists(path.join(preparedDist, "categories/network/index.html"));
 
-	const sitemap = await readText("dist/sitemap-0.xml");
+	const sitemap = await readText(path.join(preparedDist, "sitemap-0.xml"));
 	if (!sitemap.includes("/categories/")) {
 		throw new Error("sitemap missing category term URLs");
 	}
 
 	console.log("\n=== Joint preview checks passed (build artifacts) ===");
-	console.log(
-		"Swup locale switch: not automated in this script (see docs/issue-92-joint-acceptance.md).",
-	);
 }
 
 main().catch((err) => {

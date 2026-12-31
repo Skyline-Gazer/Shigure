@@ -4,18 +4,33 @@ import { spawnSync } from "node:child_process";
 import { afterEach, describe, expect, it } from "vitest";
 
 const REPO_ROOT = path.resolve(import.meta.dirname, "..");
-const FIXTURE_REL = "content/posts/_samples/wp05-fixtures";
+const FIXTURE_SITE = path.join(REPO_ROOT, "tests/fixtures/new-post-site");
+const POSTS = path.join(FIXTURE_SITE, "content/posts");
+const STABLE_IDS_PATH = path.join(
+	FIXTURE_SITE,
+	"data/article-stable-ids.yaml",
+);
+/** Committed fixture baseline — restored after each test. */
+const STABLE_IDS_BASELINE = `groups:
+  _samples/wp05-fixtures/exists: f34110f9-fb95-4f70-b262-85cdc031e2c6
+  _samples/wp05-fixtures/post-colon-title: 8e60a514-2c13-41e1-9006-3415ee847f92
+  "post: colon title": 545d772f-c6a7-4919-96c2-f1fa2f249ced
+`;
 
 function runNewPost(args: string[]) {
 	return spawnSync("node", ["scripts/new-post.js", ...args], {
 		cwd: REPO_ROOT,
 		encoding: "utf8",
+		env: {
+			...process.env,
+			SHIGURE_SITE_ROOT: FIXTURE_SITE,
+		},
 	});
 }
 
-async function removeIfExists(rel: string) {
+async function removeIfExists(abs: string) {
 	try {
-		await fs.rm(path.join(REPO_ROOT, rel), { force: true });
+		await fs.rm(abs, { force: true });
 	} catch {
 		// ignore
 	}
@@ -26,9 +41,10 @@ describe("new-post.js", () => {
 
 	afterEach(async () => {
 		while (created.length > 0) {
-			const rel = created.pop();
-			if (rel) await removeIfExists(rel);
+			const abs = created.pop();
+			if (abs) await removeIfExists(abs);
 		}
+		await fs.writeFile(STABLE_IDS_PATH, STABLE_IDS_BASELINE, "utf8");
 	});
 
 	it("refuses path traversal", () => {
@@ -38,25 +54,36 @@ describe("new-post.js", () => {
 	});
 
 	it("does not overwrite an existing file", async () => {
-		const rel = `${FIXTURE_REL}/exists.md`;
-		const full = path.join(REPO_ROOT, rel);
-		await fs.mkdir(path.dirname(full), { recursive: true });
+		const relDir = path.join(POSTS, "_samples/wp05-fixtures");
+		const full = path.join(relDir, "exists.md");
+		await fs.mkdir(relDir, { recursive: true });
 		await fs.writeFile(full, "keep\n", "utf8");
-		created.push(rel);
-		const result = runNewPost([rel.replace(/^content\/posts\//, "")]);
+		created.push(full);
+		const result = runNewPost(["_samples/wp05-fixtures/exists.md"]);
 		expect(result.status).not.toBe(0);
 		const body = await fs.readFile(full, "utf8");
 		expect(body).toBe("keep\n");
 	});
 
 	it("YAML-encodes titles with special characters", async () => {
-		const name = `${FIXTURE_REL}/post-colon-title.md`;
-		created.push(name);
-		const arg = name.replace(/^content\/posts\//, "");
-		const result = runNewPost([arg]);
+		const full = path.join(POSTS, "post: colon title.md");
+		await removeIfExists(full);
+		created.push(full);
+		const result = runNewPost(["post: colon title"]);
 		expect(result.status).toBe(0);
-		const body = await fs.readFile(path.join(REPO_ROOT, name), "utf8");
+		const body = await fs.readFile(full, "utf8");
 		expect(body).toMatch(/^title: /m);
 		expect(body).not.toMatch(/^title: post:/m);
+	});
+
+	it("writes published as an unquoted YAML date", async () => {
+		const full = path.join(POSTS, "accept-probe.md");
+		await removeIfExists(full);
+		created.push(full);
+		const result = runNewPost(["accept-probe"]);
+		expect(result.status).toBe(0);
+		const body = await fs.readFile(full, "utf8");
+		expect(body).toMatch(/^published: \d{4}-\d{2}-\d{2}\s*$/m);
+		expect(body).not.toMatch(/^published: ['"]/m);
 	});
 });
