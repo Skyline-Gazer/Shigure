@@ -7,11 +7,31 @@ mkdir -p "$site"/{config,data,content/posts,content/spec,public}
 printf '%s\n' 'groups:' '  standalone: 5c28a7f8-02cc-4bd9-a0d1-dac783829002' > "$site/data/article-stable-ids.yaml"
 echo '# About this garden' > "$site/content/spec/about.md"
 echo '# Friends' > "$site/content/spec/friends.md"
-sed 's/^title: .*/title: Independent Garden/' config/site.yaml > "$site/config/site.yaml"
-cp config/profile.yaml "$site/config/"
+sed -e 's/^title: .*/title: Independent Garden/' \
+	-e 's/^  bangumi: false$/  bangumi: true/' \
+	exampleSite/config/site.yaml > "$site/config/site.yaml"
+cp exampleSite/config/profile.yaml "$site/config/"
 printf '%s\n' '---' 'title: Standalone Article' 'published: 2025-01-01' 'slug: standalone' '---' 'Standalone body' > "$site/content/posts/standalone.md"
 echo independent > "$site/public/site-test.txt"
-cp docs/theme.example.yaml "$site/config/theme.yaml"
+# Temporary fixture overrides on top of exampleSite's standalone theme config.
+awk '
+	/^site:$/ {
+		print
+		print "  bangumi: { userId: \"123456\" }"
+		next
+	}
+	/^comments:$/ {
+		print
+		print "  disqus: { shortname: garden-example }"
+		next
+	}
+	{ print }
+' exampleSite/config/theme.yaml |
+	sed -e 's/hue: 200/hue: 215/' \
+		-e 's/postsPerPage: 10/postsPerPage: 8/' \
+		-e 's#/banner.svg#/garden.svg#g' \
+		-e 's/title: My Garden/title: GardenHome/' \
+		> "$site/config/theme.yaml"
 echo '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>' > "$site/public/garden.svg"
 node scripts/prepare-site.mjs "$site"
 node scripts/prepare-site.mjs "$site"
@@ -31,7 +51,7 @@ echo 'site: { bangumi: { userID: bad } }' > config/theme.yaml
 if node scripts/compile-theme.mjs > error.log 2>&1; then exit 1; fi
 grep -q userID error.log || { cat error.log; exit 1; }
 mv valid.yaml config/theme.yaml
-SITE_URL=https://garden.example pnpm build
+BANGUMI_USER_ID=123456 SITE_URL=https://garden.example pnpm build
 pnpm exec tsx -e '
 import { commentConfig, displaySettingsConfig, siteConfig } from "./src/config";
 import assert from "node:assert/strict";
