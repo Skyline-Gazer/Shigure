@@ -249,7 +249,7 @@ export const siteConfig: SiteConfig = {
 
 	// ── Anime API Gateway（/agw，Cloudflare R2 + Cache API）──────────────────
 	animeGateway: {
-		// 启用后：动态 Bangumi 页走同源 /agw/bgm；定时同步写入 ANIME_CACHE（见 Firefly-Docs）
+		// 启用后：动态 Bangumi 页走同源 /agw/bgm；定时同步写入 ANIME_CACHE
 		enabled: true,
 		syncIntervalHours: 24,
 	},

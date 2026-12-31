@@ -1,0 +1,21 @@
+# Example site identity — edit on your own fork or standalone site.
+title: Shigure Demo
+subtitle: ""
+description: Official example site for the Shigure blog theme.
+keywords:
+  - Shigure
+  - Astro
+  - blog
+lang: zh_CN
+siteStartDate: "2025-01-01"
+timezone: Asia/Shanghai
+
+navbar:
+  title: Shigure Demo
+
+pages:
+  friends: false
+  projects: true
+  bangumi: false
+  mal: false
+  sponsor: false

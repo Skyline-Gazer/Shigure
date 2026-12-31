@@ -1,11 +1,12 @@
 # build output
 dist/
+exampleSite/.shigure/
 .optional-pages-staging/
 playwright-report/
 test-results/
 
 # Generated export acceptance fixtures (#94)
-fixtures/export-preview/
+tests/fixtures/export-preview/
 
 
 # generated types

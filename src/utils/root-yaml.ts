@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { z } from "astro/zod";
 import { parse } from "yaml";
-import { resolveRepoRoot } from "./repo-root";
+import { resolveSiteOverlayRoot } from "./resolve-site-overlay";
 
 /**
  * Load a YAML file relative to the repository root and validate with Zod.
@@ -12,7 +12,7 @@ export function loadRootYaml<T>(
 	relativePath: string,
 	schema: z.ZodType<T>,
 ): T | undefined {
-	const fullPath = join(resolveRepoRoot(), relativePath);
+	const fullPath = join(resolveSiteOverlayRoot(), relativePath);
 	if (!existsSync(fullPath)) {
 		return undefined;
 	}

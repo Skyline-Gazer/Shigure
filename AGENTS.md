@@ -2,20 +2,20 @@
 
 ## Project Structure & Module Organization
 
-Firefly is an Astro 7 site with Svelte islands and TypeScript configuration. Main source code lives in `src/`: routes in `src/pages`, layouts in `src/layouts`, reusable UI in `src/components`, styles in `src/styles`, content in `src/content`, helpers in `src/utils`, and Markdown/HTML plugins in `src/plugins`. Site configuration is split across `src/config` with matching type definitions in `src/types`; prefer imports from `@/config` when available. Static files served directly belong in `public`, source-managed images in `src/assets`, docs in `docs` and `Firefly-Docs`, and automation in `scripts`.
+Shigure is an Astro 7 theme with Svelte islands and TypeScript configuration. Theme source lives in `src/` (routes, layouts, components, plugins, `src/config`), plus `modules/` and `worker/` for gateways. **Site content** for development and CI belongs in `exampleSite/` (config, content, data, public); the prepared build tree is `exampleSite/.shigure/`. Shared site commands are in `scripts/site/`. Test-only markdown fixtures are under `tests/fixtures/`.
 
 ## Build, Test, and Development Commands
 
 Use `pnpm`; the `preinstall` script enforces it.
 
-- `pnpm dev` or `pnpm start`: run the local Astro dev server.
-- `pnpm check`: run Astro diagnostics.
+- `pnpm dev` or `pnpm start`: prepare `exampleSite` and run Astro in `exampleSite/.shigure/`.
+- `pnpm check`: Astro diagnostics on the prepared example site.
 - `pnpm type-check`: run TypeScript with `--noEmit`.
 - `pnpm format`: format `src` with Biome.
 - `pnpm lint`: run Biome checks and safe fixes on `src` and `scripts`.
 - `pnpm test`: run Vitest (`modules/github-card/server`, `modules/anime/server`, `src/i18n`, `src/utils`).
 - `pnpm test:ghc` / `pnpm test:agw`: targeted gateway test suites.
-- `pnpm build`: GHC/AGW manifests, GitHub card data, LQIPs, Astro build, Cloudflare routes, font subsets, inline minify, Pagefind (see `package.json`).
+- `SITE_URL=… pnpm build`: full pipeline via `exampleSite/.shigure/` (`build:theme` in `package.json`).
 - `pnpm preview`: preview the production build locally.
 - `pnpm new-post`: scaffold a new content post.
 

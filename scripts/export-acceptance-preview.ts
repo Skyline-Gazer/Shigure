@@ -9,7 +9,9 @@ import {
 	sitemapIndexesMarkdownMirrors,
 } from "../src/utils/export-acceptance-checks.ts";
 
-const root = process.cwd();
+const themeRoot = process.cwd();
+const exampleSite = path.join(themeRoot, "exampleSite");
+const distRoot = path.join(exampleSite, ".shigure", "dist");
 const ZH_ONLY_TITLE = "ZH only export group";
 
 const env = {
@@ -17,14 +19,16 @@ const env = {
 	EXPORT_LOADER_INCLUDE_EXPORT_PREVIEW: "1",
 	EXPORT_POSTS_ONLY_PREVIEW: "1",
 	JOINT_LOADER_INCLUDE_JOINT_PREVIEW: "0",
+	SHIGURE_SITE_ROOT: exampleSite,
+	SITE_URL: process.env.SITE_URL ?? "https://example.com",
 };
 
 function run(cmd: string) {
-	execSync(cmd, { cwd: root, env, stdio: "inherit" });
+	execSync(cmd, { cwd: themeRoot, env, stdio: "inherit" });
 }
 
 async function readText(rel: string) {
-	return fs.readFile(path.join(root, rel), "utf8");
+	return fs.readFile(path.join(distRoot, rel.replace(/^dist\//, "")), "utf8");
 }
 
 async function readOptional(rel: string): Promise<string | null> {
@@ -36,7 +40,7 @@ async function readOptional(rel: string): Promise<string | null> {
 }
 
 async function assertPagefindExcludesMdMirrors() {
-	const pagefindDir = path.join(root, "dist/pagefind");
+	const pagefindDir = path.join(distRoot, "pagefind");
 	let pagefindMeta = "";
 	try {
 		pagefindMeta = await fs.readFile(
@@ -81,8 +85,7 @@ async function main() {
 	console.log("=== Export / LLM / Markdown acceptance (#94 WP01–03) ===\n");
 	run("npx tsx scripts/ensure-export-preview-fixtures.ts");
 	run("npx tsx scripts/validate-content.ts");
-	run("npx astro build --force");
-	run("npx tsx scripts/run-pagefind.ts");
+	run("node scripts/site/build.mjs");
 
 	const llms = await readText("dist/llms.txt");
 	const bulkCount = countExportPostRefs(llms);

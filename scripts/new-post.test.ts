@@ -4,18 +4,23 @@ import { spawnSync } from "node:child_process";
 import { afterEach, describe, expect, it } from "vitest";
 
 const REPO_ROOT = path.resolve(import.meta.dirname, "..");
-const FIXTURE_REL = "content/posts/_samples/wp05-fixtures";
+const FIXTURE_SITE = path.join(REPO_ROOT, "tests/fixtures/new-post-site");
+const POSTS = path.join(FIXTURE_SITE, "content/posts");
 
 function runNewPost(args: string[]) {
 	return spawnSync("node", ["scripts/new-post.js", ...args], {
 		cwd: REPO_ROOT,
 		encoding: "utf8",
+		env: {
+			...process.env,
+			SHIGURE_SITE_ROOT: FIXTURE_SITE,
+		},
 	});
 }
 
-async function removeIfExists(rel: string) {
+async function removeIfExists(abs: string) {
 	try {
-		await fs.rm(path.join(REPO_ROOT, rel), { force: true });
+		await fs.rm(abs, { force: true });
 	} catch {
 		// ignore
 	}
@@ -26,8 +31,8 @@ describe("new-post.js", () => {
 
 	afterEach(async () => {
 		while (created.length > 0) {
-			const rel = created.pop();
-			if (rel) await removeIfExists(rel);
+			const abs = created.pop();
+			if (abs) await removeIfExists(abs);
 		}
 	});
 
@@ -38,24 +43,24 @@ describe("new-post.js", () => {
 	});
 
 	it("does not overwrite an existing file", async () => {
-		const rel = `${FIXTURE_REL}/exists.md`;
-		const full = path.join(REPO_ROOT, rel);
-		await fs.mkdir(path.dirname(full), { recursive: true });
+		const relDir = path.join(POSTS, "_samples/wp05-fixtures");
+		const full = path.join(relDir, "exists.md");
+		await fs.mkdir(relDir, { recursive: true });
 		await fs.writeFile(full, "keep\n", "utf8");
-		created.push(rel);
-		const result = runNewPost([rel.replace(/^content\/posts\//, "")]);
+		created.push(full);
+		const result = runNewPost(["_samples/wp05-fixtures/exists.md"]);
 		expect(result.status).not.toBe(0);
 		const body = await fs.readFile(full, "utf8");
 		expect(body).toBe("keep\n");
 	});
 
 	it("YAML-encodes titles with special characters", async () => {
-		const name = `${FIXTURE_REL}/post-colon-title.md`;
-		created.push(name);
-		const arg = name.replace(/^content\/posts\//, "");
-		const result = runNewPost([arg]);
+		const full = path.join(POSTS, "post: colon title.md");
+		await removeIfExists(full);
+		created.push(full);
+		const result = runNewPost(["post: colon title"]);
 		expect(result.status).toBe(0);
-		const body = await fs.readFile(path.join(REPO_ROOT, name), "utf8");
+		const body = await fs.readFile(full, "utf8");
 		expect(body).toMatch(/^title: /m);
 		expect(body).not.toMatch(/^title: post:/m);
 	});

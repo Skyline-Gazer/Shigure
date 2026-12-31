@@ -22,7 +22,7 @@ rm -f "$site/public/stale.txt"
 node scripts/prepare-site.mjs "$site"
 test ! -e "$site/.shigure/public/stale.txt"
 cd "$site/.shigure"
-test ! -e content/posts/firefly.md
+test ! -e content/posts/markdown-extended.md
 test ! -e wrangler.jsonc
 test ! -e wrangler.preview.jsonc
 pnpm install --frozen-lockfile

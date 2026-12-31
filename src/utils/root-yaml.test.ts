@@ -6,12 +6,12 @@ import { siteYamlSchema } from "./root-config-schemas";
 import { loadRootYaml } from "./root-yaml";
 
 describe("loadRootYaml", () => {
-	const fixtureDir = join(resolveRepoRoot(), "config");
+	const fixtureDir = join(resolveRepoRoot(), "exampleSite/config");
 
-	it("parses committed config/site.yaml", () => {
+	it("parses committed exampleSite/config/site.yaml", () => {
 		const data = loadRootYaml("config/site.yaml", siteYamlSchema);
-		expect(data?.title).toBe("Shigure");
-		expect(data?.pages?.bangumi).toBe(true);
+		expect(data?.title).toBe("Shigure Demo");
+		expect(data?.pages?.bangumi).toBe(false);
 	});
 
 	it("returns undefined for a missing file", () => {
