@@ -47,6 +47,7 @@ interface Props {
 		page: number;
 		localeMaxPages: Record<string, number>;
 	};
+	articleTranslations?: Record<string, string>;
 	showPostListSort?: boolean;
 	postListSort?: PostListSortMode;
 	postListLocalePrefix?: string;
@@ -72,6 +73,7 @@ const {
 	heading,
 	hreflangAlternates,
 	taxonomyNavContext,
+	articleTranslations,
 	showPostListSort,
 	postListSort = "published",
 	postListLocalePrefix = "",
@@ -107,7 +109,12 @@ const {
 <Layout title={title} description={description} lang={lang} setOGTypeArticle={setOGTypeArticle} postSlug={postSlug} postCoverImage={postCoverImage} ogImageWidth={ogImageWidth} ogImageHeight={ogImageHeight} ogImageAlt={ogImageAlt} hasWallpaper={hasWallpaper} hreflangAlternates={hreflangAlternates}>
 
 <slot slot="head" name="head" />
-<HeaderTopRow navbarMode={navbarMode} navbarWidthFull={navbarWidthFull} />
+<HeaderTopRow
+    navbarMode={navbarMode}
+    navbarWidthFull={navbarWidthFull}
+    articleTranslations={articleTranslations}
+    taxonomyNavContext={taxonomyNavContext}
+/>
 
 <WallpaperSection state={banner} backgroundImages={backgroundImages} title={title} bannerPostMeta={bannerPostMeta} />
 
@@ -168,6 +175,13 @@ const {
                                 ),
                             }
                         : {})}
+                    {...(articleTranslations
+                        ? {
+                                "data-article-translations": JSON.stringify(
+                                    articleTranslations,
+                                ),
+                            }
+                        : {})}
                 >
                 {/* 为每个页面提供一个隐藏的h1标题，用于SEO和可访问性 */}
                 <h1 class="sr-only">{heading || title}</h1>
@@ -206,7 +220,11 @@ const {
 <FloatingControls headings={headings} />
 
 <!-- 移动端导航抽屉：渲染为 <body> 直系子元素，脱离导航栏的 transform 包含块才能铺满视口 -->
-<NavMenuPanel links={resolveNavMenuLinks()} />
+<NavMenuPanel
+    links={resolveNavMenuLinks()}
+    articleTranslations={articleTranslations}
+    taxonomyNavContext={taxonomyNavContext}
+/>
 
 <!--
     触屏设备上让代码块的复制按钮默认隐藏，点一下代码块才显形。

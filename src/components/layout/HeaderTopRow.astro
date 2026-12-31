@@ -5,9 +5,25 @@ import type { NavbarMode } from "@/types/siteConfig";
 interface Props {
 	navbarMode: NavbarMode;
 	navbarWidthFull: boolean;
+	currentLanguage?: string;
+	languageItems?: { locale: string; href: string }[];
+	articleTranslations?: Record<string, string>;
+	taxonomyNavContext?: {
+		kind: string;
+		slug: string;
+		page: number;
+		localeMaxPages: Record<string, number>;
+	};
 }
 
-const { navbarMode, navbarWidthFull } = Astro.props;
+const {
+	navbarMode,
+	navbarWidthFull,
+	currentLanguage,
+	languageItems,
+	articleTranslations,
+	taxonomyNavContext,
+} = Astro.props;
 const isFixedNavbar = navbarMode !== "static";
 ---
 
@@ -27,6 +43,11 @@ const isFixedNavbar = navbarMode !== "static";
             navbarMode === "static" ? "sticky top-0" : "",
         ]}
     >
-        <Navbar></Navbar>
+        <Navbar
+            currentLanguage={currentLanguage}
+            languageItems={languageItems}
+            articleTranslations={articleTranslations}
+            taxonomyNavContext={taxonomyNavContext}
+        ></Navbar>
     </div>
 </div>
