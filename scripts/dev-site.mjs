@@ -1,11 +1,23 @@
 import { execFileSync, spawn } from "node:child_process";
 import { once } from "node:events";
-import { existsSync, readFileSync, unlinkSync, watch } from "node:fs";
+import { existsSync, watch } from "node:fs";
 import { createRequire } from "node:module";
 import net from "node:net";
 import { dirname, join } from "node:path";
 
-import { relSitePath, syncPreparedSite } from "./standalone-site.mjs";
+import {
+	cleanupOwnedDevLock,
+	ensureDevLockAvailable,
+	isProcessAlive,
+	liveLockRefusal,
+	readDevLockFile,
+	recoverDeadDevLock,
+} from "./dev-lock.mjs";
+import {
+	relSitePath,
+	resolveSitePaths,
+	syncPreparedSite,
+} from "./standalone-site.mjs";
 
 const [siteRoot] = process.argv.slice(2);
 if (!siteRoot || process.argv.length !== 3) {
@@ -20,12 +32,12 @@ if (envPort != null && (!Number.isInteger(envPort) || envPort <= 0)) {
 	throw new Error("PORT must be a positive integer");
 }
 
-const { output, hasThemeYaml } = syncPreparedSite(siteRoot);
+const { output } = resolveSitePaths(siteRoot);
 const devLockPath = join(output, ".astro", "dev.json");
 
-/** Match Astro lockfile's Astro CLI detection (published entry / package-manager shims). */
-const ASTRO_COMMAND_PATTERN =
-	/(?:^|[\\/\s"'])(?:astro[\\/]bin[\\/]astro\.mjs|\.bin[\\/]astro(?:\.cmd)?)(?=$|[\s"'])/i;
+// Refuse live/ambiguous locks and recover dead ones before touching .shigure.
+ensureDevLockAvailable(devLockPath);
+let { hasThemeYaml } = syncPreparedSite(siteRoot);
 
 if (!existsSync(join(output, "node_modules"))) {
 	execFileSync("pnpm", ["install", "--frozen-lockfile"], {
@@ -36,10 +48,9 @@ if (!existsSync(join(output, "node_modules"))) {
 
 let devChild = null;
 let shuttingDown = false;
-let devReady = false;
 let syncTimer = null;
-let compileTimer = null;
-let restartTimer = null;
+let reloadTimer = null;
+let reloadNeedsCompile = false;
 let clearDevPromise = null;
 /** Port bound by this dev-site session (from env or Astro dev lock). */
 let sessionPort = envPort;
@@ -47,8 +58,11 @@ let sessionPort = envPort;
 let lifecycle = Promise.resolve();
 /** Accumulated overlay paths for debounced watchers. */
 const pendingSyncOnlyPaths = new Set();
-const pendingCompilePaths = new Set();
-const pendingRestartPaths = new Set();
+const pendingReloadPaths = new Set();
+
+function delay(ms) {
+	return new Promise((resolve) => setTimeout(resolve, ms));
+}
 
 function resolveAstroCli() {
 	const require = createRequire(join(output, "package.json"));
@@ -56,67 +70,18 @@ function resolveAstroCli() {
 	return join(dirname(pkgPath), "bin", "astro.mjs");
 }
 
-function readPreparedDevLock() {
-	if (!existsSync(devLockPath)) return null;
-	try {
-		const data = JSON.parse(readFileSync(devLockPath, "utf8"));
-		if (typeof data.pid !== "number" || typeof data.port !== "number") {
-			return null;
-		}
-		return data;
-	} catch {
-		return null;
-	}
-}
-
-function isProcessAlive(pid) {
-	if (pid === process.pid) return false;
-	try {
-		process.kill(pid, 0);
-		return true;
-	} catch (err) {
-		return err?.code === "EPERM";
-	}
-}
-
-function isAstroProcess(pid) {
-	if (process.platform === "win32") return false;
-	try {
-		const cmdline =
-			process.platform === "linux"
-				? readFileSync(`/proc/${pid}/cmdline`, "utf8").replace(/\0/g, " ")
-				: execFileSync("ps", ["-p", String(pid), "-o", "command="], {
-						encoding: "utf8",
-					});
-		return ASTRO_COMMAND_PATTERN.test(cmdline);
-	} catch {
-		return false;
-	}
-}
-
-async function stopOwnedDevProcess(pid) {
-	try {
-		process.kill(pid, "SIGTERM");
-	} catch (err) {
-		if (err?.code === "EPERM") {
-			throw new Error(
-				`Cannot stop the dev server (pid ${pid}): permission denied`,
-			);
-		}
-		return;
-	}
-	const deadline = Date.now() + 5000;
-	while (Date.now() < deadline) {
-		if (!isProcessAlive(pid)) break;
-		await new Promise((resolve) => setTimeout(resolve, 100));
-	}
-	if (isProcessAlive(pid)) {
-		try {
-			process.kill(pid, "SIGKILL");
-		} catch {
-			// already exited
-		}
-		await new Promise((resolve) => setTimeout(resolve, 300));
+async function stopOwnedChildProcess(child, initialSignal = "SIGINT") {
+	if (!child?.pid) return;
+	const signals =
+		initialSignal === "SIGTERM"
+			? ["SIGTERM", "SIGKILL"]
+			: ["SIGINT", "SIGTERM", "SIGKILL"];
+	const timeouts =
+		initialSignal === "SIGTERM" ? [5000, 2000] : [5000, 5000, 2000];
+	for (let i = 0; i < signals.length; i++) {
+		if (child.exitCode !== null || child.signalCode !== null) break;
+		killProcessTree(child, signals[i]);
+		await waitForChildExit(child, timeouts[i]);
 	}
 }
 
@@ -141,10 +106,8 @@ function killProcessTree(child, signal = "SIGTERM") {
 }
 
 async function waitForChildExit(child, ms) {
-	await Promise.race([
-		once(child, "exit"),
-		new Promise((resolve) => setTimeout(resolve, ms)),
-	]);
+	if (child.exitCode !== null || child.signalCode !== null) return;
+	await Promise.race([once(child, "exit"), delay(ms)]);
 }
 
 function portFree(port, host = "127.0.0.1") {
@@ -163,7 +126,7 @@ async function waitForPortFree(port, timeoutMs = 20_000) {
 	const start = Date.now();
 	while (Date.now() - start < timeoutMs) {
 		if (await portFree(port)) return;
-		await new Promise((resolve) => setTimeout(resolve, 200));
+		await delay(200);
 	}
 	throw new Error(`Port ${port} is still in use after stopping the dev server`);
 }
@@ -177,66 +140,61 @@ function astroDevArgs() {
 	return args;
 }
 
-async function waitForDevLock(child, timeoutMs = 120_000) {
+async function waitForDevLock(child, getSpawnError, timeoutMs = 120_000) {
 	const start = Date.now();
 	while (Date.now() - start < timeoutMs) {
+		const spawnError = getSpawnError?.();
+		if (spawnError) throw spawnError;
 		if (child.exitCode !== null || child.signalCode !== null) {
 			throw new Error("Astro exited before the dev server was ready");
 		}
-		if (existsSync(devLockPath)) {
-			try {
-				const data = JSON.parse(readFileSync(devLockPath, "utf8"));
-				if (
-					typeof data.pid === "number" &&
-					typeof data.port === "number" &&
-					data.pid === child.pid &&
-					isProcessAlive(data.pid)
-				) {
-					return data.port;
+		const snapshot = readDevLockFile(devLockPath);
+		if (snapshot?.data) {
+			const { pid, port } = snapshot.data;
+			if (pid === child.pid) {
+				if (isProcessAlive(pid)) return port;
+			} else if (isProcessAlive(pid)) {
+				throw new Error(liveLockRefusal(devLockPath, pid, port));
+			} else {
+				const recovered = recoverDeadDevLock(devLockPath);
+				if (recovered.state === "live") {
+					throw new Error(
+						liveLockRefusal(
+							devLockPath,
+							recovered.pid,
+							recovered.port,
+						),
+					);
 				}
-			} catch {
-				// stale or partial write
 			}
 		}
-		await new Promise((resolve) => setTimeout(resolve, 100));
+		await delay(100);
 	}
 	throw new Error("Timed out waiting for Astro dev lock");
 }
 
-async function stopStaleOwnedDevServer() {
-	const data = readPreparedDevLock();
-	if (!data) return;
-	if (!isProcessAlive(data.pid)) return;
-	if (!isAstroProcess(data.pid)) return;
-	await stopOwnedDevProcess(data.pid);
-	if (!isProcessAlive(data.pid)) {
-		try {
-			unlinkSync(devLockPath);
-		} catch {
-			// lock already removed by the process
-		}
+function cleanupLockForChild(pid) {
+	try {
+		cleanupOwnedDevLock(devLockPath, pid);
+	} catch (error) {
+		console.error(error instanceof Error ? error.message : error);
 	}
 }
 
-async function clearDevChild() {
-	if (!devChild) return;
+async function clearDevChild(initialSignal = "SIGINT") {
 	if (clearDevPromise) {
 		await clearDevPromise;
-		return;
+		if (!devChild) return;
 	}
+	if (!devChild) return;
 	clearDevPromise = (async () => {
 		const child = devChild;
 		devChild = null;
 		child.removeAllListeners();
-		killProcessTree(child, "SIGINT");
-		await waitForChildExit(child, 5000);
-		if (child.exitCode === null && child.signalCode === null) {
-			killProcessTree(child, "SIGTERM");
-			await waitForChildExit(child, 5000);
-		}
-		if (child.exitCode === null && child.signalCode === null) {
-			killProcessTree(child, "SIGKILL");
-			await waitForChildExit(child, 2000);
+		const pid = child.pid;
+		if (pid) {
+			await stopOwnedChildProcess(child, initialSignal);
+			cleanupLockForChild(pid);
 		}
 		if (sessionPort != null) {
 			await waitForPortFree(sessionPort);
@@ -257,7 +215,7 @@ function compileTheme() {
 async function startDev() {
 	if (shuttingDown) return;
 	await clearDevChild();
-	await stopStaleOwnedDevServer();
+	ensureDevLockAvailable(devLockPath);
 	if (sessionPort != null && !(await portFree(sessionPort))) {
 		throw new Error(
 			`Port ${sessionPort} is in use and cannot be used for this dev session`,
@@ -266,7 +224,12 @@ async function startDev() {
 	if (hasThemeYaml) {
 		compileTheme();
 	}
+	ensureDevLockAvailable(devLockPath);
+	if (shuttingDown) return;
+
 	const astroCli = resolveAstroCli();
+	let spawnError = null;
+	let started = false;
 	const child = spawn(process.execPath, [astroCli, ...astroDevArgs()], {
 		cwd: output,
 		stdio: "inherit",
@@ -275,22 +238,33 @@ async function startDev() {
 		env: { ...process.env, ASTRO_DEV_BACKGROUND: "0" },
 	});
 	devChild = child;
+	child.on("error", (error) => {
+		spawnError = error;
+	});
 	child.on("exit", (code, signal) => {
-		if (devChild === child) {
-			devChild = null;
-		}
+		if (devChild === child) devChild = null;
+		cleanupLockForChild(child.pid);
 		if (shuttingDown) return;
-		if (signal === "SIGTERM" || signal === "SIGINT") return;
-		process.exit(code ?? 1);
+		if (!started) return;
+		const exitCode =
+			code ?? (signal === "SIGINT" || signal === "SIGTERM" ? 0 : 1);
+		finalizeExit(exitCode);
 	});
 	try {
-		const boundPort = await waitForDevLock(child);
+		const boundPort = await waitForDevLock(
+			child,
+			() => spawnError,
+		);
+		started = true;
+		if (shuttingDown) {
+			await clearDevChild("SIGTERM");
+			return;
+		}
 		if (envPort == null) {
 			sessionPort = boundPort;
 		} else if (boundPort !== envPort) {
 			console.warn(`Astro bound port ${boundPort}, expected PORT=${envPort}`);
 		}
-		devReady = true;
 	} catch (error) {
 		await clearDevChild();
 		throw error;
@@ -300,39 +274,40 @@ async function startDev() {
 function enqueueLifecycle(fn) {
 	lifecycle = lifecycle.then(fn).catch((error) => {
 		console.error(error instanceof Error ? error.message : error);
-		if (!devReady && !shuttingDown) {
-			process.exit(1);
+		if (!shuttingDown) {
+			finalizeExit(1);
 		}
 	});
 	return lifecycle;
 }
 
-function restartAlreadyScheduled() {
-	return compileTimer != null || restartTimer != null;
+function cancelSyncTimer() {
+	if (syncTimer != null) {
+		clearTimeout(syncTimer);
+		syncTimer = null;
+	}
 }
 
-function mergeSyncOnlyIntoRestartTargets() {
-	if (!pendingSyncOnlyPaths.size) return;
-	for (const rel of pendingSyncOnlyPaths) {
-		if (compileTimer != null) pendingCompilePaths.add(rel);
-		if (restartTimer != null) pendingRestartPaths.add(rel);
-	}
+function moveSyncOnlyIntoReload() {
+	for (const rel of pendingSyncOnlyPaths) pendingReloadPaths.add(rel);
 	pendingSyncOnlyPaths.clear();
-	clearTimeout(syncTimer);
-	syncTimer = null;
+	cancelSyncTimer();
 }
 
 function runIncrementalSync(paths) {
-	syncPreparedSite(siteRoot, { overlayPaths: [...paths] });
+	const result = syncPreparedSite(siteRoot, { overlayPaths: [...paths] });
+	if (typeof result.hasThemeYaml === "boolean") {
+		hasThemeYaml = result.hasThemeYaml;
+	}
 }
 
 function scheduleSyncOnly(rel) {
 	pendingSyncOnlyPaths.add(rel);
-	if (restartAlreadyScheduled()) {
-		mergeSyncOnlyIntoRestartTargets();
+	if (reloadTimer != null) {
+		moveSyncOnlyIntoReload();
 		return;
 	}
-	clearTimeout(syncTimer);
+	cancelSyncTimer();
 	syncTimer = setTimeout(() => {
 		const paths = [...pendingSyncOnlyPaths];
 		pendingSyncOnlyPaths.clear();
@@ -344,51 +319,33 @@ function scheduleSyncOnly(rel) {
 	}, 200);
 }
 
-function scheduleCompileTheme(rel) {
-	pendingCompilePaths.add(rel);
-	for (const path of pendingSyncOnlyPaths) pendingCompilePaths.add(path);
-	pendingSyncOnlyPaths.clear();
-	clearTimeout(syncTimer);
-	syncTimer = null;
-	clearTimeout(compileTimer);
-	compileTimer = setTimeout(() => {
-		const paths = [...pendingCompilePaths];
-		pendingCompilePaths.clear();
-		compileTimer = null;
+function scheduleReload(rel, needsCompile) {
+	pendingReloadPaths.add(rel);
+	moveSyncOnlyIntoReload();
+	reloadNeedsCompile = reloadNeedsCompile || needsCompile;
+	if (reloadTimer != null) clearTimeout(reloadTimer);
+	reloadTimer = setTimeout(() => {
+		const paths = [...pendingReloadPaths];
+		pendingReloadPaths.clear();
+		reloadNeedsCompile = false;
+		reloadTimer = null;
+		if (!paths.length) return;
 		enqueueLifecycle(async () => {
 			runIncrementalSync(paths);
 			await startDev();
 		});
-	}, 200);
-}
-
-function scheduleRestart(rel) {
-	pendingRestartPaths.add(rel);
-	for (const path of pendingSyncOnlyPaths) pendingRestartPaths.add(path);
-	pendingSyncOnlyPaths.clear();
-	clearTimeout(syncTimer);
-	syncTimer = null;
-	clearTimeout(restartTimer);
-	restartTimer = setTimeout(() => {
-		const paths = [...pendingRestartPaths];
-		pendingRestartPaths.clear();
-		restartTimer = null;
-		enqueueLifecycle(async () => {
-			runIncrementalSync(paths);
-			await startDev();
-		});
-	}, 250);
+	}, reloadNeedsCompile ? 200 : 250);
 }
 
 function onSiteChange(watchedRoot, filename) {
 	const rel = relSitePath(siteRoot, watchedRoot, filename);
 	if (!rel) return;
 	if (rel === "config/theme.yaml") {
-		scheduleCompileTheme(rel);
+		scheduleReload(rel, true);
 		return;
 	}
 	if (rel.startsWith("config/") || rel.startsWith("data/")) {
-		scheduleRestart(rel);
+		scheduleReload(rel, false);
 		return;
 	}
 	scheduleSyncOnly(rel);
@@ -408,21 +365,42 @@ for (const name of ["config", "content", "data", "public"]) watchDir(name);
 
 const wrangler = join(siteRoot, "wrangler.jsonc");
 if (existsSync(wrangler)) {
-	const watcher = watch(wrangler, () => scheduleRestart("wrangler.jsonc"));
+	const watcher = watch(wrangler, () => scheduleReload("wrangler.jsonc", false));
 	watchers.push(watcher);
 }
 
-function shutdown() {
-	if (shuttingDown) return;
-	shuttingDown = true;
-	clearTimeout(syncTimer);
-	clearTimeout(compileTimer);
-	clearTimeout(restartTimer);
-	for (const watcher of watchers) watcher.close();
-	void clearDevChild().finally(() => process.exit(0));
+function cleanupResources() {
+	if (syncTimer != null) clearTimeout(syncTimer);
+	if (reloadTimer != null) clearTimeout(reloadTimer);
+	syncTimer = null;
+	reloadTimer = null;
+	while (watchers.length > 0) {
+		const watcher = watchers.pop();
+		try {
+			watcher?.close();
+		} catch {
+			// already closed
+		}
+	}
 }
 
-process.on("SIGINT", shutdown);
-process.on("SIGTERM", shutdown);
+function finalizeExit(code) {
+	cleanupResources();
+	process.exit(code);
+}
+
+function shutdown(signal = "SIGINT", exitCode = 0) {
+	if (shuttingDown) return;
+	shuttingDown = true;
+	cleanupResources();
+	void clearDevChild(signal === "SIGTERM" ? "SIGTERM" : "SIGINT")
+		.catch((error) => {
+			console.error(error instanceof Error ? error.message : error);
+		})
+		.finally(() => process.exit(exitCode));
+}
+
+process.on("SIGINT", () => shutdown("SIGINT", 0));
+process.on("SIGTERM", () => shutdown("SIGTERM", 0));
 
 void enqueueLifecycle(() => startDev());

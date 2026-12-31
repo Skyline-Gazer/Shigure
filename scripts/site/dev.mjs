@@ -12,7 +12,11 @@ const child = spawn(process.execPath, [scriptPath, siteRoot], {
 	shell: false,
 });
 
+let childExited = false;
+let spawnFailed = false;
+
 function forwardSignal(signal) {
+	if (childExited || spawnFailed) return;
 	if (child.exitCode !== null || child.signalCode !== null) return;
 	try {
 		child.kill(signal);
@@ -21,18 +25,41 @@ function forwardSignal(signal) {
 	}
 }
 
-process.on("SIGINT", () => forwardSignal("SIGINT"));
-process.on("SIGTERM", () => forwardSignal("SIGTERM"));
+const onSigint = () => forwardSignal("SIGINT");
+const onSigterm = () => forwardSignal("SIGTERM");
+
+function removeSignalHandlers() {
+	process.off("SIGINT", onSigint);
+	process.off("SIGTERM", onSigterm);
+}
+
+process.on("SIGINT", onSigint);
+process.on("SIGTERM", onSigterm);
 
 child.on("exit", (code, signal) => {
+	if (childExited) return;
+	childExited = true;
+	removeSignalHandlers();
 	if (signal) {
-		process.kill(process.pid, signal);
-		return;
+		if (process.platform !== "win32") {
+			try {
+				process.kill(process.pid, signal);
+				return;
+			} catch {
+				// fall through to numeric exit code
+			}
+		}
+		const codeForSignal =
+			signal === "SIGINT" ? 130 : signal === "SIGTERM" ? 143 : 1;
+		process.exit(codeForSignal);
 	}
 	process.exit(code ?? 1);
 });
 
 child.on("error", (error) => {
+	if (spawnFailed) return;
+	spawnFailed = true;
+	removeSignalHandlers();
 	console.error(error.message);
 	process.exit(1);
 });

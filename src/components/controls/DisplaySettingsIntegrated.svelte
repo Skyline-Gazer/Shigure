@@ -1,34 +1,4 @@
 <script lang="ts">
-import { siteConfig as languageConfig } from "@/config/browser";
-import { uiLanguage } from "@/i18n/ui-client";
-import {
-	resolveUiLanguageNavigation,
-	standardUiLanguageKey,
-} from "@/i18n/ui-language";
-import { languages, UI_LANGUAGE_STORAGE_KEY } from "@/i18n/ui-locale-core";
-
-const standard = standardUiLanguageKey();
-const activeLanguage = uiLanguage() || standard;
-let preferredLanguage = $state("");
-onMount(() => {
-	try {
-		preferredLanguage = localStorage.getItem(UI_LANGUAGE_STORAGE_KEY) || "";
-	} catch {}
-});
-
-function chooseLanguage(key: string) {
-	const nav = resolveUiLanguageNavigation(
-		key,
-		location,
-		import.meta.env.BASE_URL,
-	);
-	if (nav.kind === "reload") {
-		location.reload();
-		return;
-	}
-	location.assign(nav.href);
-}
-
 import {
 	WALLPAPER_BANNER,
 	WALLPAPER_FULLSCREEN,
@@ -629,14 +599,6 @@ $effect(() => {
 
 {#if hasAnyContent}
 <div id="display-setting" class="float-panel float-panel-closed absolute transition-all w-80 right-4 px-3 pt-0 pb-3 max-h-[80vh] overflow-y-auto custom-scrollbar" data-floating-panel data-floating-panel-trigger="display-settings-switch" inert aria-hidden="true">
-	<div class="flex flex-wrap gap-2 pt-3 text-sm" role="group" aria-label={i18nClient(I18nKey.displaySettingsLanguage)}>
-		{#each Object.entries(languages) as [key, label]}
-			<button type="button" lang={key} aria-pressed={key === activeLanguage}
-				class="btn-plain rounded-lg px-2 py-1 aria-pressed:font-bold aria-pressed:underline"
-				style:order={key === preferredLanguage ? -1 : 0}
-				onclick={() => chooseLanguage(key)}>{label}</button>
-		{/each}
-	</div>
 	<!-- Tab Bar -->
 	{#if showTabBar}
 	<div class="flex gap-1 border-b border-black/5 dark:border-white/10 pt-3 pb-1 mb-3">

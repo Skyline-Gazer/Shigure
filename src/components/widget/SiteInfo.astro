@@ -173,8 +173,8 @@ const detailItems: {
 ---
 
 {footer ? (
-	<div class="inline-flex items-center gap-x-2">
-		<span class="inline-flex items-center gap-x-2">
+	<div class="inline-flex max-w-full flex-wrap items-center justify-center gap-x-2 gap-y-1 md:flex-nowrap md:justify-start">
+		<span class="inline-flex max-w-full flex-wrap items-center justify-center gap-x-2 gap-y-1 md:flex-nowrap md:justify-start">
 			<a class="link text-(--primary) inline-flex items-center gap-1" target="_blank" href="https://astro.build">
 				<Icon name="simple-icons:astro" aria-hidden="true" /> Astro
 				{astroVersion !== "unknown" && <span class="font-mono">{astroVersion}</span>}
@@ -184,9 +184,9 @@ const detailItems: {
 				<img src={url("favicon/firefly-32.png")} width="14" height="14" alt="" /> Shigure
 				{blogVersion !== "unknown" && <span class="font-mono">{blogVersion}</span>}
 			</a>
-			{commit && <span class="font-mono">@ {commit}</span>}
+			{commit && <span class="font-mono break-all">@ {commit}</span>}
 		</span>
-		<span class="inline-flex items-center gap-x-2">
+		<span class="inline-flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 md:flex-nowrap">
 			<span aria-hidden="true" class="opacity-50">/</span>
 			{buildPlatform === "Vercel" && <Icon name="simple-icons:vercel" aria-hidden="true" />}
 			{buildPlatform}

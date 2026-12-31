@@ -2,16 +2,48 @@
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
 import { Icon } from "astro-icon/components";
+import LanguageMenu from "@/components/common/LanguageMenu.astro";
 import { siteConfig } from "@/config";
+import { languageKey, languages, uiLanguage } from "@/i18n/ui";
+import { buildUiLanguageMenuItems } from "@/i18n/ui-language";
 import type { NavBarLink } from "@/types/config";
 import { url } from "@/utils/url-utils";
 
 interface Props {
 	links: NavBarLink[];
+	articleTranslations?: Record<string, string>;
+	taxonomyNavContext?: {
+		kind: string;
+		slug: string;
+		page: number;
+		localeMaxPages: Record<string, number>;
+	};
 }
 
-const processedLinks = Astro.props.links;
+const {
+	links: processedLinks,
+	articleTranslations,
+	taxonomyNavContext,
+} = Astro.props;
 const navTitle = siteConfig.navbar.title || siteConfig.title;
+const currentLanguage = languageKey(uiLanguage() || siteConfig.lang);
+const uiLocales = Object.keys(languages);
+const languageItems =
+	uiLocales.length > 1
+		? buildUiLanguageMenuItems(
+				uiLocales,
+				{
+					pathname: Astro.url.pathname,
+					search: Astro.url.search,
+					hash: "",
+				},
+				import.meta.env.BASE_URL,
+				{
+					localeMaxPages: taxonomyNavContext?.localeMaxPages,
+					articleTranslations,
+				},
+			)
+		: [];
 ---
 <div id="nav-menu-panel" class:list={["float-panel-closed absolute inset-x-0 z-1100"]} data-floating-panel data-floating-panel-trigger="nav-menu-switch" data-floating-panel-scroll-lock data-floating-panel-close-delay="300" inert aria-hidden="true">
     <!-- 一个滑动容器保证内容、毛玻璃和遮罩边缘处于同一合成坐标系。 -->
@@ -26,6 +58,15 @@ const navTitle = siteConfig.navbar.title || siteConfig.title;
                 <Icon name="material-symbols:close-rounded" class="text-[1.5rem]" />
             </button>
         </header>
+        {languageItems.length > 1 && (
+            <div class="mobile-menu-language">
+                <LanguageMenu
+                    variant="mobile"
+                    current={currentLanguage}
+                    items={languageItems}
+                />
+            </div>
+        )}
         <nav class="mobile-menu-list">
             {processedLinks.map((link, index) => (
                 <div class="mobile-menu-item-root">
@@ -308,6 +349,10 @@ const navTitle = siteConfig.navbar.title || siteConfig.title;
     }
 
     /* ---- 列表 ---- */
+    .mobile-menu-language {
+        flex-shrink: 0;
+        padding: 0 max(12px, env(safe-area-inset-right, 0px)) 6px 12px;
+    }
     .mobile-menu-list {
         flex: 1;
         overflow-y: auto;

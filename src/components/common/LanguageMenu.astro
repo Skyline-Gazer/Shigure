@@ -1,0 +1,624 @@
+---
+import I18nKey from "@i18n/i18nKey";
+import { i18n } from "@i18n/translation";
+import { Icon } from "astro-icon/components";
+import { nativeLanguageName } from "@/i18n/native-language-name";
+import { languageKey, languages } from "@/i18n/ui-locale-core";
+
+interface Props {
+	variant: "article" | "desktop" | "mobile";
+	current: string;
+	items: { locale: string; href: string }[];
+}
+
+const { variant, current, items } = Astro.props;
+
+function normalizeLocale(locale: string): string {
+	return locale.trim().replaceAll("_", "-").toLowerCase();
+}
+
+function sameLocale(a: string, b: string): boolean {
+	const na = normalizeLocale(a);
+	const nb = normalizeLocale(b);
+	if (na === nb) return true;
+	return (
+		Object.hasOwn(languages, na) &&
+		Object.hasOwn(languages, nb) &&
+		languageKey(na) === languageKey(nb)
+	);
+}
+
+const normalizedItems = items.filter(
+	(item, index, all) =>
+		!!item.locale &&
+		all.findIndex((other) => sameLocale(other.locale, item.locale)) === index,
+);
+const currentItem =
+	normalizedItems.find((item) => sameLocale(item.locale, current)) ?? null;
+const currentName = nativeLanguageName(currentItem?.locale || current);
+const otherCount = Math.max(
+	0,
+	normalizedItems.filter((item) => !sameLocale(item.locale, current)).length,
+);
+const languageLabel = i18n(I18nKey.displaySettingsLanguage);
+const triggerLabel = `${languageLabel}: ${currentName}`;
+
+const menuInstanceId = Math.random().toString(36).slice(2, 10);
+const triggerId = `language-menu-${variant}-${menuInstanceId}-switch`;
+const panelId = `${triggerId}-panel`;
+const rootClasses = [
+	"language-menu",
+	`language-menu--${variant}`,
+	variant === "desktop"
+		? "hidden lg:flex relative items-center"
+		: variant === "mobile"
+			? "relative block w-full"
+			: "relative inline-flex text-sm",
+];
+---
+
+{normalizedItems.length > 1 && (
+	<language-menu
+		class:list={rootClasses}
+		data-language-menu={variant}
+		data-variant={variant}
+		data-current={current}
+		data-language-label={languageLabel}
+		data-pagefind-ignore={variant === "article" ? "" : undefined}
+	>
+		<button
+			type="button"
+			id={triggerId}
+			class:list={[
+				"language-menu-trigger btn-plain scale-animation rounded-lg active:scale-90",
+				variant === "desktop"
+					? "h-11 w-11"
+					: variant === "mobile"
+						? "flex h-12 w-full items-center gap-3 rounded-xl px-4 text-left active:scale-[0.98]"
+						: "inline-flex items-center gap-2 rounded-lg px-2.5 py-1.5 font-medium",
+			]}
+			aria-label={triggerLabel}
+			title={triggerLabel}
+			aria-haspopup="menu"
+			aria-controls={panelId}
+			aria-expanded="false"
+			data-language-menu-trigger
+		>
+			<Icon
+				name="material-symbols:language"
+				class={`shrink-0 text-[1.25rem] ${variant === "article" ? "text-[1.15rem]" : ""}`}
+			/>
+			{variant === "desktop" ? null : (
+				<span class="language-menu-current truncate">{currentName}</span>
+			)}
+			{variant === "article" && (
+				<span class="language-menu-count opacity-70"> +{otherCount}</span>
+			)}
+			{variant === "desktop" ? null : (
+				<Icon
+					name="material-symbols:keyboard-arrow-down-rounded"
+					class={`language-menu-chevron shrink-0 text-[1.2rem] transition-transform duration-200 ${variant === "mobile" ? "ml-auto" : ""}`}
+				/>
+			)}
+		</button>
+		<div
+			id={panelId}
+			class="language-menu-panel float-panel"
+			popover="auto"
+			role="menu"
+			aria-labelledby={triggerId}
+			data-language-menu-panel
+		>
+			{normalizedItems.map((item) => {
+				const isCurrent = sameLocale(item.locale, current);
+				return (
+					<a
+						href={item.href}
+						lang={item.locale}
+						hreflang={variant === "article" ? item.locale : undefined}
+						data-no-swup
+						class:list={[
+							"language-menu-option",
+							isCurrent ? "current-theme-btn" : "",
+						]}
+						role="menuitem"
+						aria-current={
+							isCurrent
+								? variant === "article"
+									? "page"
+									: "true"
+								: undefined
+						}
+						data-language-option
+						data-language-menu-item
+						data-locale={item.locale}
+						data-current={isCurrent ? "true" : "false"}
+					>
+						<span class="language-menu-option-label">
+							{nativeLanguageName(item.locale)}
+						</span>
+						<span class="language-menu-option-check" aria-hidden="true">
+							<Icon
+								name="material-symbols:check"
+								class="text-[1.15rem] shrink-0"
+							/>
+						</span>
+					</a>
+				);
+			})}
+		</div>
+	</language-menu>
+)}
+
+<style>
+	.language-menu {
+		position: relative;
+	}
+
+	.language-menu-panel[popover] {
+		position: fixed;
+		inset: auto;
+		margin: 0;
+		padding: 0.5rem;
+		display: none;
+		flex-direction: column;
+		gap: 0.25rem;
+		min-width: 11rem;
+		max-width: min(20rem, calc(100vw - 1rem));
+		max-height: min(70vh, 22rem);
+		overflow-x: hidden;
+		overflow-y: auto;
+		z-index: 1200;
+		border: 1px solid var(--line-divider);
+		border-radius: var(--radius-large);
+		background: var(--card-bg);
+		color: var(--deep-text);
+		box-shadow: var(--shadow-md, 0 10px 30px rgba(0, 0, 0, 0.16));
+	}
+
+	.language-menu-panel[popover]:popover-open,
+	.language-menu-panel[popover][data-fallback-open="true"] {
+		display: flex;
+	}
+
+	.language-menu-option {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+		width: 100%;
+		padding: 0.55rem 0.75rem;
+		border-radius: calc(var(--radius-large) - 0.35rem);
+		color: rgba(0, 0, 0, 0.78);
+		font-size: 0.875rem;
+		font-weight: 500;
+		line-height: 1.25;
+		white-space: nowrap;
+		text-decoration: none;
+		transition:
+			background-color 0.15s ease,
+			color 0.15s ease;
+	}
+
+	:root.dark .language-menu-option {
+		color: rgba(255, 255, 255, 0.8);
+	}
+
+	.language-menu-option:hover,
+	.language-menu-option:focus-visible {
+		background: var(--btn-plain-bg-hover);
+		color: var(--primary);
+		outline-offset: -2px;
+	}
+
+	.language-menu-option[data-current="true"] {
+		background: color-mix(in oklch, var(--primary) 14%, transparent);
+		color: var(--primary);
+		font-weight: 700;
+	}
+
+	.language-menu-option-check {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 1.15rem;
+		height: 1.15rem;
+		flex-shrink: 0;
+		visibility: hidden;
+	}
+
+	.language-menu-option[data-current="true"] .language-menu-option-check {
+		visibility: visible;
+	}
+
+	.language-menu-trigger[aria-expanded="true"] .language-menu-chevron {
+		transform: rotate(180deg);
+	}
+
+	.language-menu-trigger[aria-expanded="true"] {
+		color: var(--primary);
+	}
+</style>
+
+<script>
+	import { nativeLanguageName } from "@/i18n/native-language-name";
+	import { uiLanguage } from "@/i18n/ui-client";
+	import {
+		resolveUiLanguageHref,
+		resolveUiLanguageNavigation,
+		standardUiLanguageKey,
+		writeStoredUiLanguage,
+	} from "@/i18n/ui-language";
+
+	const ARTICLE_PREFERENCE_KEY = "shigure.articleLanguage";
+
+	type PopoverElement = HTMLElement & {
+		showPopover?: () => void;
+		hidePopover?: () => void;
+	};
+
+	function normalizeLocale(locale: string): string {
+		return locale.trim().replaceAll("_", "-").toLowerCase();
+	}
+
+	function sameLocale(a: string, b: string): boolean {
+		return normalizeLocale(a) === normalizeLocale(b);
+	}
+
+	function refreshMenu(root: HTMLElement): void {
+		if (root.dataset.variant === "article") return;
+		const active = uiLanguage() || standardUiLanguageKey();
+		const baseUrl = import.meta.env.BASE_URL;
+		let activeName = nativeLanguageName(active);
+
+		root.dataset.current = active;
+		for (const option of root.querySelectorAll<HTMLAnchorElement>(
+			"[data-language-option]",
+		)) {
+			const locale = option.dataset.locale ?? "";
+			if (!locale) continue;
+
+			const target = resolveUiLanguageHref(locale, location, baseUrl);
+			option.href =
+				target.kind === "assign"
+					? target.href
+					: `${location.pathname}${location.search}${location.hash}`;
+
+			const isCurrent = sameLocale(locale, active);
+			option.dataset.current = String(isCurrent);
+			option.classList.toggle("current-theme-btn", isCurrent);
+			if (isCurrent) {
+				option.setAttribute("aria-current", "true");
+				activeName =
+					option.querySelector(".language-menu-option-label")?.textContent ??
+					nativeLanguageName(locale);
+			} else {
+				option.removeAttribute("aria-current");
+			}
+		}
+
+		const currentLabel = root.querySelector<HTMLElement>(
+			".language-menu-current",
+		);
+		if (currentLabel) currentLabel.textContent = activeName;
+		const trigger = root.querySelector<HTMLElement>(
+			"[data-language-menu-trigger]",
+		);
+		if (trigger) {
+			const languageLabel = root.dataset.languageLabel ?? "";
+			const label = languageLabel ? `${languageLabel}: ${activeName}` : activeName;
+			trigger.setAttribute("aria-label", label);
+			trigger.setAttribute("title", label);
+		}
+	}
+
+	function applyArticlePreference(root: HTMLElement): void {
+		let preferred = "";
+		try {
+			preferred = localStorage.getItem(ARTICLE_PREFERENCE_KEY) || "";
+		} catch {
+			// The menu still works when storage is disabled.
+		}
+		if (!preferred) return;
+		for (const option of root.querySelectorAll<HTMLElement>(
+			"[data-language-option]",
+		)) {
+			option.style.order = sameLocale(option.dataset.locale ?? "", preferred)
+				? "-1"
+				: "";
+		}
+	}
+
+	class LanguageMenuElement extends HTMLElement {
+		private controller?: AbortController;
+		private frame?: number;
+
+		connectedCallback(): void {
+			if (this.controller) return;
+			const variant = this.dataset.variant ?? "desktop";
+			const trigger = this.querySelector<HTMLButtonElement>(
+				"[data-language-menu-trigger]",
+			);
+			const panel = this.querySelector<PopoverElement>(
+				"[data-language-menu-panel]",
+			);
+			if (!trigger || !panel) return;
+
+			const controller = new AbortController();
+			this.controller = controller;
+			const { signal } = controller;
+			const supportsPopover = typeof panel.showPopover === "function";
+			const isOpen = (): boolean =>
+				supportsPopover
+					? panel.matches(":popover-open")
+					: panel.dataset.fallbackOpen === "true";
+			const getItems = (): HTMLElement[] =>
+				Array.from(panel.querySelectorAll<HTMLElement>('[role="menuitem"]'));
+			const setExpanded = (open: boolean): void => {
+				trigger.setAttribute("aria-expanded", String(open));
+			};
+
+			const positionPanel = (): void => {
+				if (!isOpen()) return;
+				const triggerRect = trigger.getBoundingClientRect();
+				const panelRect = panel.getBoundingClientRect();
+				const width = panelRect.width || 220;
+				const height = panelRect.height || 200;
+				const gap = 8;
+				const margin = 8;
+				let left = Math.min(
+					Math.max(triggerRect.right - width, margin),
+					Math.max(margin, window.innerWidth - width - margin),
+				);
+				let top = triggerRect.bottom + gap;
+				if (
+					top + height > window.innerHeight - margin &&
+					triggerRect.top - gap - height >= margin
+				) {
+					top = triggerRect.top - gap - height;
+				}
+				panel.style.top = `${Math.round(Math.max(margin, top))}px`;
+				panel.style.left = `${Math.round(left)}px`;
+				panel.style.right = "auto";
+				panel.style.bottom = "auto";
+			};
+
+			const schedulePosition = (): void => {
+				if (this.frame) cancelAnimationFrame(this.frame);
+				this.frame = requestAnimationFrame(() => {
+					this.frame = undefined;
+					positionPanel();
+				});
+			};
+
+			const openMenu = (focus?: "first" | "last"): void => {
+				if (!isOpen()) {
+					if (supportsPopover) {
+						try {
+							panel.showPopover?.();
+						} catch {
+							panel.dataset.fallbackOpen = "true";
+						}
+					} else {
+						panel.dataset.fallbackOpen = "true";
+					}
+				}
+				if (variant !== "article") refreshMenu(this);
+				setExpanded(true);
+				positionPanel();
+				schedulePosition();
+				const list = focus ? getItems() : [];
+				const item = focus === "last" ? list[list.length - 1] : list[0];
+				item?.focus();
+			};
+
+			const closeMenu = (returnFocus = false): void => {
+				if (supportsPopover) {
+					try {
+						if (panel.matches(":popover-open")) panel.hidePopover?.();
+					} catch {
+						// The browser may already have closed the popover.
+					}
+				}
+				delete panel.dataset.fallbackOpen;
+				setExpanded(false);
+				if (returnFocus) trigger.focus();
+			};
+
+			if (variant === "article") applyArticlePreference(this);
+			else refreshMenu(this);
+
+			panel.addEventListener(
+				"toggle",
+				() => {
+					const open = isOpen();
+					setExpanded(open);
+					if (open) {
+						positionPanel();
+						schedulePosition();
+					} else {
+						delete panel.dataset.fallbackOpen;
+					}
+				},
+				{ signal },
+			);
+
+			trigger.addEventListener(
+				"click",
+				() => {
+					if (isOpen()) closeMenu(false);
+					else openMenu();
+				},
+				{ signal },
+			);
+
+			document.addEventListener(
+				"keydown",
+				(event) => {
+					if (!isOpen()) {
+						if (
+							event.target === trigger &&
+							(event.key === "ArrowDown" || event.key === "ArrowUp")
+						) {
+							event.preventDefault();
+							openMenu(event.key === "ArrowUp" ? "last" : "first");
+						}
+						return;
+					}
+					if (event.key === "Escape") {
+						event.preventDefault();
+						event.stopPropagation();
+						closeMenu(true);
+						return;
+					}
+					const list = getItems();
+					if (list.length === 0) return;
+					const index = list.indexOf(document.activeElement as HTMLElement);
+					if (index < 0 && document.activeElement !== trigger) return;
+					if (event.key === "ArrowDown") {
+						event.preventDefault();
+						list[(index + 1 + list.length) % list.length]?.focus();
+					} else if (event.key === "ArrowUp") {
+						event.preventDefault();
+						list[index <= 0 ? list.length - 1 : index - 1]?.focus();
+					} else if (event.key === "Home") {
+						event.preventDefault();
+						list[0]?.focus();
+					} else if (event.key === "End") {
+						event.preventDefault();
+						list[list.length - 1]?.focus();
+					}
+				},
+				{ signal, capture: true },
+			);
+
+			document.addEventListener(
+				"pointerdown",
+				(event) => {
+					if (!isOpen()) return;
+					const target = event.target;
+					if (target instanceof Node && this.contains(target)) return;
+					closeMenu(false);
+				},
+				{ signal },
+			);
+
+			this.addEventListener(
+				"focusout",
+				(event) => {
+					if (!isOpen()) return;
+					const next = (event as FocusEvent).relatedTarget;
+					if (!(next instanceof Node) || this.contains(next)) return;
+					closeMenu(false);
+				},
+				{ signal },
+			);
+
+			panel.addEventListener(
+				"click",
+				(event) => {
+					const target = event.target;
+					if (!(target instanceof Element)) return;
+					const option = target.closest<HTMLAnchorElement>(
+						"[data-language-option]",
+					);
+					if (!option) return;
+					const locale =
+						option.dataset.locale ?? option.getAttribute("hreflang") ?? "";
+					if (!locale) return;
+
+					const modified =
+						event instanceof MouseEvent &&
+						(event.metaKey ||
+							event.ctrlKey ||
+							event.shiftKey ||
+							event.altKey ||
+							event.button !== 0);
+
+					if (variant === "article") {
+						try {
+							localStorage.setItem(ARTICLE_PREFERENCE_KEY, locale);
+						} catch {
+							// Navigation must not depend on storage access.
+						}
+						if (modified) {
+							closeMenu(false);
+						} else {
+							// Let Chromium follow the anchor before tearing down its popover.
+							window.setTimeout(() => {
+								if (this.isConnected) closeMenu(false);
+							}, 0);
+						}
+						return;
+					}
+
+					if (modified) {
+						writeStoredUiLanguage(locale);
+						closeMenu(false);
+						return;
+					}
+
+					event.preventDefault();
+					if (sameLocale(locale, uiLanguage() || standardUiLanguageKey())) {
+						writeStoredUiLanguage(locale);
+						closeMenu(false);
+						return;
+					}
+					const nav = resolveUiLanguageNavigation(
+						locale,
+						location,
+						import.meta.env.BASE_URL,
+					);
+					closeMenu(false);
+					if (nav.kind === "reload") location.reload();
+					else location.assign(nav.href);
+				},
+				{ signal },
+			);
+		}
+
+		disconnectedCallback(): void {
+			this.controller?.abort();
+			this.controller = undefined;
+			if (this.frame) {
+				cancelAnimationFrame(this.frame);
+				this.frame = undefined;
+			}
+			const panel = this.querySelector<PopoverElement>(
+				"[data-language-menu-panel]",
+			);
+			if (!panel) return;
+			try {
+				if (panel.matches(":popover-open")) panel.hidePopover?.();
+			} catch {
+				// Ignore already-closed native popovers.
+			}
+			delete panel.dataset.fallbackOpen;
+		}
+	}
+
+	if (!customElements.get("language-menu")) {
+		customElements.define("language-menu", LanguageMenuElement);
+	}
+
+	type WindowWithLanguageMenuFlag = Window & {
+		__shigureLanguageMenuRefreshBound?: boolean;
+	};
+
+	function refreshAllLanguageMenus(): void {
+		for (const root of document.querySelectorAll<HTMLElement>(
+			'language-menu[data-language-menu]:not([data-variant="article"])',
+		)) {
+			refreshMenu(root);
+		}
+	}
+
+	if (typeof window !== "undefined" && typeof document !== "undefined") {
+		const menuWindow = window as WindowWithLanguageMenuFlag;
+		if (!menuWindow.__shigureLanguageMenuRefreshBound) {
+			menuWindow.__shigureLanguageMenuRefreshBound = true;
+			document.addEventListener("swup:contentReplaced", refreshAllLanguageMenus);
+			document.addEventListener("astro:page-load", refreshAllLanguageMenus);
+		}
+	}
+</script>

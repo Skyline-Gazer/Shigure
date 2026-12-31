@@ -7,7 +7,7 @@ import License from "@components/misc/License.astro";
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
 import MainGridLayout from "@layouts/MainGridLayout.astro";
-import ArticleLanguages from "@/components/common/ArticleLanguages.astro";
+import LanguageMenu from "@/components/common/LanguageMenu.astro";
 import { groupTranslations } from "@/utils/article-translations";
 import "@/styles/banner-post.css";
 import {
@@ -42,6 +42,7 @@ import { getApiUrlList, processCoverImageSync } from "@/utils/image-utils";
 import { isCommentFeatureActive } from "@/utils/optional-features";
 import { resolveOutdatedThresholdDays } from "@/utils/outdated-days";
 import { postMarkdownUrlPath } from "@/utils/post-markdown-url";
+import { getPostContentLocale } from "@/utils/post-translation-identity";
 import {
 	getAuthorAvatarUrl,
 	getSiteLogo,
@@ -98,6 +99,24 @@ const languageLinks = translations.map(
 		current: id === entry.id,
 	}),
 );
+const currentArticleLocale = getPostContentLocale(
+	entry.id,
+	entry.data.lang,
+	siteConfig.lang,
+);
+const articleLanguageItems = languageLinks.map(({ href, locale }) => ({
+	href,
+	locale,
+}));
+const articleTranslations =
+	languageLinks.length > 1
+		? Object.fromEntries(
+				languageLinks.map(({ href, locale }) => [
+					locale.trim().replaceAll("_", "-").toLowerCase(),
+					href,
+				]),
+			)
+		: undefined;
 const { Content, headings } = await render(entry);
 
 const { remarkPluginFrontmatter } = await render(entry);
@@ -251,6 +270,7 @@ const seriesData = await getSeriesPosts(entry);
   ogImageAlt={entry.data.title}
   headings={headings}
   bannerPostMeta={bannerPostMeta}
+  articleTranslations={articleTranslations}
 >
   <!-- KaTeX 按需加载 - 仅在文章页面 -->
   <Fragment slot="head">
@@ -447,7 +467,13 @@ const seriesData = await getSeriesPosts(entry);
         )
       }
 
-      {languageLinks.length > 1 && <ArticleLanguages links={languageLinks} />}
+      {languageLinks.length > 1 && (
+        <LanguageMenu
+          variant="article"
+          current={currentArticleLocale}
+          items={articleLanguageItems}
+        />
+      )}
       <div class="flex justify-end mb-3 onload-animation">
         <PostMarkdownMenu client:load markdownUrl={markdownMirrorUrl} />
       </div>
