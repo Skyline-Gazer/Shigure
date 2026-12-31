@@ -6,24 +6,28 @@ import { i18n } from "@/i18n/translation";
 interface Props {
 	id: string;
 	name?: string;
+	nameI18nKey?: I18nKey;
 	showTitle?: boolean;
 	isCollapsed?: boolean;
 	collapsedHeight?: string;
 	useExpandedButtonSpacing?: boolean;
 	contentPadding?: boolean;
 	moreUrl?: string;
+	moreNavHref?: string;
 	class?: string;
 	style?: string;
 }
 const {
 	id,
 	name,
+	nameI18nKey,
 	showTitle = true,
 	isCollapsed,
 	collapsedHeight,
 	useExpandedButtonSpacing = false,
 	contentPadding = true,
 	moreUrl,
+	moreNavHref,
 	style,
 } = Astro.props;
 const className = Astro.props.class;
@@ -39,7 +43,7 @@ const className = Astro.props.class;
         <div class="widget-title font-bold transition text-lg text-neutral-900 dark:text-neutral-100 relative ml-8 mt-4 mb-2
             before:w-1 before:h-4 before:rounded-md before:bg-(--primary)
             before:absolute before:left-[-16px] before:top-[5.5px] flex items-center justify-between">
-            <span class="widget-name">{name}</span>
+            <span class="widget-name" data-i18n-key={nameI18nKey}>{name}</span>
             <slot name="title-icon" />
         </div>
     )}
@@ -50,19 +54,23 @@ const className = Astro.props.class;
         {moreUrl ? (
             <a
                 href={moreUrl}
+                data-i18n-nav-href={moreNavHref}
                 class="btn-plain rounded-lg w-full h-9 flex items-center justify-center"
                 title={i18n(I18nKey.more)}
+                data-i18n-title={I18nKey.more}
             >
                 <div class="text-(--primary) flex items-center justify-center gap-2 -translate-x-2">
                     <Icon name="material-symbols:more-horiz" class="text-[1.75rem]" aria-hidden="true"></Icon>
-                    <span>{i18n(I18nKey.more)}</span>
+                    <span data-i18n-key={I18nKey.more}>{i18n(I18nKey.more)}</span>
                 </div>
             </a>
         ) : (
             <button
                 class="btn-plain rounded-lg w-full h-9"
                 title={i18n(I18nKey.more)}
+                data-i18n-title={I18nKey.more}
                 aria-label={i18n(I18nKey.more)}
+                data-i18n-aria-label={I18nKey.more}
                 data-show-more={i18n(I18nKey.more)}
                 data-show-less={i18n(I18nKey.collapse)}
                 data-expanded="false"
@@ -70,7 +78,7 @@ const className = Astro.props.class;
                 <div class="text-(--primary) flex items-center justify-center gap-2 -translate-x-2">
                     <Icon name="material-symbols:more-horiz" class="toggle-icon-more text-[1.75rem]" aria-hidden="true"></Icon>
                     <Icon name="material-symbols:keyboard-arrow-up-rounded" class="toggle-icon-less hidden text-[1.75rem]" aria-hidden="true"></Icon>
-                    <span class="toggle-text">{i18n(I18nKey.more)}</span>
+                    <span class="toggle-text" data-i18n-key={I18nKey.more}>{i18n(I18nKey.more)}</span>
                 </div>
             </button>
         )}

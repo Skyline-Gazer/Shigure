@@ -56,7 +56,10 @@ import { remarkMermaid } from "./src/plugins/remark-mermaid.js";
 import { remarkPlantuml } from "./src/plugins/remark-plantuml.js";
 import { remarkReadingTime } from "./src/plugins/remark-reading-time.mjs";
 import { remarkWikiLink } from "./src/plugins/remark-wiki-link.js";
-import { collectUsedFontCssVars } from "./src/utils/fontHelper";
+import {
+	collectUsedFontCssVars,
+	resolveFontCdnBaseUrl,
+} from "./src/utils/fontHelper";
 
 if (process.env.NODE_ENV === "development") {
 	setMaxListeners(20);
@@ -88,12 +91,24 @@ const adapter = process.env.CF_WORKERS
 		})
 	: undefined;
 
+const fontCdnBaseUrl = resolveFontCdnBaseUrl(fontConfig, process.env);
+
 // https://astro.build/config
 export default defineConfig({
 	site: siteConfig.site_url,
 
 	base: process.env.ASTRO_VERIFY_BASE?.replace(/\/?$/, "/") || "/",
 	trailingSlash: "always",
+	...(fontCdnBaseUrl
+		? {
+				build: {
+					assetsPrefix: {
+						woff2: fontCdnBaseUrl,
+						fallback: "/",
+					},
+				},
+			}
+		: {}),
 
 	// 字体配置 - 只加载实际使用的字体，跳过未引用的以加快构建
 	fonts: (() => {
@@ -333,6 +348,18 @@ export default defineConfig({
 		}),
 	},
 	vite: {
+		...(fontCdnBaseUrl
+			? {
+					experimental: {
+						renderBuiltUrl(filename, { hostType }) {
+							if (hostType === "css" && filename.endsWith(".woff2")) {
+								return `${fontCdnBaseUrl}/${filename.replace(/^\/+/, "")}`;
+							}
+							return { relative: true };
+						},
+					},
+				}
+			: {}),
 		define: { "import.meta.env.PUBLIC_SHIGURE_COMMIT": JSON.stringify(getCommitSha().slice(0, 7)) },
 		plugins: [tailwindcss()],
 		server: {

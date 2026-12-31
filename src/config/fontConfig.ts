@@ -40,5 +40,9 @@ export const fontConfig: FontSelectionConfig = {
 	bannerSubtitleFont: "",
 	navbarTitleFont: "",
 	codeFont: "--font-jetbrains-mono",
+	cdn: {
+		enable: false,
+		baseUrl: "",
+	},
 	subsetFonts: {},
 };

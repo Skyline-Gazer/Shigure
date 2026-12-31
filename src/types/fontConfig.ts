@@ -70,6 +70,14 @@ export type FontSelectionConfig = {
 	/** 代码块字体 CSS 变量名（用于代码高亮和等宽字体场景） */
 	codeFont?: string;
 	/**
+	 * 可选外部字体 CDN 配置（默认关闭，走同源静态资源）。
+	 * 开启后构建产物中的 WOFF2 字体 URL 将指向 baseUrl（保留内容哈希）。
+	 */
+	cdn?: {
+		enable: boolean;
+		baseUrl: string;
+	};
+	/**
 	 * 本地字体子集化配置（构建时由 scripts/subset-fonts.ts 处理）
 	 * key 为 fonts 数组中对应的 cssVariable，value 为子集化选项。
 	 * 仅对 fontProviders.local() 的字体有效。

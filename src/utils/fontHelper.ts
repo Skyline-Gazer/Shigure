@@ -66,3 +66,26 @@ export function toPublicPath(rawSrc: string): string | null {
 	// 相对路径且不含 public/ 前缀，无法安全转换
 	return null;
 }
+
+/**
+ * Resolve optional external font CDN base URL for built WOFF2 assets.
+ * Priority: `PUBLIC_FONTS_CDN_URL` env override > `fontConfig.cdn` (when enabled).
+ * Returns normalized origin/prefix without trailing slash, or `""` for self-hosted default.
+ */
+export function resolveFontCdnBaseUrl(
+	config: FontSelectionConfig,
+	env?: Record<string, string | undefined>,
+): string {
+	const envUrl = env?.PUBLIC_FONTS_CDN_URL?.trim();
+	const raw = envUrl || (config.cdn?.enable ? config.cdn.baseUrl?.trim() : "");
+	if (!raw) return "";
+	try {
+		const parsed = new URL(raw);
+		if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+			return "";
+		}
+		return raw.replace(/\/+$/, "");
+	} catch {
+		return "";
+	}
+}

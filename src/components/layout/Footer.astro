@@ -59,7 +59,7 @@ try {
 					{Number.isFinite(start) && (
 						<span class="inline-flex items-center gap-x-2">
 							<span aria-hidden="true" class="opacity-50">/</span>
-							<span class="sr-only">{i18n(I18nKey.siteStatsRunningDays)}</span>
+							<span class="sr-only" data-i18n-key={I18nKey.siteStatsRunningDays}>{i18n(I18nKey.siteStatsRunningDays)}</span>
 							<span data-uptime-start={start} data-format={dayFormat} title={dayFormat.replace("{days}", String(days))}>{days}d</span>
 							<span class="size-1.5 rounded-full bg-emerald-500" aria-hidden="true"></span>
 						</span>
