@@ -34,8 +34,7 @@ const normalizedItems = items.filter(
 		all.findIndex((other) => sameLocale(other.locale, item.locale)) === index,
 );
 const currentItem =
-	normalizedItems.find((item) => sameLocale(item.locale, current)) ??
-	null;
+	normalizedItems.find((item) => sameLocale(item.locale, current)) ?? null;
 const currentName = nativeLanguageName(currentItem?.locale || current);
 const otherCount = Math.max(
 	0,
@@ -44,10 +43,8 @@ const otherCount = Math.max(
 const languageLabel = i18n(I18nKey.displaySettingsLanguage);
 const triggerLabel = `${languageLabel}: ${currentName}`;
 
-const triggerId =
-	variant === "desktop"
-		? "language-menu-switch"
-		: `language-menu-${variant}-switch`;
+const menuInstanceId = Math.random().toString(36).slice(2, 10);
+const triggerId = `language-menu-${variant}-${menuInstanceId}-switch`;
 const panelId = `${triggerId}-panel`;
 const rootClasses = [
 	"language-menu",
@@ -56,14 +53,14 @@ const rootClasses = [
 		? "hidden lg:flex relative items-center"
 		: variant === "mobile"
 			? "relative block w-full"
-			: "relative inline-flex mb-5 text-sm",
+			: "relative inline-flex text-sm",
 ];
 ---
 
 {normalizedItems.length > 1 && (
 	<language-menu
 		class:list={rootClasses}
-		data-language-menu
+		data-language-menu={variant}
 		data-variant={variant}
 		data-current={current}
 		data-language-label={languageLabel}
@@ -81,6 +78,7 @@ const rootClasses = [
 						: "inline-flex items-center gap-2 rounded-lg px-2.5 py-1.5 font-medium",
 			]}
 			aria-label={triggerLabel}
+			title={triggerLabel}
 			aria-haspopup="menu"
 			aria-controls={panelId}
 			aria-expanded="false"
@@ -94,7 +92,7 @@ const rootClasses = [
 				<span class="language-menu-current truncate">{currentName}</span>
 			)}
 			{variant === "article" && (
-				<span class="language-menu-count opacity-70">+{otherCount}</span>
+				<span class="language-menu-count opacity-70"> +{otherCount}</span>
 			)}
 			{variant === "desktop" ? null : (
 				<Icon
@@ -113,25 +111,32 @@ const rootClasses = [
 		>
 			{normalizedItems.map((item) => {
 				const isCurrent = sameLocale(item.locale, current);
-				const name = nativeLanguageName(item.locale);
 				return (
 					<a
 						href={item.href}
 						lang={item.locale}
 						hreflang={variant === "article" ? item.locale : undefined}
-						data-no-swup={variant === "article" ? "" : undefined}
+						data-no-swup
 						class:list={[
 							"language-menu-option",
 							isCurrent ? "current-theme-btn" : "",
 						]}
 						role="menuitem"
-						aria-current={isCurrent ? (variant === "article" ? "page" : "true") : undefined}
+						aria-current={
+							isCurrent
+								? variant === "article"
+									? "page"
+									: "true"
+								: undefined
+						}
 						data-language-option
 						data-language-menu-item
 						data-locale={item.locale}
 						data-current={isCurrent ? "true" : "false"}
 					>
-						<span class="language-menu-option-label">{name}</span>
+						<span class="language-menu-option-label">
+							{nativeLanguageName(item.locale)}
+						</span>
 						<span class="language-menu-option-check" aria-hidden="true">
 							<Icon
 								name="material-symbols:check"
@@ -260,28 +265,38 @@ const rootClasses = [
 		return normalizeLocale(a) === normalizeLocale(b);
 	}
 
-	function refreshUiMenuState(root: HTMLElement): void {
+	function refreshMenu(root: HTMLElement): void {
 		if (root.dataset.variant === "article") return;
-		const activeLanguage = uiLanguage() || standardUiLanguageKey();
-		root.dataset.current = activeLanguage;
-		let activeName = nativeLanguageName(activeLanguage);
+		const active = uiLanguage() || standardUiLanguageKey();
+		const baseUrl = import.meta.env.BASE_URL;
+		let activeName = nativeLanguageName(active);
+
+		root.dataset.current = active;
 		for (const option of root.querySelectorAll<HTMLAnchorElement>(
 			"[data-language-option]",
 		)) {
 			const locale = option.dataset.locale ?? "";
-			const isCurrent = sameLocale(locale, activeLanguage);
+			if (!locale) continue;
+
+			const target = resolveUiLanguageHref(locale, location, baseUrl);
+			option.href =
+				target.kind === "assign"
+					? target.href
+					: `${location.pathname}${location.search}${location.hash}`;
+
+			const isCurrent = sameLocale(locale, active);
 			option.dataset.current = String(isCurrent);
 			option.classList.toggle("current-theme-btn", isCurrent);
 			if (isCurrent) {
 				option.setAttribute("aria-current", "true");
-				const label = option.querySelector(
-					".language-menu-option-label",
-				)?.textContent;
-				if (label) activeName = label;
+				activeName =
+					option.querySelector(".language-menu-option-label")?.textContent ??
+					nativeLanguageName(locale);
 			} else {
 				option.removeAttribute("aria-current");
 			}
 		}
+
 		const currentLabel = root.querySelector<HTMLElement>(
 			".language-menu-current",
 		);
@@ -290,31 +305,28 @@ const rootClasses = [
 			"[data-language-menu-trigger]",
 		);
 		if (trigger) {
-			const label = root.dataset.languageLabel ?? "";
-			trigger.setAttribute(
-				"aria-label",
-				label ? `${label}: ${activeName}` : activeName,
-			);
+			const languageLabel = root.dataset.languageLabel ?? "";
+			const label = languageLabel ? `${languageLabel}: ${activeName}` : activeName;
+			trigger.setAttribute("aria-label", label);
+			trigger.setAttribute("title", label);
 		}
 	}
 
-	function refreshUiMenuHrefs(root: HTMLElement): void {
-		if (root.dataset.variant === "article") return;
-		const baseUrl = import.meta.env.BASE_URL;
-		const options = root.querySelectorAll<HTMLAnchorElement>(
-			"[data-language-option]",
-		);
-		for (const option of options) {
-			const locale = option.dataset.locale;
-			if (!locale) continue;
-			const target = resolveUiLanguageHref(locale, location, baseUrl);
-			const href =
-				target.kind === "assign"
-					? target.href
-					: `${location.pathname}${location.search}${location.hash}`;
-			option.setAttribute("href", href);
+	function applyArticlePreference(root: HTMLElement): void {
+		let preferred = "";
+		try {
+			preferred = localStorage.getItem(ARTICLE_PREFERENCE_KEY) || "";
+		} catch {
+			// The menu still works when storage is disabled.
 		}
-		refreshUiMenuState(root);
+		if (!preferred) return;
+		for (const option of root.querySelectorAll<HTMLElement>(
+			"[data-language-option]",
+		)) {
+			option.style.order = sameLocale(option.dataset.locale ?? "", preferred)
+				? "-1"
+				: "";
+		}
 	}
 
 	class LanguageMenuElement extends HTMLElement {
@@ -335,16 +347,13 @@ const rootClasses = [
 			const controller = new AbortController();
 			this.controller = controller;
 			const { signal } = controller;
-			const supportsNativePopover = typeof panel.showPopover === "function";
-
+			const supportsPopover = typeof panel.showPopover === "function";
 			const isOpen = (): boolean =>
-				supportsNativePopover
+				supportsPopover
 					? panel.matches(":popover-open")
 					: panel.dataset.fallbackOpen === "true";
-
 			const getItems = (): HTMLElement[] =>
 				Array.from(panel.querySelectorAll<HTMLElement>('[role="menuitem"]'));
-
 			const setExpanded = (open: boolean): void => {
 				trigger.setAttribute("aria-expanded", String(open));
 			};
@@ -357,9 +366,8 @@ const rootClasses = [
 				const height = panelRect.height || 200;
 				const gap = 8;
 				const margin = 8;
-				let left = triggerRect.right - width;
-				left = Math.min(
-					Math.max(left, margin),
+				let left = Math.min(
+					Math.max(triggerRect.right - width, margin),
 					Math.max(margin, window.innerWidth - width - margin),
 				);
 				let top = triggerRect.bottom + gap;
@@ -369,8 +377,7 @@ const rootClasses = [
 				) {
 					top = triggerRect.top - gap - height;
 				}
-				top = Math.max(margin, top);
-				panel.style.top = `${Math.round(top)}px`;
+				panel.style.top = `${Math.round(Math.max(margin, top))}px`;
 				panel.style.left = `${Math.round(left)}px`;
 				panel.style.right = "auto";
 				panel.style.bottom = "auto";
@@ -384,9 +391,9 @@ const rootClasses = [
 				});
 			};
 
-			const openMenu = (focusFirst: boolean, focusLast = false): void => {
+			const openMenu = (focus?: "first" | "last"): void => {
 				if (!isOpen()) {
-					if (supportsNativePopover) {
+					if (supportsPopover) {
 						try {
 							panel.showPopover?.();
 						} catch {
@@ -396,23 +403,21 @@ const rootClasses = [
 						panel.dataset.fallbackOpen = "true";
 					}
 				}
-				if (variant !== "article") refreshUiMenuHrefs(this);
+				if (variant !== "article") refreshMenu(this);
 				setExpanded(true);
 				positionPanel();
 				schedulePosition();
-				if (focusFirst || focusLast) {
-					const list = getItems();
-					const item = focusLast ? list[list.length - 1] : list[0];
-					item?.focus();
-				}
+				const list = focus ? getItems() : [];
+				const item = focus === "last" ? list[list.length - 1] : list[0];
+				item?.focus();
 			};
 
 			const closeMenu = (returnFocus = false): void => {
-				if (supportsNativePopover) {
+				if (supportsPopover) {
 					try {
 						if (panel.matches(":popover-open")) panel.hidePopover?.();
 					} catch {
-						// Element may have already been closed by the browser.
+						// The browser may already have closed the popover.
 					}
 				}
 				delete panel.dataset.fallbackOpen;
@@ -420,28 +425,8 @@ const rootClasses = [
 				if (returnFocus) trigger.focus();
 			};
 
-			if (variant === "article") {
-				const applyArticlePreference = (): void => {
-					let preferred = "";
-					try {
-						preferred =
-							localStorage.getItem(ARTICLE_PREFERENCE_KEY) || "";
-					} catch {
-						// Menu still works when storage is disabled.
-					}
-					const options = panel.querySelectorAll<HTMLAnchorElement>(
-						"[data-language-option]",
-					);
-					for (const option of options) {
-						const locale = option.dataset.locale ?? "";
-						option.style.order =
-							preferred && sameLocale(locale, preferred) ? "-1" : "";
-					}
-				};
-				applyArticlePreference();
-			} else {
-				refreshUiMenuHrefs(this);
-			}
+			if (variant === "article") applyArticlePreference(this);
+			else refreshMenu(this);
 
 			panel.addEventListener(
 				"toggle",
@@ -460,37 +445,36 @@ const rootClasses = [
 
 			trigger.addEventListener(
 				"click",
-				(event) => {
-					event.preventDefault();
+				() => {
 					if (isOpen()) closeMenu(false);
-					else openMenu(false);
+					else openMenu();
 				},
 				{ signal },
 			);
 
-			trigger.addEventListener(
+			document.addEventListener(
 				"keydown",
 				(event) => {
-					if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-						event.preventDefault();
-						openMenu(true, event.key === "ArrowUp");
-					} else if (event.key === "Escape" && isOpen()) {
+					if (!isOpen()) {
+						if (
+							event.target === trigger &&
+							(event.key === "ArrowDown" || event.key === "ArrowUp")
+						) {
+							event.preventDefault();
+							openMenu(event.key === "ArrowUp" ? "last" : "first");
+						}
+						return;
+					}
+					if (event.key === "Escape") {
 						event.preventDefault();
 						event.stopPropagation();
 						closeMenu(true);
+						return;
 					}
-				},
-				{ signal },
-			);
-
-			panel.addEventListener(
-				"keydown",
-				(event) => {
 					const list = getItems();
 					if (list.length === 0) return;
-					const active = document.activeElement;
-					const index =
-						active instanceof HTMLElement ? list.indexOf(active) : -1;
+					const index = list.indexOf(document.activeElement as HTMLElement);
+					if (index < 0 && document.activeElement !== trigger) return;
 					if (event.key === "ArrowDown") {
 						event.preventDefault();
 						list[(index + 1 + list.length) % list.length]?.focus();
@@ -503,22 +487,7 @@ const rootClasses = [
 					} else if (event.key === "End") {
 						event.preventDefault();
 						list[list.length - 1]?.focus();
-					} else if (event.key === "Escape") {
-						event.preventDefault();
-						event.stopPropagation();
-						closeMenu(true);
 					}
-				},
-				{ signal },
-			);
-
-			document.addEventListener(
-				"keydown",
-				(event) => {
-					if (event.key !== "Escape" || !isOpen()) return;
-					event.preventDefault();
-					event.stopPropagation();
-					closeMenu(true);
 				},
 				{ signal, capture: true },
 			);
@@ -536,13 +505,11 @@ const rootClasses = [
 
 			this.addEventListener(
 				"focusout",
-				() => {
-					queueMicrotask(() => {
-						if (!this.isConnected || !isOpen()) return;
-						const active = document.activeElement;
-						if (active instanceof Node && this.contains(active)) return;
-						closeMenu(false);
-					});
+				(event) => {
+					if (!isOpen()) return;
+					const next = (event as FocusEvent).relatedTarget;
+					if (!(next instanceof Node) || this.contains(next)) return;
+					closeMenu(false);
 				},
 				{ signal },
 			);
@@ -560,16 +527,6 @@ const rootClasses = [
 						option.dataset.locale ?? option.getAttribute("hreflang") ?? "";
 					if (!locale) return;
 
-					if (variant === "article") {
-						try {
-							localStorage.setItem(ARTICLE_PREFERENCE_KEY, locale);
-						} catch {
-							// Navigation must not depend on storage access.
-						}
-						closeMenu(false);
-						return;
-					}
-
 					const modified =
 						event instanceof MouseEvent &&
 						(event.metaKey ||
@@ -577,6 +534,24 @@ const rootClasses = [
 							event.shiftKey ||
 							event.altKey ||
 							event.button !== 0);
+
+					if (variant === "article") {
+						try {
+							localStorage.setItem(ARTICLE_PREFERENCE_KEY, locale);
+						} catch {
+							// Navigation must not depend on storage access.
+						}
+						if (modified) {
+							closeMenu(false);
+						} else {
+							// Let Chromium follow the anchor before tearing down its popover.
+							window.setTimeout(() => {
+								if (this.isConnected) closeMenu(false);
+							}, 0);
+						}
+						return;
+					}
+
 					if (modified) {
 						writeStoredUiLanguage(locale);
 						closeMenu(false);
@@ -584,14 +559,8 @@ const rootClasses = [
 					}
 
 					event.preventDefault();
-					if (
-						sameLocale(
-							locale,
-							variant === "article"
-								? this.dataset.current ?? ""
-								: uiLanguage() || standardUiLanguageKey(),
-						)
-					) {
+					if (sameLocale(locale, uiLanguage() || standardUiLanguageKey())) {
+						writeStoredUiLanguage(locale);
 						closeMenu(false);
 						return;
 					}
@@ -601,11 +570,8 @@ const rootClasses = [
 						import.meta.env.BASE_URL,
 					);
 					closeMenu(false);
-					if (nav.kind === "reload") {
-						location.reload();
-					} else {
-						location.assign(nav.href);
-					}
+					if (nav.kind === "reload") location.reload();
+					else location.assign(nav.href);
 				},
 				{ signal },
 			);
@@ -621,14 +587,13 @@ const rootClasses = [
 			const panel = this.querySelector<PopoverElement>(
 				"[data-language-menu-panel]",
 			);
-			if (panel) {
-				try {
-					if (panel.matches(":popover-open")) panel.hidePopover?.();
-				} catch {
-					// Ignore already-closed native popovers.
-				}
-				delete panel.dataset.fallbackOpen;
+			if (!panel) return;
+			try {
+				if (panel.matches(":popover-open")) panel.hidePopover?.();
+			} catch {
+				// Ignore already-closed native popovers.
 			}
+			delete panel.dataset.fallbackOpen;
 		}
 	}
 
@@ -642,19 +607,18 @@ const rootClasses = [
 
 	function refreshAllLanguageMenus(): void {
 		for (const root of document.querySelectorAll<HTMLElement>(
-			"language-menu[data-language-menu]",
+			'language-menu[data-language-menu]:not([data-variant="article"])',
 		)) {
-			refreshUiMenuHrefs(root);
+			refreshMenu(root);
 		}
 	}
 
-	const menuWindow = window as WindowWithLanguageMenuFlag;
-	if (typeof document !== "undefined" && !menuWindow.__shigureLanguageMenuRefreshBound) {
-		menuWindow.__shigureLanguageMenuRefreshBound = true;
-		document.addEventListener(
-			"swup:contentReplaced",
-			refreshAllLanguageMenus,
-		);
-		document.addEventListener("astro:page-load", refreshAllLanguageMenus);
+	if (typeof window !== "undefined" && typeof document !== "undefined") {
+		const menuWindow = window as WindowWithLanguageMenuFlag;
+		if (!menuWindow.__shigureLanguageMenuRefreshBound) {
+			menuWindow.__shigureLanguageMenuRefreshBound = true;
+			document.addEventListener("swup:contentReplaced", refreshAllLanguageMenus);
+			document.addEventListener("astro:page-load", refreshAllLanguageMenus);
+		}
 	}
 </script>
