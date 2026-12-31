@@ -94,13 +94,20 @@ export function resolvePostCardLanguage({
 	);
 	const ui = effectiveUiLocale(uiLocale, defaultLang);
 	const translations = index.translationsById.get(current.id) ?? [];
-	const items = translations
-		.map(({ id, locale, slug }) => ({
-			id,
-			locale,
-			href: id === current.id ? currentHref : getPostUrlBySlug(slug),
-		}))
-		.filter(({ href }) => href.trim().length > 0);
+	const seenHrefs = new Set<string>();
+	const currentHrefValue = currentHref.trim().length > 0 ? currentHref : "";
+	if (currentHrefValue) seenHrefs.add(currentHrefValue);
+
+	const items: Array<{ id: string; locale: string; href: string }> = [];
+	for (const { id, locale, slug } of translations) {
+		const href = id === current.id ? currentHrefValue : getPostUrlBySlug(slug);
+		if (!href.trim()) continue;
+		if (id !== current.id) {
+			if (seenHrefs.has(href)) continue;
+			seenHrefs.add(href);
+		}
+		items.push({ id, locale, href });
+	}
 
 	if (items.length < 2) {
 		return contentLocalesMatch(currentLocale, ui)

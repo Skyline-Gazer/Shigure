@@ -74,9 +74,9 @@ describe("resolvePostCardLanguage", () => {
 
 	it("shows a menu for multiple published translations", () => {
 		const posts = [
-			mock("hello.md"),
-			mock("hello.en.md"),
-			mock("hello.ja.md"),
+			mock("hello.md", { slug: "hello-zh" }),
+			mock("hello.en.md", { slug: "hello-en" }),
+			mock("hello.ja.md", { slug: "hello-ja" }),
 		];
 		const result = resolve(posts[1], posts, "en");
 		expect(result.kind).toBe("menu");
@@ -85,21 +85,24 @@ describe("resolvePostCardLanguage", () => {
 		expect(result.items).toHaveLength(3);
 		expect(result.items).toEqual(
 			expect.arrayContaining([
-				{ locale: "en", href: "/posts/hello.en/" },
-				{ locale: "ja", href: "/posts/hello.ja/" },
+				{ locale: "en", href: "/posts/hello-en/" },
+				{ locale: "ja", href: "/posts/hello-ja/" },
 			]),
 		);
 		const zhItem = result.items.find((item) =>
 			item.locale.startsWith("zh"),
 		);
-		expect(zhItem?.href).toBe("/posts/hello/");
+		expect(zhItem?.href).toBe("/posts/hello-zh/");
 		expect(result.items.some((item) => item.locale === result.current)).toBe(
 			true,
 		);
 	});
 
 	it("still shows a menu when the current locale matches the UI locale", () => {
-		const posts = [mock("hello.md"), mock("hello.en.md")];
+		const posts = [
+			mock("hello.md", { slug: "hello-zh" }),
+			mock("hello.en.md", { slug: "hello-en" }),
+		];
 		const result = resolve(posts[0], posts, "zh-cn");
 		expect(result.kind).toBe("menu");
 		if (result.kind !== "menu") return;
@@ -110,8 +113,14 @@ describe("resolvePostCardLanguage", () => {
 	});
 
 	it("excludes draft translations from the menu and single-article state", () => {
-		const published = [mock("hello.md"), mock("hello.en.md")];
-		const withDraft = [...published, mock("hello.ja.md", { draft: true })];
+		const published = [
+			mock("hello.md", { slug: "hello-zh" }),
+			mock("hello.en.md", { slug: "hello-en" }),
+		];
+		const withDraft = [
+			...published,
+			mock("hello.ja.md", { draft: true, slug: "hello-ja" }),
+		];
 
 		const menu = resolve(published[0], withDraft, "zh-cn");
 		expect(menu.kind).toBe("menu");
@@ -131,7 +140,7 @@ describe("resolvePostCardLanguage", () => {
 		});
 	});
 
-	it("skips translations without an accessible permalink slug", () => {
+	it("does not offer translations with missing permalink slugs", () => {
 		const posts = [
 			mock("", { translationKey: "unreachable" }),
 			mock("unreachable.en.md", { translationKey: "unreachable" }),
@@ -139,10 +148,19 @@ describe("resolvePostCardLanguage", () => {
 		expect(resolve(posts[1], posts, "en")).toEqual({ kind: "hidden" });
 	});
 
+	it("does not offer duplicate translation URLs", () => {
+		const posts = [mock("hello.md"), mock("hello.en.md")];
+		expect(resolve(posts[0], posts, "zh-cn")).toEqual({ kind: "hidden" });
+		expect(resolve(posts[0], posts, "en")).toEqual({
+			kind: "plain",
+			locale: "zh-CN",
+		});
+	});
+
 	it("groups explicit translationKey entries and ignores unrelated posts", () => {
 		const posts = [
-			mock("alpha.md", { translationKey: "shared-key" }),
-			mock("beta.en.md", { translationKey: "shared-key" }),
+			mock("alpha.md", { translationKey: "shared-key", slug: "shared-zh" }),
+			mock("beta.en.md", { translationKey: "shared-key", slug: "shared-en" }),
 			mock("other.ja.md"),
 		];
 		const result = resolve(posts[1], posts, "en");
@@ -153,6 +171,9 @@ describe("resolvePostCardLanguage", () => {
 			expect.stringMatching(/^zh/),
 			"en",
 		]);
+		expect(result.items.find((item) => item.locale === "en")?.href).toBe(
+			"/posts/shared-en/",
+		);
 	});
 
 	it("matches the current entry id and uses PostCard url plus explicit slugs", () => {
