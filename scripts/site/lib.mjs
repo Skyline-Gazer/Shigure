@@ -15,6 +15,14 @@ export function defaultExampleSiteRoot() {
 	return join(getThemeRoot(), "exampleSite");
 }
 
+/** In-repo exampleSite build (Vercel/Workers/CI), not a copied standalone site. */
+export function isThemeRepoExampleSite(siteRoot) {
+	return siteRoot === defaultExampleSiteRoot();
+}
+
+/** Same default origin as siteConfig when SITE_URL is unset (theme-root builds). */
+export const THEME_REPO_BUILD_SITE_URL = "https://firefly.r7a.workers.dev";
+
 /**
  * Site root: explicit arg, `SHIGURE_SITE_ROOT`, or cwd when it looks like a site.
  */

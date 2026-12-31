@@ -26,7 +26,7 @@
     "verify:no-pages-yml": "npx tsx scripts/verify-build-without-pages-yml.ts",
     "verify:identity-build": "npx tsx scripts/verify-identity-build-output.ts",
     "astro": "astro",
-    "type-check": "tsc --noEmit --isolatedDeclarations",
+    "type-check": "astro sync && tsc --noEmit --isolatedDeclarations",
     "new-post": "node scripts/site/new-post.mjs",
     "format": "biome format --write ./src ./scripts",
     "lint": "biome check --write ./src ./scripts",
