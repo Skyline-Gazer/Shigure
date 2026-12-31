@@ -46,7 +46,7 @@ try {
 				{customFooterHtml && <div set:html={customFooterHtml} />}
 			</div>
 			<div class="overflow-x-auto">
-				<div class="mx-auto my-2 flex w-max items-center gap-x-2 whitespace-nowrap">
+				<div class="mx-auto my-2 flex w-full max-w-full flex-wrap items-center justify-center gap-x-2 gap-y-1 whitespace-normal md:w-max md:max-w-none md:flex-nowrap md:justify-start md:whitespace-nowrap">
 					<span>© <span id="copyright-year">{currentYear}</span> {profileConfig.name}</span>
 					{[["RSS", "rss.xml"], ["LLMs", "llms-full.txt"], ["Sitemap", "sitemap-index.xml"]].map(([label, path]) => (
 						<span class="inline-flex items-center gap-x-2">
