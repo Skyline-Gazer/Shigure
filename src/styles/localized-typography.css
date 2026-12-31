@@ -1,0 +1,82 @@
+/* Locale-aware self-hosted Noto Sans Variable typography (L02 / L05 / L06).
+ *
+ * Strategy:
+ * - "Noto Sans Variable" handles Latin across all 4 locales (single cached Latin WOFF2).
+ * - Regional CJK variable fonts ("Noto Sans SC/TC/JP Variable") load on demand via
+ *   unicode-range sharding and CSS :lang(), never downloading unused CJK locales.
+ * - Code / monospace elements preserve var(--font-code) and are never overridden.
+ */
+@import "@fontsource-variable/noto-sans/wght.css";
+@import "@fontsource-variable/noto-sans-sc";
+@import "@fontsource-variable/noto-sans-tc";
+@import "@fontsource-variable/noto-sans-jp";
+
+:root {
+	--font-latin: "Noto Sans Variable";
+	--font-system-fallback:
+		system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif,
+		"Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+	--font-sans-en: var(--font-latin), var(--font-system-fallback);
+	--font-sans-sc:
+		var(--font-latin), "Noto Sans SC Variable", var(--font-system-fallback);
+	--font-sans-tc:
+		var(--font-latin), "Noto Sans TC Variable", var(--font-system-fallback);
+	--font-sans-jp:
+		var(--font-latin), "Noto Sans JP Variable", var(--font-system-fallback);
+}
+
+:lang(en) {
+	font-family: var(--font-sans-en);
+}
+
+:lang(zh),
+:lang(zh-CN),
+:lang(zh-Hans) {
+	font-family: var(--font-sans-sc);
+}
+
+:lang(zh-TW),
+:lang(zh-HK),
+:lang(zh-MO),
+:lang(zh-Hant) {
+	font-family: var(--font-sans-tc);
+}
+
+:lang(ja) {
+	font-family: var(--font-sans-jp);
+}
+
+/* Preserve monospace typography inside localized containers */
+:where(code, pre, kbd, samp) {
+	font-family: var(
+		--font-code,
+		ui-monospace,
+		SFMono-Regular,
+		Menlo,
+		Monaco,
+		Consolas,
+		"Liberation Mono",
+		"Courier New",
+		monospace
+	);
+}
+
+/* Locale-aware reading rhythm & CJK line breaking (L02 / L06) */
+.custom-md:lang(en) {
+	line-height: 1.72;
+	overflow-wrap: break-word;
+}
+
+.custom-md:lang(zh),
+.custom-md:lang(zh-CN),
+.custom-md:lang(zh-TW),
+.custom-md:lang(ja) {
+	line-height: 1.82;
+	line-break: strict;
+	overflow-wrap: break-word;
+	word-break: normal;
+}
+
+.custom-md:lang(ja) {
+	font-kerning: normal;
+}

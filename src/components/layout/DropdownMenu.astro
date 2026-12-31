@@ -32,7 +32,7 @@ const hasChildren = processedLink.children && processedLink.children.length > 0;
 		>
 			<div class="flex items-center gap-1.5">
 				{processedLink.icon && <Icon name={processedLink.icon} class="text-[1.1rem] mr-1.5 navbar-icon" />}
-				{processedLink.name}
+				<span data-i18n-key={processedLink.i18nKey}>{processedLink.name}</span>
 			</div>
 			<Icon name="material-symbols:keyboard-arrow-down-rounded" class="text-[1.2rem] transition-transform duration-200 dropdown-arrow absolute right-2.5 top-1/2 -translate-y-1/2" />
 		</button>
@@ -41,12 +41,13 @@ const hasChildren = processedLink.children && processedLink.children.length > 0;
 				{processedLink.children?.map((child, index) => (
 					<DropdownItem
 						href={child.external ? child.url : url(child.url)}
+						data-i18n-nav-href={child.external ? undefined : child.url}
 						target={child.external ? "_blank" : undefined}
 						isLast={index === (processedLink.children?.length || 0) - 1}
 						class="dropdown-item focus-ring-inset h-10"
 					>
 						{child.icon && <Icon name={child.icon} class="text-[1.25rem] mr-3 navbar-icon" />}
-						<span>{child.name}</span>
+						<span data-i18n-key={child.i18nKey}>{child.name}</span>
 						{child.external && (
 							<Icon name="fa7-solid:arrow-up-right-from-square" class="text-[0.75rem] text-black/25 dark:text-white/25 ml-auto" />
 						)}
@@ -56,14 +57,16 @@ const hasChildren = processedLink.children && processedLink.children.length > 0;
 		</div>
 	) : (
 		<a 
-			aria-label={processedLink.name} 
-			href={processedLink.external ? processedLink.url : url(processedLink.url)} 
+			aria-label={processedLink.name}
+			data-i18n-aria-label={processedLink.i18nKey}
+			href={processedLink.external ? processedLink.url : url(processedLink.url)}
+			data-i18n-nav-href={processedLink.external ? undefined : processedLink.url}
 			target={processedLink.external ? "_blank" : null}
 			class="btn-plain scale-animation rounded-lg h-10 font-bold px-4 active:scale-95"
 		>
 			<div class="flex items-center gap-1.5">
 				{processedLink.icon && <Icon name={processedLink.icon} class="text-[1.1rem] mr-1.5 navbar-icon" />}
-				{processedLink.name}
+				<span data-i18n-key={processedLink.i18nKey}>{processedLink.name}</span>
 				{processedLink.external && <Icon name="fa7-solid:arrow-up-right-from-square" class="text-[0.875rem] transition -translate-y-px ml-1 text-black/20 dark:text-white/20" />}
 			</div>
 		</a>

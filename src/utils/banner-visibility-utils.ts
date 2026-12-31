@@ -6,6 +6,7 @@ import { getBackgroundImages } from "@/utils/layout-utils";
 export interface BannerPostMeta {
 	title: string;
 	description?: string;
+	lang?: string;
 	published: Date;
 	updated?: Date;
 	words?: number;

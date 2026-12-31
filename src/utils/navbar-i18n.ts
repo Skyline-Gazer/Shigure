@@ -35,9 +35,11 @@ export function resolveNavbarName(name: string): string {
 
 export function resolveNavbarLinks(links: NavBarLink[]): NavBarLink[] {
 	return links.map((link) => {
+		const key = NAVBAR_DEFAULT_NAMES[link.name];
 		const resolved: NavBarLink = {
 			...link,
-			name: resolveNavbarName(link.name),
+			name: key ? i18n(key) : link.name,
+			...(key ? { i18nKey: key } : {}),
 		};
 		if (link.children) {
 			resolved.children = resolveNavbarLinks(link.children);

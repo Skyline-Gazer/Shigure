@@ -1,4 +1,5 @@
 import { siteConfig } from "../config";
+import { uiLanguage } from "../i18n/ui";
 
 /**
  * 判断日期是否为纯日期输入（如 YAML 中仅填写 YYYY-MM-DD，解析为 UTC 午夜）。
@@ -57,7 +58,10 @@ export function formatDateI18n(
 	includeTime?: boolean,
 ): string {
 	const date = typeof dateInput === "string" ? new Date(dateInput) : dateInput;
-	const lang = siteConfig.lang || "en";
+	const lang = (uiLanguage() || siteConfig.lang || "en")
+		.trim()
+		.toLowerCase()
+		.replace("-", "_");
 
 	// 根据语言设置不同的日期格式
 	const options: Intl.DateTimeFormatOptions = {
@@ -77,28 +81,16 @@ export function formatDateI18n(
 		(options as Intl.DateTimeFormatOptions).timeZone = siteConfig.timezone;
 	}
 
-	// 语言代码映射
+	// 四语言规范 BCP 47 映射
 	const localeMap: Record<string, string> = {
-		zh_CN: "zh-CN",
-		zh_TW: "zh-TW",
-		en: "en-US",
-		ja: "ja-JP",
-		ko: "ko-KR",
-		es: "es-ES",
-		th: "th-TH",
-		vi: "vi-VN",
-		tr: "tr-TR",
-		id: "id-ID",
-		fr: "fr-FR",
-		de: "de-DE",
-		ru: "ru-RU",
-		ar: "ar-SA",
+		zh_cn: "zh-CN",
+		zh_tw: "zh-TW",
+		en: "en",
+		ja: "ja",
 	};
 
-	const locale = localeMap[lang] || "en-US";
-	return includeTime
-		? date.toLocaleString(locale, options)
-		: date.toLocaleDateString(locale, options);
+	const locale = localeMap[lang] || "en";
+	return new Intl.DateTimeFormat(locale, options).format(date);
 }
 
 // 国际化日期时间格式化函数（带时分秒）

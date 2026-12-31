@@ -66,3 +66,6 @@ import { profileConfig } from "@/config/profileConfig";
 - `siteConfig.ts` 只保留站点核心信息，不聚合其他模块配置
 - `navBarConfig.ts` 底部的 `LinkPresets` 可自由自定义导航栏链接的名称、图标和 URL
 - `displaySettingsConfig.ts` 的视图设置面板默认关闭，除了修改配置里的 `enable`，也可以在部署平台（Vercel / Cloudflare 等）设置环境变量 `PUBLIC_DISPLAY_SETTINGS=true` 开启，无需改动配置文件；环境变量优先级更高，取值 `true/1/on/yes` 开启、`false/0/off/no` 关闭
+- `fontConfig.ts` 默认使用同源静态资源自托管 Noto Sans Variable（SC/TC/JP/Latin）与 JetBrains Mono。如需通过外部 CDN 交付构建后的 WOFF2 字体，可在 `config/theme.yaml` 中设置 `fonts.cdn.enable: true` 与 `fonts.cdn.baseUrl`（或设置环境变量 `PUBLIC_FONTS_CDN_URL`）：
+  - 需自行将构建产物 `dist/_astro/*.woff2`（含内容哈希文件名）同步至外部 CDN 对应路径；仅修改配置不会自动上传字体文件。
+  - 外部 CDN 须返回 `Access-Control-Allow-Origin: *`（满足跨域 `@font-face` CORS）、`Content-Type: font/woff2` 以及 `Cache-Control: public, max-age=31536000, immutable`。
