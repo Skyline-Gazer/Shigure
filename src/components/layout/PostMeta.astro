@@ -83,6 +83,8 @@ const visibleTags =
     {
       "text-neutral-500 dark:text-neutral-400": variant === "default",
       "post-meta-cover text-white/90": variant === "cover",
+      "post-meta-has-language":
+        language !== undefined && language.kind !== "hidden",
     },
     className,
   ]}
@@ -98,7 +100,7 @@ const visibleTags =
 
   {
     showPublished && (
-      <div class="flex items-center">
+      <div class="post-meta-date flex items-center">
         <div class="meta-icon">
           <Icon
             name="material-symbols:calendar-today-outline-rounded"
@@ -117,7 +119,7 @@ const visibleTags =
       !hideUpdateDate &&
       updated &&
       updated.getTime() !== published.getTime() && (
-        <div class="flex items-center">
+        <div class="post-meta-date flex items-center">
           <div class="meta-icon">
             <Icon
               name="material-symbols:edit-calendar-outline-rounded"
@@ -133,7 +135,7 @@ const visibleTags =
 
   {
     showCategory && (
-      <div class="flex items-center">
+      <div class="post-meta-category flex items-center">
         <div class="meta-icon">
           <Icon name="material-symbols:book-2-outline-rounded" class="text-xl" />
         </div>
@@ -404,6 +406,20 @@ const visibleTags =
       width: 100%;
       /* 标签换行时图标与首行标签对齐，避免垂直居中漂浮导致变形 */
       align-items: flex-start;
+    }
+
+    .card-header-meta.post-meta-has-language {
+      gap: 0.25rem 0.375rem !important;
+    }
+
+    .card-header-meta.post-meta-has-language .post-meta-date .meta-icon,
+    .card-header-meta.post-meta-has-language .post-meta-category .meta-icon {
+      display: none !important;
+    }
+
+    .card-header-meta .post-meta-language-menu :global([data-language-menu-trigger]) {
+      padding-inline: 0.25rem !important;
+      gap: 0.125rem !important;
     }
   }
 </style>
