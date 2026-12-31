@@ -291,8 +291,6 @@ export const zh_TW: Translation = {
 	[Key.postListLayout]: "文章版面",
 	[Key.postListLayoutList]: "清單",
 	[Key.postListLayoutGrid]: "格狀",
-	[Key.postListSortPublished]: "最新發布",
-	[Key.postListSortUpdated]: "最近更新",
 
 	// 贊助頁面
 	[Key.sponsor]: "贊助",

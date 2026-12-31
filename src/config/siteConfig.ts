@@ -222,8 +222,6 @@ export const siteConfig: SiteConfig = {
 		showLastModified: true,
 		// 文章过期阈值（天数）；未设置或 null 表示全局关闭，单篇可用 outdatedAfter 覆盖
 		outdatedThreshold: undefined as number | undefined,
-		/** 首页/列表默认排序：发布时间或最近更新（updated ?? published） */
-		listSort: "published" as "published" | "updated",
 		// 是否显示文章页的分享按钮
 		share: true,
 		// 是否显示上一篇/下一篇文章导航

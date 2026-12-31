@@ -20,7 +20,6 @@ import {
 import { initIconLoader } from "@/utils/icon-loader";
 import { registerOutdatedCardLifecycle } from "@/utils/init-outdated-card";
 import { initImageLoadFadeIn } from "@/utils/lqip-utils";
-import { syncPostListSortFromStorage } from "@/utils/post-list-sort-sync";
 import { initScroll } from "@/utils/scroll-utils";
 import { initThemeListener, initWallpaperMode } from "@/utils/setting-utils";
 import { setupSwupTransitions } from "@/utils/swup-transitions";
@@ -28,7 +27,6 @@ import { initTouchCodeCopyReveal } from "@/utils/touch-copy-utils";
 
 /** 布局初始化编排（从 Layout.astro 迁出） */
 export function initLayout(): void {
-	syncPostListSortFromStorage();
 	const siteTimeZone =
 		document.documentElement.getAttribute("data-site-timezone") || "UTC";
 	registerOutdatedCardLifecycle(siteTimeZone);

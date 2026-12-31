@@ -62,10 +62,6 @@ test.describe("integration preview — hydration & interactions", () => {
 			.locator("#theme-mode-panel [role=menuitem]")
 			.first()
 			.click({ force: true });
-		const sort = page.locator(".post-list-sort button");
-		if ((await sort.count()) > 0) {
-			await sort.first().click();
-		}
 	});
 
 	test("display settings panel opens", async ({ page, baseURL }) => {

@@ -5,15 +5,9 @@ import {
 	type HomePageRouteProps,
 } from "@/utils/home-pagination";
 
-export const getStaticPaths = createHomePaginatedPaths("published");
+export const getStaticPaths = createHomePaginatedPaths();
 
-const { page, listSort, paginationBase, localePrefix } =
-	Astro.props as HomePageRouteProps;
+const { page, paginationBase } = Astro.props as HomePageRouteProps;
 ---
 
-<HomePaginatedView
-  page={page}
-  listSort={listSort}
-  paginationBase={paginationBase}
-  localePrefix={localePrefix}
-/>
+<HomePaginatedView page={page} paginationBase={paginationBase} />

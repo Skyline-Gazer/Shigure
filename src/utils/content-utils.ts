@@ -9,11 +9,7 @@ import {
 	filterPostsForDefaultContentLanguage,
 	resolvePostsForUiLocale,
 } from "@/utils/locale-content-resolver";
-import {
-	comparePostsForList,
-	getConfiguredListSortMode,
-	type PostListSortMode,
-} from "@/utils/post-list-sort";
+import { comparePostsForList } from "@/utils/post-order";
 import {
 	effectiveUiLocale,
 	getTranslationGroupKey,
@@ -30,8 +26,7 @@ async function getRawSortedPosts() {
 		return import.meta.env.PROD ? data.draft !== true : true;
 	});
 
-	const mode = getConfiguredListSortMode();
-	return allBlogPosts.sort((a, b) => comparePostsForList(a, b, mode));
+	return allBlogPosts.sort(comparePostsForList);
 }
 
 /** All published posts (every locale file) for routing and machine-readable feeds. */
@@ -46,16 +41,7 @@ export type GetSortedPostsOptions = {
 	uiLocale?: string;
 	/** `ui` applies locale-first deduplication; `feed` keeps default-language sources only. */
 	mode?: "ui" | "feed";
-	listSort?: PostListSortMode;
 };
-
-function sortPosts(
-	a: CollectionEntry<"posts">,
-	b: CollectionEntry<"posts">,
-	mode: PostListSortMode,
-) {
-	return comparePostsForList(a, b, mode);
-}
 
 function attachPrevNext(posts: CollectionEntry<"posts">[]) {
 	for (let i = 1; i < posts.length; i++) {
@@ -95,17 +81,14 @@ async function getPostsForMode(
 	options?: GetSortedPostsOptions,
 ): Promise<CollectionEntry<"posts">[]> {
 	const raw = await getRawSortedPosts();
-	const mode = options?.listSort ?? getConfiguredListSortMode();
 	if (options?.mode === "feed") {
 		return filterPostsForDefaultContentLanguage(raw, siteConfig.lang).sort(
-			(a, b) => sortPosts(a, b, mode),
+			comparePostsForList,
 		);
 	}
 	const uiLocale = activeUiLocale(options?.uiLocale);
 	const resolved = resolvePostsForUiLocale(raw, uiLocale, siteConfig.lang);
-	return resolved
-		.map((item) => item.post)
-		.sort((a, b) => sortPosts(a, b, mode));
+	return resolved.map((item) => item.post).sort(comparePostsForList);
 }
 
 export async function getSortedPosts(
@@ -126,16 +109,15 @@ export async function getSortedPostsList(
 	options?: GetSortedPostsOptions,
 ): Promise<PostForList[]> {
 	const raw = await getRawSortedPosts();
-	const mode = options?.listSort ?? getConfiguredListSortMode();
 	if (options?.mode === "feed") {
 		return filterPostsForDefaultContentLanguage(raw, siteConfig.lang)
-			.sort((a, b) => sortPosts(a, b, mode))
+			.sort(comparePostsForList)
 			.map((post) => ({ id: post.id, data: post.data }));
 	}
 	const uiLocale = activeUiLocale(options?.uiLocale);
 	const resolved = resolvePostsForUiLocale(raw, uiLocale, siteConfig.lang);
 	return resolved
-		.sort((a, b) => sortPosts(a.post, b.post, mode))
+		.sort((a, b) => comparePostsForList(a.post, b.post))
 		.map((item) => ({
 			id: item.post.id,
 			data: item.post.data,
