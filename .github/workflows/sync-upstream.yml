@@ -1,0 +1,49 @@
+name: Sync upstream
+
+on:
+  schedule:
+    # Daily at 04:00 Beijing Time (UTC+8)
+    - cron: "0 20 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Fast-forward upstream branch from CuteLeaf/Firefly
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin refs/heads/upstream:refs/remotes/origin/upstream
+          git remote add upstream https://github.com/CuteLeaf/Firefly.git
+          git fetch --no-tags upstream refs/heads/master:refs/remotes/upstream/master
+
+          LOCAL_SHA=$(git rev-parse refs/remotes/origin/upstream)
+          UPSTREAM_SHA=$(git rev-parse refs/remotes/upstream/master)
+          echo "origin/upstream: $LOCAL_SHA"
+          echo "upstream/master: $UPSTREAM_SHA"
+
+          if [ "$LOCAL_SHA" = "$UPSTREAM_SHA" ]; then
+            echo "upstream branch is already up to date."
+            exit 0
+          fi
+
+          if ! git merge-base --is-ancestor "$LOCAL_SHA" "$UPSTREAM_SHA"; then
+            echo "::error::Cannot fast-forward origin/upstream ($LOCAL_SHA) to CuteLeaf/Firefly master ($UPSTREAM_SHA): history diverged or was rewritten."
+            exit 1
+          fi
+
+          git push origin "refs/remotes/upstream/master:refs/heads/upstream"
+          echo "Updated origin/upstream to $UPSTREAM_SHA"

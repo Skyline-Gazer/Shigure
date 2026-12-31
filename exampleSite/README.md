@@ -59,7 +59,7 @@ Do **not** rely on `pnpm dev` from this folder while `exampleSite` still lives i
 
 ## Theme version policy
 
-- No branch tracking for production (`dev` / `main` are for theme development).
+- No branch tracking for production (`dev` is for theme development, `master` is for stable releases, `upstream` tracks original Firefly).
 - Pin the submodule to a **published stable GitHub Release** tag or a commit SHA.
 - Do not install an unpublished tag before a release exists; use a commit SHA.
 - `pnpm upgrade-theme` defaults to the newest stable Release when one is available.

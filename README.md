@@ -53,6 +53,14 @@ pnpm check
 
 Official preview content is [`exampleSite/`](exampleSite/) only. Theme sources stay at the repo root (`src/`, `modules/`, `worker/`).
 
+### Branches
+
+| Branch | Purpose |
+| --- | --- |
+| `master` | Stable Shigure releases |
+| `dev` | Active Shigure development and integration (`dev` → `master` on release) |
+| `upstream` | Read-only tracking of [`CuteLeaf/Firefly`](https://github.com/CuteLeaf/Firefly) `master` via scheduled GitHub Actions sync (changes are selectively ported, never auto-merged) |
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). Engineering notes: [AGENTS.md](AGENTS.md).
