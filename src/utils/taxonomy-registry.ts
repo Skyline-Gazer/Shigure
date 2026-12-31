@@ -33,18 +33,21 @@ type PostRow = {
 	contentLocale: string;
 };
 
+type LookupMaps = Record<TaxonomyKind, Map<string, TaxonomyTerm>>;
+
 function registerLookup(
 	term: TaxonomyTerm,
 	key: string,
-	lookup: Map<string, TaxonomyTerm>,
+	lookup: LookupMaps,
 ): void {
 	if (!key) return;
-	if (lookup.has(key) && lookup.get(key)?.id !== term.id) {
+	const kindLookup = lookup[term.kind];
+	if (kindLookup.has(key) && kindLookup.get(key)?.id !== term.id) {
 		throw new Error(
-			`Taxonomy lookup conflict for ${term.kind} "${key}": maps to both ${lookup.get(key)?.id} and ${term.id}`,
+			`Taxonomy lookup conflict for ${term.kind} "${key}": maps to both ${kindLookup.get(key)?.id} and ${term.id}`,
 		);
 	}
-	lookup.set(key, term);
+	kindLookup.set(key, term);
 	term.lookupKeys.add(key);
 }
 
@@ -77,7 +80,7 @@ function registerVocabTerm(
 	kind: TaxonomyKind,
 	vocab: VocabTerm,
 	termsById: Map<string, TaxonomyTerm>,
-	lookup: Map<string, TaxonomyTerm>,
+	lookup: LookupMaps,
 ): void {
 	const slug = vocab.slug?.trim() || slugifyTaxonomyLabel(vocab.id);
 	const term = createTerm(kind, vocab.id, slug, true, vocab.names ?? {});
@@ -113,11 +116,12 @@ function ensureAutoTerm(
 	label: string,
 	contentLocale: string,
 	termsById: Map<string, TaxonomyTerm>,
-	lookup: Map<string, TaxonomyTerm>,
+	lookup: LookupMaps,
 	slugOwners: Map<string, string>,
 ): TaxonomyTerm {
+	const kindLookup = lookup[kind];
 	const locKey = taxonomyLookupKey(label, contentLocale);
-	const existing = lookup.get(locKey);
+	const existing = kindLookup.get(locKey);
 	if (existing) return existing;
 
 	const slug = slugifyTaxonomyLabel(label);
@@ -149,7 +153,7 @@ function ensureAutoTerm(
 
 function ensureUncategorized(
 	termsById: Map<string, TaxonomyTerm>,
-	lookup: Map<string, TaxonomyTerm>,
+	lookup: LookupMaps,
 	slugOwners: Map<string, string>,
 ): TaxonomyTerm {
 	if (termsById.has(UNCATEGORIZED_CATEGORY_ID)) {
@@ -177,7 +181,7 @@ function resolveStringImpl(
 	raw: string,
 	contentLocale: string,
 	termsById: Map<string, TaxonomyTerm>,
-	lookup: Map<string, TaxonomyTerm>,
+	lookup: LookupMaps,
 	slugOwners: Map<string, string>,
 ): TaxonomyTerm {
 	const label = normalizeTaxonomyString(raw);
@@ -187,11 +191,12 @@ function resolveStringImpl(
 	if (!label) {
 		throw new Error(`Cannot resolve empty ${kind} label`);
 	}
+	const kindLookup = lookup[kind];
 	const locKey = taxonomyLookupKey(label, contentLocale);
-	const aliasHit = lookup.get(taxonomyLookupKeyLocaleAgnostic(label));
-	if (aliasHit && aliasHit.kind === kind) return aliasHit;
-	const hit = lookup.get(locKey);
-	if (hit && hit.kind === kind) return hit;
+	const aliasHit = kindLookup.get(taxonomyLookupKeyLocaleAgnostic(label));
+	if (aliasHit) return aliasHit;
+	const hit = kindLookup.get(locKey);
+	if (hit) return hit;
 	return ensureAutoTerm(
 		kind,
 		label,
@@ -249,7 +254,10 @@ export function buildTaxonomyRegistry(
 	vocab: Record<TaxonomyKind, VocabTerm[]>,
 ): TaxonomyRegistry {
 	const termsById = new Map<string, TaxonomyTerm>();
-	const lookup = new Map<string, TaxonomyTerm>();
+	const lookup: LookupMaps = {
+		category: new Map(),
+		tag: new Map(),
+	};
 	const slugOwners = new Map<string, string>();
 
 	for (const kind of ["category", "tag"] as const) {
