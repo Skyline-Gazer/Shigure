@@ -5,8 +5,9 @@
 ## Features
 
 - YAML-based site configuration (`config/site.yaml`, `config/profile.yaml`, optional `config/theme.yaml` overrides).
-- Multilingual posts and UI, SEO metadata, Open Graph images, RSS/sitemap/robots, and `llms.txt` / Markdown exports.
-- Pagefind search, Expressive Code highlighting, Mermaid/PlantUML diagrams, comments, analytics, and display settings.
+- Four-locale UI & content support (`zh-CN`, `zh-TW`, `en`, `ja`) with Chrome-style article language/translation notices and self-hosted Noto Sans Variable Web Fonts (plus optional external font CDN via `fonts.cdn` in `config/theme.yaml` or `PUBLIC_FONTS_CDN_URL`).
+- Page Bundles with attachments, SEO metadata, Open Graph images, underlying RSS feed (`/rss.xml`), sitemap, `llms.txt`, and Markdown exports.
+- Pagefind four-locale search, Expressive Code highlighting, Mermaid/PlantUML diagrams, optional comments, analytics, and display/theme-color controls.
 - Optional **Anime Gateway** (Bangumi/MAL) and GitHub Card caching on [Cloudflare Workers](https://developers.cloudflare.com/workers/), with R2 storage and a GitHub Actions portable writer.
 - Official preview content in [`exampleSite/`](exampleSite/README.md).
 
@@ -27,6 +28,7 @@ Pin the submodule **gitlink** in your site repo as the version lock; do not trac
 | Task | Command |
 | --- | --- |
 | Local dev | `pnpm dev` |
+| New post / Page Bundle | `pnpm new-post <slug>` (or `pnpm new-post <bundle>/index`) |
 | Production build | `SITE_URL=https://your.domain pnpm build` |
 | Deploy to Cloudflare Workers | `SITE_URL=https://your.domain pnpm deploy` |
 | Upgrade theme | `pnpm upgrade-theme -- <published-release-tag-or-commit-sha>` |
