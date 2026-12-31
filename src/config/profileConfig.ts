@@ -6,14 +6,7 @@ const PROFILE_DEFAULTS: ProfileConfig = {
 	avatar: "assets/images/avatar.avif",
 	name: "Mark",
 	bio: "Hello, I'm Mark.",
-	links: [
-		{
-			name: "RSS",
-			icon: "fa7-solid:rss",
-			url: "/rss/",
-			showName: false,
-		},
-	],
+	links: [],
 };
 
 const profileYaml = loadRootYaml("config/profile.yaml", profileYamlSchema);

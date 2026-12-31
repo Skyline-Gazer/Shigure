@@ -7,7 +7,7 @@ import License from "@components/misc/License.astro";
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
 import MainGridLayout from "@layouts/MainGridLayout.astro";
-import LanguageMenu from "@/components/common/LanguageMenu.astro";
+import ArticleLanguageNotice from "@/components/misc/ArticleLanguageNotice.astro";
 import { groupTranslations } from "@/utils/article-translations";
 import "@/styles/banner-post.css";
 import {
@@ -55,6 +55,10 @@ import {
 	serializeJsonLd,
 	toAbsoluteUrl,
 } from "@/utils/schema-utils";
+import {
+	resolvePostCategoryForUi,
+	resolvePostTagsForUi,
+} from "@/utils/taxonomy-service";
 import { url } from "@/utils/url-utils";
 
 const showSponsorButton =
@@ -92,11 +96,22 @@ const markdownMirrorUrl = new URL(
 	Astro.site ?? siteConfig.site_url,
 ).href;
 const languageLinks = translations.map(
-	({ id, locale, label }: { id: string; locale: string; label: string }) => ({
+	({
+		id,
+		locale,
+		label,
+		isOriginal,
+	}: {
+		id: string;
+		locale: string;
+		label: string;
+		isOriginal: boolean;
+	}) => ({
 		href: getPostUrlBySlug(permalinkById[id] ?? postPermalinkSlug(entry)),
 		locale,
 		label,
 		current: id === entry.id,
+		isOriginal,
 	}),
 );
 const currentArticleLocale = getPostContentLocale(
@@ -104,10 +119,32 @@ const currentArticleLocale = getPostContentLocale(
 	entry.data.lang,
 	siteConfig.lang,
 );
-const articleLanguageItems = languageLinks.map(({ href, locale }) => ({
-	href,
-	locale,
-}));
+const currentArticleHrefLang = new Intl.Locale(
+	currentArticleLocale.replaceAll("_", "-"),
+).baseName;
+const originalLanguageLink =
+	languageLinks.find((link) => link.isOriginal) ?? null;
+const originalArticleLocale =
+	originalLanguageLink?.locale ?? currentArticleHrefLang;
+const isReadingTranslation = Boolean(
+	originalLanguageLink && !originalLanguageLink.current,
+);
+const articleLanguageVersions =
+	languageLinks.length > 0
+		? languageLinks.map(({ href, locale, current, isOriginal }) => ({
+				href,
+				locale,
+				isCurrent: current,
+				isOriginal,
+			}))
+		: [
+				{
+					href: getPostUrlBySlug(postPermalinkSlug(entry)),
+					locale: currentArticleHrefLang,
+					isCurrent: true,
+					isOriginal: true,
+				},
+			];
 const articleTranslations =
 	languageLinks.length > 1
 		? Object.fromEntries(
@@ -120,6 +157,16 @@ const articleTranslations =
 const { Content, headings } = await render(entry);
 
 const { remarkPluginFrontmatter } = await render(entry);
+
+const postCategoryResolved =
+	entry.data.category != null && String(entry.data.category).trim()
+		? await resolvePostCategoryForUi(entry)
+		: null;
+const postTagResolved = await resolvePostTagsForUi(entry);
+const postTagLinks = postTagResolved.map((item) => ({
+	label: item.displayName,
+	href: item.url,
+}));
 
 const bannerPostMeta = {
 	title: entry.data.title,
@@ -351,8 +398,10 @@ const seriesData = await getSeriesPosts(entry);
                 className="gap-x-4 gap-y-1"
                 published={entry.data.published}
                 updated={entry.data.updated}
-                category={entry.data.category || undefined}
+                category={(postCategoryResolved?.displayName ?? entry.data.category) || undefined}
+                categoryHref={postCategoryResolved?.url}
                 tags={entry.data.tags}
+                tagLinks={postTagLinks}
                 id={entry.id}
               />
             </div>
@@ -428,7 +477,9 @@ const seriesData = await getSeriesPosts(entry);
               published={entry.data.published}
               updated={entry.data.updated}
               tags={entry.data.tags}
-              category={entry.data.category || undefined}
+              tagLinks={postTagLinks}
+              category={(postCategoryResolved?.displayName ?? entry.data.category) || undefined}
+              categoryHref={postCategoryResolved?.url}
               id={entry.id}
             />
             {
@@ -439,6 +490,13 @@ const seriesData = await getSeriesPosts(entry);
           </div>
         )
       }
+
+      <ArticleLanguageNotice
+        currentLocale={currentArticleHrefLang}
+        originalLocale={originalArticleLocale}
+        isTranslation={isReadingTranslation}
+        versions={articleLanguageVersions}
+      />
 
       {
         seriesData && (
@@ -467,13 +525,6 @@ const seriesData = await getSeriesPosts(entry);
         )
       }
 
-      {languageLinks.length > 1 && (
-        <LanguageMenu
-          variant="article"
-          current={currentArticleLocale}
-          items={articleLanguageItems}
-        />
-      )}
       <div class="flex justify-end mb-3 onload-animation">
         <PostMarkdownMenu client:load markdownUrl={markdownMirrorUrl} />
       </div>

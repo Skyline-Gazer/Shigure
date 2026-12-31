@@ -2,17 +2,17 @@ import Key from "../i18nKey";
 import type { Translation } from "../translation";
 
 export const zh_CN: Translation = {
-	[Key.home]: "主页",
-	[Key.about]: "关于我",
+	[Key.home]: "首页",
+	[Key.about]: "关于",
 	[Key.archive]: "归档",
 	[Key.search]: "搜索",
-	[Key.searchNoResults]: "找不到相关结果。",
+	[Key.searchNoResults]: "未找到相关结果。",
 	[Key.searchRetry]: "重试",
 	[Key.searchUnavailable]: "搜索暂时不可用，请稍后再试。",
-	[Key.searchTypeSomething]: "请输入搜索关键词。",
+	[Key.searchTypeSomething]: "输入关键词开始搜索",
 	[Key.searchLoading]: "正在搜索...",
 	[Key.searchContent]: "内容",
-	[Key.searchViewMore]: "查看更多结果 ({count} 个更多)",
+	[Key.searchViewMore]: "查看更多结果（还有 {count} 条）",
 	[Key.other]: "其他",
 
 	// 导航栏菜单分组
@@ -30,21 +30,22 @@ export const zh_CN: Translation = {
 	[Key.allSeries]: "全部系列",
 	[Key.recentPosts]: "最新文章",
 	[Key.postList]: "文章列表",
-	[Key.tableOfContents]: "文章目录",
-	[Key.tocEmpty]: "当前页面没有目录",
+	[Key.tableOfContents]: "目录",
+	[Key.tocEmpty]: "当前页面暂无目录",
 
 	[Key.comments]: "评论",
 	[Key.commentSection]: "评论区",
-	[Key.commentSubtitle]: "分享你的想法，与大家交流讨论",
-	[Key.commentNotConfigured]: "评论系统暂未配置",
+	[Key.commentSubtitle]: "欢迎分享你的想法，参与讨论",
+	[Key.commentNotConfigured]: "评论功能暂未配置",
 
 	[Key.friends]: "友链",
-	[Key.friendsDescription]: "这里是我的朋友们，欢迎互相访问交流",
+	[Key.friendsDescription]: "这里收录了我的友链，欢迎互访交流",
 	[Key.searchFriends]: "搜索友链...",
-	[Key.friendsEmpty]: "暂无友情链接",
+	[Key.friendsEmpty]: "暂无友链",
+
 	// 项目展示页
 	[Key.projects]: "项目",
-	[Key.projectsDescription]: "这里展示我开发过的项目",
+	[Key.projectsDescription]: "展示我开发与维护的项目",
 	[Key.projectDetails]: "查看详情",
 	[Key.projectBack]: "返回项目列表",
 	[Key.projectEmpty]: "暂无项目",
@@ -66,8 +67,8 @@ export const zh_CN: Translation = {
 	[Key.tagsCount]: "个标签",
 	[Key.noData]: "暂无数据",
 
-	[Key.themeColor]: "主题色相",
-	[Key.displaySettingsLanguage]: "界面语言",
+	[Key.themeColor]: "主题色",
+	[Key.displaySettingsLanguage]: "语言",
 	[Key.settingsResetToDefault]: "恢复默认",
 	[Key.navMobileMenu]: "导航菜单",
 	[Key.navMobileMenuClose]: "关闭菜单",
@@ -80,8 +81,8 @@ export const zh_CN: Translation = {
 	[Key.advertisementClose]: "关闭",
 	[Key.shareGeneratePoster]: "生成分享海报",
 
-	[Key.lightMode]: "亮色",
-	[Key.darkMode]: "暗色",
+	[Key.lightMode]: "浅色",
+	[Key.darkMode]: "深色",
 	[Key.systemMode]: "跟随系统",
 
 	[Key.more]: "更多",
@@ -95,7 +96,7 @@ export const zh_CN: Translation = {
 	[Key.bangumi]: "番组计划",
 
 	// 番组计划筛选和状态文本
-	[Key.bangumiSubtitle]: "记录我的二次元之旅",
+	[Key.bangumiSubtitle]: "记录我的追番与收藏",
 	[Key.bangumiFilterAll]: "全部",
 	[Key.bangumiFilterWatched]: "看过",
 	[Key.bangumiFilterWatching]: "在看",
@@ -129,10 +130,10 @@ export const zh_CN: Translation = {
 	[Key.bangumiStatusMusicListening]: "在听",
 	[Key.bangumiStatusUnknown]: "未知",
 	[Key.bangumiNoData]: "暂无数据",
-	[Key.bangumiNoDataDescription]: "该分类下还没有任何条目",
+	[Key.bangumiNoDataDescription]: "该分类下暂无条目",
 	[Key.bangumiEmpty]: "暂无数据",
-	[Key.bangumiEmptyReason]: "可能的原因：用户名不存在、网络连接问题或API限制",
-	[Key.bangumiFetchError]: "Bangumi 数据拉取失败",
+	[Key.bangumiEmptyReason]: "可能的原因：用户名不存在、网络连接异常或 API 限制",
+	[Key.bangumiFetchError]: "Bangumi 数据加载失败",
 	[Key.bangumiFetchErrorDesc]:
 		"无法从 Bangumi 网关加载收藏数据，请稍后刷新重试。",
 
@@ -160,16 +161,16 @@ export const zh_CN: Translation = {
 	[Key.malStatusPlanToWatch]: "想看",
 	[Key.malStatusPlanToRead]: "想读",
 	[Key.malNoData]: "暂无数据",
-	[Key.malNoDataDescription]: "该分类下还没有任何条目",
+	[Key.malNoDataDescription]: "该分类下暂无条目",
 	[Key.malEmpty]: "暂无数据",
 	[Key.malEmptyReason]:
-		"可能的原因：用户名不存在、列表为私密、Client ID 无效或网络连接问题",
-	[Key.malFetchError]: "MyAnimeList 数据拉取失败",
+		"可能的原因：用户名不存在、列表为私密、Client ID 无效或网络连接异常",
+	[Key.malFetchError]: "MyAnimeList 数据加载失败",
 	[Key.malFetchErrorDesc]:
 		"构建时从 MyAnimeList API 获取数据失败。请确认用户名和 Client ID 正确，且列表为公开状态。",
-	[Key.malNotConfigured]: "未配置 MyAnimeList 用户信息",
+	[Key.malNotConfigured]: "尚未配置 MyAnimeList 用户信息",
 	[Key.malNotConfiguredDesc]:
-		"请在 src/config/siteConfig.ts 中配置你的 MyAnimeList 用户名和 Client ID（列表需为公开状态）",
+		"请在站点配置中填写你的 MyAnimeList 用户名和 Client ID（列表需为公开状态）。",
 	[Key.malLastUpdated]: "数据更新日期",
 	[Key.malSeasonWinter]: "冬季",
 	[Key.malSeasonSpring]: "春季",
@@ -182,32 +183,32 @@ export const zh_CN: Translation = {
 	[Key.paginationPage]: "第",
 	[Key.paginationJump]: "跳转到指定页",
 
-	// 404页面
+	// 404 页面
 	[Key.notFound]: "404",
-	[Key.notFoundTitle]: "页面未找到",
-	[Key.notFoundDescription]: "抱歉，您访问的页面不存在或已被移动。",
+	[Key.notFoundTitle]: "找不到页面",
+	[Key.notFoundDescription]: "你访问的页面不存在或已移动。",
 	[Key.backToHome]: "返回首页",
 
-	// RSS页面
+	// RSS 页面
 	[Key.rss]: "RSS 订阅",
-	[Key.rssDescription]: "订阅获取最新更新",
-	[Key.rssSubtitle]: "通过 RSS 订阅，第一时间获取最新文章",
+	[Key.rssDescription]: "订阅以获取最新更新",
+	[Key.rssSubtitle]: "通过 RSS 订阅，及时获取最新文章",
 	[Key.rssLink]: "RSS 链接",
 	[Key.rssCopyToReader]: "复制链接到你的 RSS 阅读器",
 	[Key.rssCopyLink]: "复制链接",
 	[Key.rssLatestPosts]: "最新文章",
 	[Key.rssWhatIsRSS]: "什么是 RSS？",
 	[Key.rssWhatIsRSSDescription]:
-		"RSS（Really Simple Syndication）是一种用于发布经常更新内容的标准格式。通过 RSS，你可以：",
+		"RSS（Really Simple Syndication）是一种用于发布更新内容的标准格式。通过 RSS，你可以：",
 	[Key.rssBenefit1]: "及时获取网站最新内容，无需手动访问",
 	[Key.rssBenefit2]: "在一个地方管理多个网站的订阅",
-	[Key.rssBenefit3]: "避免错过重要更新和文章",
+	[Key.rssBenefit3]: "不错过重要更新与文章",
 	[Key.rssBenefit4]: "享受无广告的纯净阅读体验",
-	[Key.rssHowToUse]: "推荐使用 Feedly、Inoreader 或其他 RSS 阅读器来订阅本站。",
-	[Key.rssCopied]: "RSS 链接已复制到剪贴板！",
+	[Key.rssHowToUse]: "推荐使用 Feedly、Inoreader 或其他 RSS 阅读器订阅本站。",
+	[Key.rssCopied]: "RSS 链接已复制到剪贴板",
 	[Key.rssCopyFailed]: "复制失败，请手动复制链接",
 
-	//最后编辑时间卡片
+	// 最后编辑时间卡片
 	[Key.lastModifiedPrefix]: "最后更新于 ",
 	[Key.lastModifiedOutdated]: "部分内容可能已过时",
 	[Key.lastModifiedDaysAgo]: "距今已过 {days} 天",
@@ -224,7 +225,21 @@ export const zh_CN: Translation = {
 
 	// 置顶
 	[Key.pinned]: "置顶",
-	[Key.postContentLanguage]: "正文：{language}",
+
+	// 文章语言与翻译提示 (Chrome-style)
+	[Key.articleLangNoticeLabel]: "文章语言",
+	[Key.articleLangAvailable]: "本文提供其他语言版本",
+	[Key.articleLangMismatch]: "本文使用 {language} 撰写，暂无当前语言译文",
+	[Key.articleLangHasTranslation]: "本文以 {original} 撰写，已有 {target} 译文",
+	[Key.articleLangReadingTranslation]:
+		"当前阅读 {current} 译文（原文：{original}）",
+	[Key.articleLangSwitchTo]: "阅读 {language} 译文",
+	[Key.articleLangViewOriginal]: "查看原文（{language}）",
+	[Key.articleLangOtherVersions]: "其他语言：",
+
+	// 无障碍标签
+	[Key.viewCategoryPosts]: "查看「{category}」分类下的全部文章",
+	[Key.viewTagPosts]: "查看「{tag}」标签下的全部文章",
 
 	// 相关文章推荐
 	[Key.relatedPosts]: "相关文章",
@@ -240,8 +255,6 @@ export const zh_CN: Translation = {
 	[Key.seriesPart]: "第 {n} 篇",
 	[Key.seriesThisArticle]: "本文",
 	[Key.noSeries]: "暂无系列",
-
-	// 加密
 
 	// 壁纸模式
 	[Key.wallpaperMode]: "壁纸模式",
@@ -270,7 +283,7 @@ export const zh_CN: Translation = {
 
 	// 卡片样式
 	[Key.cardSettings]: "卡片样式",
-	[Key.cardBorder]: "卡片边框和阴影",
+	[Key.cardBorder]: "卡片边框与阴影",
 	[Key.cardFollowTheme]: "卡片跟随主题色",
 
 	// 文章布局
@@ -282,19 +295,17 @@ export const zh_CN: Translation = {
 
 	// 打赏页面
 	[Key.sponsor]: "打赏",
-	[Key.sponsorTitle]: "打赏支持",
-	[Key.sponsorDescription]:
-		"如果我的内容对你有帮助，欢迎通过以下方式打赏我，你的支持是我持续创作的动力！",
-	[Key.sponsorList]: "打赏列表",
-	[Key.sponsorEmpty]: "暂无打赏记录",
+	[Key.sponsorTitle]: "支持创作",
+	[Key.sponsorDescription]: "如果这些内容对你有帮助，欢迎通过以下方式支持。",
+	[Key.sponsorList]: "支持列表",
+	[Key.sponsorEmpty]: "暂无支持记录",
 	[Key.scanToSponsor]: "扫码打赏",
-	[Key.sponsorGoTo]: "前往打赏",
+	[Key.sponsorGoTo]: "前往支持",
 	[Key.sponsorButton]: "支持与分享",
-	[Key.sponsorButtonText]:
-		"如果这篇文章对你有帮助，欢迎分享给更多人或打赏支持！",
+	[Key.sponsorButtonText]: "如果这篇文章对你有帮助，欢迎分享或支持。",
 
-	[Key.shareOnSocial]: "文章分享",
-	[Key.shareOnSocialDescription]: "如果这篇文章对你有帮助，欢迎分享给更多人！",
+	[Key.shareOnSocial]: "分享文章",
+	[Key.shareOnSocialDescription]: "如果这篇文章对你有帮助，欢迎分享给更多人。",
 
 	// 站点统计
 	[Key.siteStats]: "站点统计",
@@ -325,7 +336,7 @@ export const zh_CN: Translation = {
 	[Key.advertisement]: "广告",
 
 	[Key.shareArticle]: "分享",
-	[Key.generatingPoster]: "海报生成中...",
+	[Key.generatingPoster]: "正在生成海报...",
 	[Key.copied]: "已复制",
 	[Key.copyLink]: "复制链接",
 	[Key.viewMarkdown]: "查看 Markdown",
@@ -346,5 +357,5 @@ export const zh_CN: Translation = {
 	[Key.enterImmersiveReading]: "进入沉浸阅读",
 	[Key.exitImmersiveReading]: "退出沉浸阅读",
 	[Key.tocExpand]: "展开目录",
-	[Key.tocCollapse]: "折叠目录",
+	[Key.tocCollapse]: "收起目录",
 };

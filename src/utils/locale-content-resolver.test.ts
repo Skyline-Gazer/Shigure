@@ -82,11 +82,11 @@ describe("resolvePostsForUiLocale", () => {
 		const withDraft = [
 			...helloGroup,
 			{
-				...mock("hello.ko.md"),
-				data: { ...mock("hello.ko.md").data, draft: true },
+				...mock("hello.zh-tw.md"),
+				data: { ...mock("hello.zh-tw.md").data, draft: true },
 			},
 		];
-		const picked = pickPostForTranslationGroup(withDraft, "ko", defaultLang);
+		const picked = pickPostForTranslationGroup(withDraft, "zh-tw", defaultLang);
 		expect(picked?.post.id).toBe("hello.md");
 		expect(picked?.isContentFallback).toBe(true);
 	});

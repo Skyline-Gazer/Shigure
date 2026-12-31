@@ -1,0 +1,392 @@
+---
+import { Icon } from "astro-icon/components";
+import { siteConfig } from "@/config";
+import I18nKey from "@/i18n/i18nKey";
+import { nativeLanguageName } from "@/i18n/native-language-name";
+import { i18n } from "@/i18n/translation";
+import { uiLanguage } from "@/i18n/ui";
+import {
+	type ArticleLanguageVersion,
+	resolveArticleLanguageNotice,
+} from "@/utils/article-language-notice";
+
+interface Props {
+	currentLocale: string;
+	originalLocale: string;
+	isTranslation: boolean;
+	versions: ArticleLanguageVersion[];
+}
+
+const { currentLocale, originalLocale, isTranslation, versions } = Astro.props;
+
+const activeUiLocale = uiLanguage() || siteConfig.lang;
+const state = resolveArticleLanguageNotice({
+	uiLocale: activeUiLocale,
+	defaultLang: siteConfig.lang,
+	currentLocale,
+	originalLocale,
+	isTranslation,
+	versions,
+});
+
+function formatTemplate(
+	template: string,
+	vars: Record<string, string>,
+): string {
+	let result = template;
+	for (const [key, value] of Object.entries(vars)) {
+		result = result.replaceAll(`{${key}}`, value);
+	}
+	return result;
+}
+
+const currentName = nativeLanguageName(currentLocale);
+const originalName = nativeLanguageName(originalLocale);
+
+let message = "";
+let primaryAction: { href: string; locale: string; label: string } | null =
+	null;
+let secondaryLinks: Array<{ href: string; locale: string; label: string }> = [];
+
+if (state.kind === "original_with_translations") {
+	message = i18n(I18nKey.articleLangAvailable);
+	secondaryLinks = state.otherVersions.map((v) => ({
+		href: v.href,
+		locale: v.locale,
+		label: nativeLanguageName(v.locale),
+	}));
+} else if (state.kind === "mismatch_no_translation") {
+	message = formatTemplate(i18n(I18nKey.articleLangMismatch), {
+		language: currentName,
+	});
+	secondaryLinks = state.otherVersions.map((v) => ({
+		href: v.href,
+		locale: v.locale,
+		label: nativeLanguageName(v.locale),
+	}));
+} else if (state.kind === "mismatch_with_translation") {
+	const targetName = nativeLanguageName(state.uiMatchVersion.locale);
+	message = formatTemplate(i18n(I18nKey.articleLangHasTranslation), {
+		original: originalName,
+		target: targetName,
+	});
+	primaryAction = {
+		href: state.uiMatchVersion.href,
+		locale: state.uiMatchVersion.locale,
+		label: formatTemplate(i18n(I18nKey.articleLangSwitchTo), {
+			language: targetName,
+		}),
+	};
+	secondaryLinks = state.otherVersions.map((v) => ({
+		href: v.href,
+		locale: v.locale,
+		label: nativeLanguageName(v.locale),
+	}));
+} else if (state.kind === "reading_translation") {
+	message = formatTemplate(i18n(I18nKey.articleLangReadingTranslation), {
+		current: currentName,
+		original: originalName,
+	});
+	if (state.uiMatchVersion) {
+		const targetName = nativeLanguageName(state.uiMatchVersion.locale);
+		primaryAction = {
+			href: state.uiMatchVersion.href,
+			locale: state.uiMatchVersion.locale,
+			label: formatTemplate(i18n(I18nKey.articleLangSwitchTo), {
+				language: targetName,
+			}),
+		};
+	} else if (state.originalVersion) {
+		primaryAction = {
+			href: state.originalVersion.href,
+			locale: state.originalVersion.locale,
+			label: formatTemplate(i18n(I18nKey.articleLangViewOriginal), {
+				language: nativeLanguageName(state.originalVersion.locale),
+			}),
+		};
+	}
+	const extra: Array<{ href: string; locale: string; label: string }> = [];
+	if (state.uiMatchVersion && state.originalVersion) {
+		extra.push({
+			href: state.originalVersion.href,
+			locale: state.originalVersion.locale,
+			label: formatTemplate(i18n(I18nKey.articleLangViewOriginal), {
+				language: nativeLanguageName(state.originalVersion.locale),
+			}),
+		});
+	}
+	for (const v of state.otherVersions) {
+		extra.push({
+			href: v.href,
+			locale: v.locale,
+			label: nativeLanguageName(v.locale),
+		});
+	}
+	secondaryLinks = extra;
+}
+
+const payload = JSON.stringify({
+	currentLocale,
+	originalLocale,
+	isTranslation,
+	versions,
+});
+---
+
+<aside
+	class="article-language-notice onload-animation mb-5 rounded-xl border border-(--line-divider) bg-(--btn-regular-bg)/55 px-4 py-3 text-sm text-75"
+	aria-label={i18n(I18nKey.articleLangNoticeLabel)}
+	data-article-language-notice={payload}
+	data-notice-state={state.kind}
+	data-pagefind-ignore
+	hidden={state.kind === "hidden"}
+>
+	<div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
+		<div class="flex min-w-0 items-center gap-2.5">
+			<span
+				class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-(--primary)/12 text-(--primary)"
+				aria-hidden="true"
+			>
+				<Icon name="material-symbols:translate-rounded" class="text-[1.15rem]" />
+			</span>
+			<p class="m-0 leading-snug text-90" data-aln-message>{message}</p>
+		</div>
+
+		<div
+			class="flex flex-wrap items-center gap-2"
+			data-aln-actions
+			hidden={!primaryAction && secondaryLinks.length === 0}
+		>
+			{primaryAction && (
+				<a
+					href={primaryAction.href}
+					lang={primaryAction.locale}
+					hreflang={primaryAction.locale}
+					data-no-swup
+					data-aln-primary
+					class="inline-flex items-center rounded-lg bg-(--primary) px-3 py-1.5 text-xs font-medium text-white transition hover:opacity-90 dark:text-black/85"
+				>
+					{primaryAction.label}
+				</a>
+			)}
+			{secondaryLinks.length > 0 && (
+				<div class="flex flex-wrap items-center gap-1.5" data-aln-secondary>
+					{primaryAction && (
+						<span class="text-xs text-50" data-aln-other-label>
+							{i18n(I18nKey.articleLangOtherVersions)}
+						</span>
+					)}
+					{secondaryLinks.map((item) => (
+						<a
+							href={item.href}
+							lang={item.locale}
+							hreflang={item.locale}
+							data-no-swup
+							class="inline-flex items-center rounded-lg border border-(--line-divider) bg-(--card-bg) px-2.5 py-1 text-xs font-medium text-75 transition hover:border-(--primary) hover:text-(--primary)"
+						>
+							{item.label}
+						</a>
+					))}
+				</div>
+			)}
+		</div>
+	</div>
+</aside>
+
+<script>
+	import { siteConfig } from "@/config/browser";
+	import Key from "@/i18n/i18nKey";
+	import { nativeLanguageName } from "@/i18n/native-language-name";
+	import { getTranslation } from "@/i18n/translation-maps";
+	import { uiLanguage } from "@/i18n/ui-client";
+	import {
+		type ArticleLanguageVersion,
+		resolveArticleLanguageNotice,
+	} from "@/utils/article-language-notice";
+
+	type NoticePayload = {
+		currentLocale: string;
+		originalLocale: string;
+		isTranslation: boolean;
+		versions: ArticleLanguageVersion[];
+	};
+
+	function fmt(template: string, vars: Record<string, string>): string {
+		let out = template;
+		for (const [k, v] of Object.entries(vars)) {
+			out = out.replaceAll(`{${k}}`, v);
+		}
+		return out;
+	}
+
+	function createVersionLink(
+		href: string,
+		locale: string,
+		label: string,
+		primary: boolean,
+	): HTMLAnchorElement {
+		const a = document.createElement("a");
+		a.href = href;
+		a.lang = locale;
+		a.hreflang = locale;
+		a.setAttribute("data-no-swup", "");
+		a.textContent = label;
+		a.className = primary
+			? "inline-flex items-center rounded-lg bg-(--primary) px-3 py-1.5 text-xs font-medium text-white transition hover:opacity-90 dark:text-black/85"
+			: "inline-flex items-center rounded-lg border border-(--line-divider) bg-(--card-bg) px-2.5 py-1 text-xs font-medium text-75 transition hover:border-(--primary) hover:text-(--primary)";
+		return a;
+	}
+
+	function updateArticleLanguageNotices(): void {
+		const activeUi = uiLanguage() || siteConfig.lang;
+		const dict = getTranslation(activeUi);
+		for (const el of document.querySelectorAll<HTMLElement>(
+			"[data-article-language-notice]",
+		)) {
+			const raw = el.dataset.articleLanguageNotice;
+			if (!raw) continue;
+			let payload: NoticePayload;
+			try {
+				payload = JSON.parse(raw) as NoticePayload;
+			} catch {
+				continue;
+			}
+			const state = resolveArticleLanguageNotice({
+				uiLocale: activeUi,
+				defaultLang: siteConfig.lang,
+				currentLocale: payload.currentLocale,
+				originalLocale: payload.originalLocale,
+				isTranslation: payload.isTranslation,
+				versions: payload.versions,
+			});
+
+			el.setAttribute("aria-label", dict[Key.articleLangNoticeLabel]);
+			el.dataset.noticeState = state.kind;
+
+			if (state.kind === "hidden") {
+				el.hidden = true;
+				continue;
+			}
+			el.hidden = false;
+
+			const messageEl = el.querySelector<HTMLElement>("[data-aln-message]");
+			const actionsEl = el.querySelector<HTMLElement>("[data-aln-actions]");
+			if (!messageEl || !actionsEl) continue;
+
+			const currentName = nativeLanguageName(payload.currentLocale);
+			const originalName = nativeLanguageName(payload.originalLocale);
+
+			let message = "";
+			let primary: { href: string; locale: string; label: string } | null = null;
+			const secondary: Array<{ href: string; locale: string; label: string }> =
+				[];
+
+			if (state.kind === "original_with_translations") {
+				message = dict[Key.articleLangAvailable];
+				for (const v of state.otherVersions) {
+					secondary.push({
+						href: v.href,
+						locale: v.locale,
+						label: nativeLanguageName(v.locale),
+					});
+				}
+			} else if (state.kind === "mismatch_no_translation") {
+				message = fmt(dict[Key.articleLangMismatch], { language: currentName });
+				for (const v of state.otherVersions) {
+					secondary.push({
+						href: v.href,
+						locale: v.locale,
+						label: nativeLanguageName(v.locale),
+					});
+				}
+			} else if (state.kind === "mismatch_with_translation") {
+				const targetName = nativeLanguageName(state.uiMatchVersion.locale);
+				message = fmt(dict[Key.articleLangHasTranslation], {
+					original: originalName,
+					target: targetName,
+				});
+				primary = {
+					href: state.uiMatchVersion.href,
+					locale: state.uiMatchVersion.locale,
+					label: fmt(dict[Key.articleLangSwitchTo], { language: targetName }),
+				};
+				for (const v of state.otherVersions) {
+					secondary.push({
+						href: v.href,
+						locale: v.locale,
+						label: nativeLanguageName(v.locale),
+					});
+				}
+			} else if (state.kind === "reading_translation") {
+				message = fmt(dict[Key.articleLangReadingTranslation], {
+					current: currentName,
+					original: originalName,
+				});
+				if (state.uiMatchVersion) {
+					const targetName = nativeLanguageName(state.uiMatchVersion.locale);
+					primary = {
+						href: state.uiMatchVersion.href,
+						locale: state.uiMatchVersion.locale,
+						label: fmt(dict[Key.articleLangSwitchTo], { language: targetName }),
+					};
+					if (state.originalVersion) {
+						secondary.push({
+							href: state.originalVersion.href,
+							locale: state.originalVersion.locale,
+							label: fmt(dict[Key.articleLangViewOriginal], {
+								language: nativeLanguageName(state.originalVersion.locale),
+							}),
+						});
+					}
+				} else if (state.originalVersion) {
+					primary = {
+						href: state.originalVersion.href,
+						locale: state.originalVersion.locale,
+						label: fmt(dict[Key.articleLangViewOriginal], {
+							language: nativeLanguageName(state.originalVersion.locale),
+						}),
+					};
+				}
+				for (const v of state.otherVersions) {
+					secondary.push({
+						href: v.href,
+						locale: v.locale,
+						label: nativeLanguageName(v.locale),
+					});
+				}
+			}
+
+			messageEl.textContent = message;
+			actionsEl.replaceChildren();
+			if (!primary && secondary.length === 0) {
+				actionsEl.hidden = true;
+				continue;
+			}
+			actionsEl.hidden = false;
+			if (primary) {
+				actionsEl.append(
+					createVersionLink(primary.href, primary.locale, primary.label, true),
+				);
+			}
+			if (secondary.length > 0) {
+				const group = document.createElement("div");
+				group.className = "flex flex-wrap items-center gap-1.5";
+				if (primary) {
+					const label = document.createElement("span");
+					label.className = "text-xs text-50";
+					label.textContent = dict[Key.articleLangOtherVersions];
+					group.append(label);
+				}
+				for (const item of secondary) {
+					group.append(
+						createVersionLink(item.href, item.locale, item.label, false),
+					);
+				}
+				actionsEl.append(group);
+			}
+		}
+	}
+
+	updateArticleLanguageNotices();
+	document.addEventListener("astro:page-load", updateArticleLanguageNotices);
+</script>

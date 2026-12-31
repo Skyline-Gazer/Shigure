@@ -6,3 +6,31 @@ terms:
       en: Taxonomy Sample
     strings:
       ja: タクソノミー
+  - id: markdown
+    slug: markdown
+    names:
+      zh-cn: Markdown
+      zh-tw: Markdown
+      en: Markdown
+      ja: Markdown
+  - id: firefly
+    slug: firefly
+    names:
+      zh-cn: Firefly
+      zh-tw: Firefly
+      en: Firefly
+      ja: Firefly
+  - id: blog
+    slug: blog
+    names:
+      zh-cn: 博客
+      zh-tw: 部落格
+      en: Blog
+      ja: ブログ
+  - id: theme
+    slug: theme
+    names:
+      zh-cn: 主题
+      zh-tw: 主題
+      en: Theme
+      ja: テーマ

@@ -12,8 +12,9 @@ describe("optional-features", () => {
 	it("reflects exampleSite page toggles for zero-burden pages", () => {
 		const omitted = rootOptionalPagesToOmit();
 		expect(omitted).toContain("src/pages/myanimelist.astro");
-		expect(omitted).toContain("src/pages/bangumi.astro");
-		expect(omitted).toContain("src/pages/friends.astro");
+		expect(omitted).not.toContain("src/pages/bangumi.astro");
+		expect(omitted).not.toContain("src/pages/friends.astro");
+		expect(omitted).not.toContain("src/pages/sponsor.astro");
 	});
 
 	it("reports disabled comment and analytics as inactive with default config", () => {

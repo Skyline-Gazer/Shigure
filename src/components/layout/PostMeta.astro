@@ -1,10 +1,7 @@
 ---
 import { Icon } from "astro-icon/components";
-import LanguageMenu from "@/components/common/LanguageMenu.astro";
 import { commentConfig } from "@/config";
-import { nativeLanguageName } from "@/i18n/native-language-name";
 import { isCommentFeatureActive } from "@/utils/optional-features";
-import type { PostCardLanguage } from "@/utils/post-card-language";
 
 const commentFeatureActive = isCommentFeatureActive();
 
@@ -41,7 +38,6 @@ export interface Props {
 	minutes?: number;
 	showWords?: boolean;
 	showReadingTime?: boolean;
-	language?: PostCardLanguage;
 	variant?: "default" | "cover";
 }
 
@@ -68,7 +64,6 @@ const {
 	minutes,
 	showWords = false,
 	showReadingTime = false,
-	language,
 	variant = "default",
 } = Astro.props;
 
@@ -83,8 +78,6 @@ const visibleTags =
     {
       "text-neutral-500 dark:text-neutral-400": variant === "default",
       "post-meta-cover text-white/90": variant === "cover",
-      "post-meta-has-language":
-        language !== undefined && language.kind !== "hidden",
     },
     className,
   ]}
@@ -142,7 +135,7 @@ const visibleTags =
         <div class="flex flex-row flex-nowrap items-center">
           <a
             href={categoryHref ?? getCategoryUrl(category || "")}
-            aria-label={`View all posts in the ${category || i18n(I18nKey.uncategorized)} category`}
+            aria-label={i18n(I18nKey.viewCategoryPosts).replace("{category}", category || i18n(I18nKey.uncategorized))}
             class="link-lg transition text-50 text-sm font-medium
               hover:text-(--primary) dark:hover:text-(--primary) whitespace-nowrap"
           >
@@ -178,7 +171,7 @@ const visibleTags =
                   </div>
                   <a
                     href={tag.href}
-                    aria-label={`View all posts with the ${tag.label.trim()} tag`}
+                    aria-label={i18n(I18nKey.viewTagPosts).replace("{tag}", tag.label.trim())}
                     class="link-lg transition text-50 text-sm font-medium
                     hover:text-(--primary) dark:hover:text-(--primary) whitespace-nowrap"
                   >
@@ -200,7 +193,7 @@ const visibleTags =
                   </div>
                   <a
                     href={getTagUrl(tag)}
-                    aria-label={`View all posts with the ${tag.trim()} tag`}
+                    aria-label={i18n(I18nKey.viewTagPosts).replace("{tag}", tag.trim())}
                     class="link-lg transition text-50 text-sm font-medium
                     hover:text-(--primary) dark:hover:text-(--primary) whitespace-nowrap"
                   >
@@ -319,42 +312,10 @@ const visibleTags =
     )
   }
 
-  {
-    language?.kind === "plain" && (
-      <span
-        class="post-meta-language text-50 text-sm font-medium"
-        lang={language.locale}
-      >
-        {nativeLanguageName(language.locale)}
-      </span>
-    )
-  }
-
-  {
-    language?.kind === "menu" && (
-      <div
-        class="post-meta-language post-meta-language-menu flex items-center"
-        data-no-card-click
-        onclick="event.stopPropagation()"
-      >
-        <LanguageMenu
-          variant="article"
-          current={language.current}
-          items={language.items}
-        />
-      </div>
-    )
-  }
-
 </div>
 
 <style>
   .post-meta-tags {
-    min-width: 0;
-    max-width: 100%;
-  }
-
-  .post-meta-language {
     min-width: 0;
     max-width: 100%;
   }
@@ -406,20 +367,6 @@ const visibleTags =
       width: 100%;
       /* 标签换行时图标与首行标签对齐，避免垂直居中漂浮导致变形 */
       align-items: flex-start;
-    }
-
-    .card-header-meta.post-meta-has-language {
-      gap: 0.25rem 0.375rem !important;
-    }
-
-    .card-header-meta.post-meta-has-language .post-meta-date .meta-icon,
-    .card-header-meta.post-meta-has-language .post-meta-category .meta-icon {
-      display: none !important;
-    }
-
-    .card-header-meta .post-meta-language-menu :global([data-language-menu-trigger]) {
-      padding-inline: 0.25rem !important;
-      gap: 0.125rem !important;
     }
   }
 </style>

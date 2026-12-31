@@ -221,8 +221,19 @@ enum I18nKey {
 	// 置顶
 	pinned = "pinned",
 
-	/** List badge when the card links to a non-UI-locale article body. */
-	postContentLanguage = "postContentLanguage",
+	// 文章语言与翻译提示 (Chrome-style)
+	articleLangNoticeLabel = "articleLangNoticeLabel",
+	articleLangAvailable = "articleLangAvailable",
+	articleLangMismatch = "articleLangMismatch",
+	articleLangHasTranslation = "articleLangHasTranslation",
+	articleLangReadingTranslation = "articleLangReadingTranslation",
+	articleLangSwitchTo = "articleLangSwitchTo",
+	articleLangViewOriginal = "articleLangViewOriginal",
+	articleLangOtherVersions = "articleLangOtherVersions",
+
+	// 无障碍标签
+	viewCategoryPosts = "viewCategoryPosts",
+	viewTagPosts = "viewTagPosts",
 
 	// 相关文章推荐
 	relatedPosts = "relatedPosts",
