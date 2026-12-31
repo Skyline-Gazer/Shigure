@@ -18,8 +18,29 @@ export function defaultExampleSiteRoot() {
 /**
  * Site root: explicit arg, `SHIGURE_SITE_ROOT`, or cwd when it looks like a site.
  */
+/**
+ * Split `process.argv` tail for site scripts. Supports pnpm's `--` separator.
+ * Forms: `[]`, `["--", …rest]`, `[siteDir]`, `[siteDir, "--", …rest]`, `[siteDir, …rest]`.
+ */
+export function parseSiteScriptArgv(argv) {
+	if (argv.length === 0) {
+		return { siteArg: undefined, rest: [] };
+	}
+	if (argv[0] === "--") {
+		return { siteArg: undefined, rest: argv.slice(1) };
+	}
+	const sep = argv.indexOf("--");
+	if (sep !== -1) {
+		return {
+			siteArg: sep === 0 ? undefined : argv[0],
+			rest: argv.slice(sep + 1),
+		};
+	}
+	return { siteArg: argv[0], rest: argv.slice(1) };
+}
+
 export function resolveSiteRoot(argvSite) {
-	if (argvSite) {
+	if (argvSite && argvSite !== "--") {
 		return join(process.cwd(), argvSite);
 	}
 	if (process.env.SHIGURE_SITE_ROOT) {
@@ -131,4 +152,13 @@ export function runGit(themeDir, gitArgs) {
 	if (result.status !== 0) {
 		process.exit(result.status ?? 1);
 	}
+}
+
+/** Run git; return status without exiting (for optional fetch). */
+export function runGitOptional(themeDir, gitArgs) {
+	return spawnSync("git", gitArgs, {
+		cwd: themeDir,
+		stdio: "inherit",
+		shell: false,
+	});
 }

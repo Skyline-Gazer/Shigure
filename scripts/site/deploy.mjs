@@ -4,13 +4,15 @@ import { spawnSync } from "node:child_process";
 
 import {
 	ensureShigureInstall,
+	parseSiteScriptArgv,
 	preparedDir,
 	prepareSite,
 	resolveSiteRoot,
 	runPnpmInPrepared,
 } from "./lib.mjs";
 
-const siteRoot = resolveSiteRoot(process.argv[2]);
+const { siteArg, rest: extraArgs } = parseSiteScriptArgv(process.argv.slice(2));
+const siteRoot = resolveSiteRoot(siteArg);
 const wranglerPath = join(siteRoot, "wrangler.jsonc");
 
 if (!existsSync(wranglerPath)) {
@@ -37,7 +39,6 @@ if (!existsSync(configInPrepared)) {
 	process.exit(1);
 }
 
-const extraArgs = process.argv.slice(3);
 const result = spawnSync(
 	"pnpm",
 	["exec", "wrangler", "deploy", "-c", "wrangler.jsonc", ...extraArgs],

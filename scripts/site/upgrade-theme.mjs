@@ -1,10 +1,17 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 
-import { prepareSite, resolveSiteRoot, runGit } from "./lib.mjs";
+import {
+	parseSiteScriptArgv,
+	prepareSite,
+	resolveSiteRoot,
+	runGit,
+	runGitOptional,
+} from "./lib.mjs";
 import { fetchLatestStableReleaseTag, parseExplicitTarget } from "./theme-version.mjs";
 
-const siteRoot = resolveSiteRoot(process.argv[2]);
+const { siteArg, rest } = parseSiteScriptArgv(process.argv.slice(2));
+const siteRoot = resolveSiteRoot(siteArg);
 const themeDir = join(siteRoot, "themes", "shigure");
 
 if (!existsSync(join(themeDir, "scripts", "prepare-site.mjs"))) {
@@ -14,9 +21,20 @@ if (!existsSync(join(themeDir, "scripts", "prepare-site.mjs"))) {
 	process.exit(1);
 }
 
-const explicit = parseExplicitTarget(process.argv.slice(3));
+let explicit;
+try {
+	explicit = parseExplicitTarget(rest);
+} catch (error) {
+	console.error(error instanceof Error ? error.message : error);
+	process.exit(1);
+}
 
-runGit(themeDir, ["fetch", "origin", "--tags"]);
+const fetch = runGitOptional(themeDir, ["fetch", "origin", "--tags"]);
+if (fetch.status !== 0) {
+	console.warn(
+		"git fetch origin --tags did not succeed; continuing with local refs.",
+	);
+}
 
 let target = explicit;
 if (!target) {
