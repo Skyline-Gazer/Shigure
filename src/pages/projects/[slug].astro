@@ -62,12 +62,14 @@ const statusMeta = status ? getProjectStatusMeta(status) : null;
 
 // 标签：详情页完整显示所有标签（不折叠成 +N）
 const visibleTags = tags || [];
+const contentLang = entry.data.lang
+	? entry.data.lang.replaceAll("_", "-")
+	: undefined;
 ---
 
 <MainGridLayout
   title={title}
   description={description || title}
-  lang={entry.data.lang || undefined}
   setOGTypeArticle={true}
   headings={headings}
   postCoverImage={coverOg}
@@ -77,10 +79,11 @@ const visibleTags = tags || [];
       <!-- 返回列表 -->
       <a
         href={url("/projects/")}
+        data-i18n-nav-href="/projects/"
         class="inline-flex items-center gap-1.5 text-sm text-(--primary) hover:underline mb-4"
       >
         <Icon name="material-symbols:arrow-back" class="text-base" />
-        {i18n(I18nKey.projectBack)}
+        <span data-i18n-key={I18nKey.projectBack}>{i18n(I18nKey.projectBack)}</span>
       </a>
 
       <!-- 项目头部：封面在上，信息在下（单栏） -->
@@ -88,6 +91,7 @@ const visibleTags = tags || [];
         <!-- 状态（名称前）+ 名称 -->
         <div class="flex items-center gap-3 flex-wrap">
           <div
+            lang={contentLang}
             data-pagefind-weight="10"
             data-pagefind-meta="title"
             class="text-3xl md:text-[2.25rem]/[2.75rem] font-bold leading-tight text-neutral-900 dark:text-neutral-100"
@@ -97,7 +101,7 @@ const visibleTags = tags || [];
           {statusMeta && (
             <span class={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-lg ${statusMeta.className}`}>
               {statusMeta.icon && <Icon name={statusMeta.icon} class="text-xl" />}
-              {statusMeta.label}
+              <span data-i18n-key={statusMeta.i18nKey}>{statusMeta.label}</span>
             </span>
           )}
         </div>
@@ -132,7 +136,7 @@ const visibleTags = tags || [];
         </div>
 
         {description && (
-          <p class="mt-2 text-neutral-600 dark:text-neutral-400 leading-relaxed line-clamp-4">
+          <p lang={contentLang} class="mt-2 text-neutral-600 dark:text-neutral-400 leading-relaxed line-clamp-4">
             {description}
           </p>
         )}
@@ -198,7 +202,7 @@ const visibleTags = tags || [];
       </div>
 
       <!-- README 正文 -->
-      <div data-pagefind-body>
+      <div data-pagefind-body lang={contentLang}>
         <Markdown class="mb-6 markdown-content">
           <Content />
         </Markdown>

@@ -7,6 +7,7 @@ import {
 
 export interface EffectiveSidebarContext {
 	isPostPage: boolean;
+	hasTocHeadings?: boolean;
 }
 
 export interface EffectiveSidebarState {
@@ -27,12 +28,19 @@ export interface EffectiveSidebarState {
 export function getEffectiveSidebarState(
 	ctx: EffectiveSidebarContext,
 ): EffectiveSidebarState {
-	const { isPostPage } = ctx;
+	const { isPostPage, hasTocHeadings = true } = ctx;
 
 	const sidebarConfig = getResponsiveSidebarConfig();
 
 	const hideSidebarOnPostPage =
 		sidebarLayoutConfig.hideSidebarOnPostPage === true;
+
+	const hasLeftOnPost = hasTocHeadings
+		? sidebarConfig.hasLeftWidgetsOnPost
+		: sidebarConfig.hasLeftWidgetsOnPostWithoutToc;
+	const hasRightOnPost = hasTocHeadings
+		? sidebarConfig.hasRightWidgetsOnPost
+		: sidebarConfig.hasRightWidgetsOnPostWithoutToc;
 
 	const gridColumnVars = computeGridColumns({
 		enabled: sidebarLayoutConfig.enable,
@@ -41,10 +49,10 @@ export function getEffectiveSidebarState(
 		hideSidebarOnPostPage,
 		isPostPage,
 		hasLeftWidgets: isPostPage
-			? sidebarConfig.hasLeftWidgetsOnPost
+			? hasLeftOnPost
 			: sidebarConfig.hasLeftWidgetsOnNonPost,
 		hasRightWidgets: isPostPage
-			? sidebarConfig.hasRightWidgetsOnPost
+			? hasRightOnPost
 			: sidebarConfig.hasRightWidgetsOnNonPost,
 		noSidebarContentWidth: sidebarLayoutConfig.noSidebarContentWidth,
 	});
@@ -73,12 +81,16 @@ export function getEffectiveSidebarState(
 			"data-has-left-on-post": sidebarConfig.hasLeftWidgetsOnPost
 				? "true"
 				: "false",
+			"data-has-left-on-post-no-toc":
+				sidebarConfig.hasLeftWidgetsOnPostWithoutToc ? "true" : "false",
 			"data-has-left-on-non-post": sidebarConfig.hasLeftWidgetsOnNonPost
 				? "true"
 				: "false",
 			"data-has-right-on-post": sidebarConfig.hasRightWidgetsOnPost
 				? "true"
 				: "false",
+			"data-has-right-on-post-no-toc":
+				sidebarConfig.hasRightWidgetsOnPostWithoutToc ? "true" : "false",
 			"data-has-right-on-non-post": sidebarConfig.hasRightWidgetsOnNonPost
 				? "true"
 				: "false",

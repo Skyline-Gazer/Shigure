@@ -1,11 +1,14 @@
 ---
 import FloatingButton from "@/components/common/FloatingButton.astro";
+import I18nKey from "@/i18n/i18nKey";
+import { i18n } from "@/i18n/translation";
 ---
 
 <FloatingButton
   id="back-to-comment-btn"
   icon="mingcute:comment-line"
-  ariaLabel="Scroll to comments"
+  ariaLabel={i18n(I18nKey.scrollToComments)}
+  ariaLabelI18nKey={I18nKey.scrollToComments}
   onclick="scrollToCommentSection()"
   class="hide"
 />

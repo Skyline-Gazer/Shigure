@@ -91,6 +91,12 @@ const PROJECT_STATUS_META: Record<
 		className: "bg-amber-500/15 text-amber-600 dark:text-amber-400",
 		coverClassName: "bg-amber-500/90 text-white dark:bg-amber-600/90",
 	},
+	active: {
+		key: I18nKey.projectStatusActive,
+		icon: "material-symbols:check-circle-outline",
+		className: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400",
+		coverClassName: "bg-emerald-600/90 text-white dark:bg-emerald-700/90",
+	},
 	published: {
 		key: I18nKey.projectStatusPublished,
 		icon: "material-symbols:rocket-launch",
@@ -119,6 +125,7 @@ const NEUTRAL_COVER_CLASS =
  */
 export function getProjectStatusMeta(status: string): {
 	label: string;
+	i18nKey?: I18nKey;
 	icon: string;
 	className: string;
 	coverClassName: string;
@@ -132,7 +139,8 @@ export function getProjectStatusMeta(status: string): {
 			coverClassName: NEUTRAL_COVER_CLASS,
 			known: false,
 		};
-	const meta = PROJECT_STATUS_META[status];
+	const normalized = status.trim().toLowerCase();
+	const meta = PROJECT_STATUS_META[normalized];
 	if (!meta)
 		return {
 			label: status,
@@ -143,6 +151,7 @@ export function getProjectStatusMeta(status: string): {
 		};
 	return {
 		label: i18n(meta.key),
+		i18nKey: meta.key,
 		icon: meta.icon,
 		className: meta.className,
 		coverClassName: meta.coverClassName,

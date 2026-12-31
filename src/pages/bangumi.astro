@@ -194,11 +194,13 @@ if (!isDynamic) {
 				// NSFW 拦截：hide 模式下过滤掉 NSFW 条目，保持标签页计数一致
 				const filteredData = filterBangumiNsfw(data, bangumiConfig.nsfw);
 				bangumiData[categoryKey] = filteredData;
-				tabs.push({
-					id: categoryKey,
-					name: categoryInfo.name,
-					count: filteredData.length,
-				});
+				if (filteredData.length > 0) {
+					tabs.push({
+						id: categoryKey,
+						name: categoryInfo.name,
+						count: filteredData.length,
+					});
+				}
 			} catch (error) {
 				console.error(
 					`[Bangumi] Failed to fetch ${categoryInfo.name} data:`,
@@ -264,10 +266,10 @@ const activeTab = tabs[0]?.id || "anime";
                 <Icon name="material-symbols:settings" class="text-[2rem] text-(--btn-content)" />
               </div>
               <h2 class="text-xl font-semibold text-black/80 dark:text-white/80 mb-3">
-                未配置 Bangumi 用户ID
+                {i18n(I18nKey.bangumiNotConfigured)}
               </h2>
               <p class="text-black/60 dark:text-white/60 mb-4 max-w-md mx-auto">
-                请在 src/config/siteConfig.ts 中配置你的 Bangumi 用户ID
+                {i18n(I18nKey.bangumiNotConfiguredDesc)}
               </p>
             </div>
           ) : (
@@ -311,10 +313,10 @@ const activeTab = tabs[0]?.id || "anime";
             <Icon name="material-symbols:settings" class="text-[2rem] text-(--btn-content)" />
           </div>
           <h2 class="text-xl font-semibold text-black/80 dark:text-white/80 mb-3">
-            {isUserIdConfigured ? i18n(I18nKey.bangumiEmpty) : "未配置 Bangumi 用户ID"}
+            {isUserIdConfigured ? i18n(I18nKey.bangumiEmpty) : i18n(I18nKey.bangumiNotConfigured)}
           </h2>
           <p class="text-black/60 dark:text-white/60 mb-4 max-w-md mx-auto">
-            {isUserIdConfigured ? i18n(I18nKey.bangumiEmptyReason) : "请在 src/config/siteConfig.ts 中配置你的 Bangumi 用户ID"}
+            {isUserIdConfigured ? i18n(I18nKey.bangumiEmptyReason) : i18n(I18nKey.bangumiNotConfiguredDesc)}
           </p>
         </div>
       )}

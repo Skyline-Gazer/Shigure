@@ -16,8 +16,10 @@ export interface ResponsiveSidebarConfig {
 	tabletSidebar: "left" | "right";
 	/** 以下四个只服务于列几何，不含 position 门控 */
 	hasLeftWidgetsOnPost: boolean;
+	hasLeftWidgetsOnPostWithoutToc: boolean;
 	hasLeftWidgetsOnNonPost: boolean;
 	hasRightWidgetsOnPost: boolean;
+	hasRightWidgetsOnPostWithoutToc: boolean;
 	hasRightWidgetsOnNonPost: boolean;
 }
 
@@ -62,24 +64,40 @@ export function getResponsiveSidebarConfig(): ResponsiveSidebarConfig {
 
 	const visibleOn = (
 		comps: {
+			type?: string;
 			enable: boolean;
 			showOnPostPage?: boolean;
 			hideOnNonPostPage?: boolean;
 		}[],
 		isPostPage: boolean,
+		excludeToc = false,
 	): boolean =>
-		comps.some((comp) => isWidgetVisibleOnPageType(comp, isPostPage));
+		comps.some(
+			(comp) =>
+				(!excludeToc || comp.type !== "sidebarToc") &&
+				isWidgetVisibleOnPageType(comp, isPostPage),
+		);
 
 	return {
 		hasLeftComponents,
 		hasRightComponents,
 		tabletSidebar,
 		hasLeftWidgetsOnPost: visibleOn(sidebarLayoutConfig.leftComponents, true),
+		hasLeftWidgetsOnPostWithoutToc: visibleOn(
+			sidebarLayoutConfig.leftComponents,
+			true,
+			true,
+		),
 		hasLeftWidgetsOnNonPost: visibleOn(
 			sidebarLayoutConfig.leftComponents,
 			false,
 		),
 		hasRightWidgetsOnPost: visibleOn(sidebarLayoutConfig.rightComponents, true),
+		hasRightWidgetsOnPostWithoutToc: visibleOn(
+			sidebarLayoutConfig.rightComponents,
+			true,
+			true,
+		),
 		hasRightWidgetsOnNonPost: visibleOn(
 			sidebarLayoutConfig.rightComponents,
 			false,

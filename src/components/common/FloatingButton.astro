@@ -14,6 +14,7 @@ interface Props {
 	/** 悬停提示文字（原生 tooltip）；缺省时退回 ariaLabel */
 	title?: string;
 	ariaLabel?: string;
+	ariaLabelI18nKey?: string;
 	onclick?: string;
 	class?: string;
 }
@@ -24,6 +25,7 @@ const {
 	toggleIcon,
 	title,
 	ariaLabel,
+	ariaLabelI18nKey,
 	onclick,
 	class: className = "",
 } = Astro.props;
@@ -32,11 +34,13 @@ const {
 <div
   id={id}
   title={title ?? ariaLabel}
+  data-i18n-title={ariaLabelI18nKey}
   class:list={["floating-btn", className, "card-base flex items-center rounded-2xl overflow-hidden transition"]}
   onclick={onclick}
 >
   <button
     aria-label={ariaLabel}
+    data-i18n-aria-label={ariaLabelI18nKey}
     class:list={["h-full w-full rounded-2xl", toggleIcon && "has-toggle-icon"]}
   >
     <Icon name={icon} class:list={["mx-auto", toggleIcon && "icon-default"]} />

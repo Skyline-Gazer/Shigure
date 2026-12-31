@@ -6,6 +6,7 @@ import {
 	computeGridColumns,
 	gridColumnVarsToStyle,
 } from "@/utils/responsive-utils";
+import { pageHasTocHeadings } from "@/utils/toc-utils";
 import { isArticleDetailPage } from "@/utils/url-client";
 
 const sidebarStickyState: Record<
@@ -34,6 +35,7 @@ export function updateMainGridCols(): void {
 	if (!mainGrid || !varHost) return;
 
 	const isPostPage = isCurrentPagePost();
+	const hasToc = isPostPage && pageHasTocHeadings(3);
 	// 缺省视为 true（fail-open）：属性缺失时不要误把整列折叠掉
 	const flag = (name: string): boolean =>
 		mainGrid.getAttribute(name) !== "false";
@@ -41,6 +43,15 @@ export function updateMainGridCols(): void {
 	// 无侧栏列时内容栏占包裹层总宽的比例（0–1）；空串/缺失表示未配置（铺满）
 	const capRaw = mainGrid.getAttribute("data-no-sidebar-content-width");
 	const capNum = capRaw ? Number(capRaw) : Number.NaN;
+
+	const leftPostAttr =
+		!hasToc && mainGrid.hasAttribute("data-has-left-on-post-no-toc")
+			? "data-has-left-on-post-no-toc"
+			: "data-has-left-on-post";
+	const rightPostAttr =
+		!hasToc && mainGrid.hasAttribute("data-has-right-on-post-no-toc")
+			? "data-has-right-on-post-no-toc"
+			: "data-has-right-on-post";
 
 	const vars = computeGridColumns({
 		enabled: flag("data-sidebar-enable"),
@@ -56,10 +67,10 @@ export function updateMainGridCols(): void {
 			mainGrid.getAttribute("data-grid-hide-sidebar-on-post") === "true",
 		isPostPage,
 		hasLeftWidgets: flag(
-			isPostPage ? "data-has-left-on-post" : "data-has-left-on-non-post",
+			isPostPage ? leftPostAttr : "data-has-left-on-non-post",
 		),
 		hasRightWidgets: flag(
-			isPostPage ? "data-has-right-on-post" : "data-has-right-on-non-post",
+			isPostPage ? rightPostAttr : "data-has-right-on-non-post",
 		),
 		noSidebarContentWidth: Number.isFinite(capNum) ? capNum : undefined,
 	});
@@ -102,6 +113,19 @@ export function updateSidebarComponentsVisibility(): void {
 			? widget.classList.add("hidden")
 			: widget.classList.remove("hidden");
 	});
+
+	// 无有效目录条目时隐藏空 TOC 卡片，避免残留占位
+	const sidebarToc = document.getElementById("sidebar-toc");
+	if (sidebarToc) {
+		const hasToc = isPostPage && pageHasTocHeadings(3);
+		if (!hasToc) {
+			sidebarToc.classList.add("hidden");
+			sidebarToc.setAttribute("data-toc-empty", "true");
+		} else {
+			sidebarToc.removeAttribute("data-toc-empty");
+			sidebarToc.classList.remove("hidden");
+		}
+	}
 
 	// 组件可见性变化后，重新读取 top 容器可见性并重算 sticky 间距，避免 swup 切页后残留旧间距
 	refreshSidebarStickyState();

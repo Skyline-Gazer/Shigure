@@ -76,8 +76,11 @@ let partialCategories = $state<Record<string, boolean>>({});
 let publicManifest = $state<BgmPublicManifest | null>(null);
 const categoryFullLoads = new Map<string, Promise<void>>();
 
-const tabs = $derived(staticTabs || dynamicTabs);
+const tabs = $derived(
+	(staticTabs || dynamicTabs).filter((tab) => tab.count > 0),
+);
 const bangumiData = $derived(staticData || dynamicData);
+let emptyCollection = $state(false);
 
 const categoryMap: Record<string, { name: string; subjectType: number }> = {
 	book: { name: i18nClient(I18nKey.bangumiCategoryBook), subjectType: 1 },
@@ -273,7 +276,7 @@ async function loadDynamicData() {
 			const info = categoryMap[catKey];
 			if (!info) continue;
 			const count = categoryCountFromManifest(manifest, catKey, nsfwMode);
-			if (count === 0 && !manifest.categories[catKey]) continue;
+			if (count <= 0) continue;
 			const existing = newTabs.find((t) => t.id === catKey);
 			if (existing) {
 				existing.count = count;
@@ -297,6 +300,7 @@ async function loadDynamicData() {
 			fetchConfig.usePublicLayer && manifest
 				? categoryCountFromManifest(manifest, value.catKey, nsfwMode)
 				: value.filtered.length;
+		if (manifestCount <= 0) return;
 		if (existing) {
 			if (!fetchConfig.usePublicLayer) {
 				existing.count = value.filtered.length;
@@ -322,7 +326,10 @@ async function loadDynamicData() {
 		}
 	}
 
-	const primaryKey = animeFirstKeys[0];
+	const hasManifestTabs = Boolean(fetchConfig.usePublicLayer && manifest);
+	const primaryKey = hasManifestTabs
+		? (newTabs.find((t) => t.id === "anime")?.id ?? newTabs[0]?.id)
+		: animeFirstKeys[0];
 	if (primaryKey) {
 		try {
 			const primary = await loadCategory(
@@ -330,8 +337,8 @@ async function loadDynamicData() {
 				fetchConfig.usePublicLayer === true,
 			);
 			mergeResult({ status: "fulfilled", value: primary });
-			if (!("skipped" in primary) && primaryKey === "anime") {
-				dynamicTabs = manifest ? [...newTabs] : [...newTabs];
+			if (!("skipped" in primary) && hasManifestTabs && newTabs.length > 0) {
+				dynamicTabs = [...newTabs];
 				dynamicData = { ...newData };
 				if (
 					fetchConfig.usePublicLayer &&
@@ -343,7 +350,7 @@ async function loadDynamicData() {
 						[primaryKey]: true,
 					};
 				}
-				activeTab = "anime";
+				activeTab = primaryKey;
 				fetchLoading = false;
 			}
 		} catch (err) {
@@ -378,12 +385,20 @@ async function loadDynamicData() {
 
 	if (newTabs.length === 0) {
 		fetchLoading = false;
-		pageError = true;
-		errorTitle = i18nClient(I18nKey.bangumiFetchError);
-		errorDesc = i18nClient(I18nKey.bangumiFetchErrorDesc);
+		const hasErrors = Object.keys(errors).length > 0;
+		if (hasErrors) {
+			pageError = true;
+			emptyCollection = false;
+			errorTitle = i18nClient(I18nKey.bangumiFetchError);
+			errorDesc = i18nClient(I18nKey.bangumiFetchErrorDesc);
+		} else {
+			pageError = false;
+			emptyCollection = true;
+		}
 		return;
 	}
 
+	emptyCollection = false;
 	dynamicTabs = newTabs;
 	dynamicData = newData;
 	const preferAnime = newTabs.find((t) => t.id === "anime");
@@ -428,6 +443,15 @@ onMount(async () => {
     <h2 class="text-xl font-semibold text-black/80 dark:text-white/80 mb-3">{errorTitle}</h2>
     <p class="text-black/60 dark:text-white/60 mb-4 max-w-md mx-auto">{errorDesc}</p>
   </div>
+{:else if isDynamic && emptyCollection}
+  <div class="text-center py-16">
+    <h2 class="text-xl font-semibold text-black/80 dark:text-white/80 mb-3">
+      {i18nClient(I18nKey.bangumiEmpty)}
+    </h2>
+    <p class="text-black/60 dark:text-white/60 mb-4 max-w-md mx-auto">
+      {i18nClient(I18nKey.bangumiEmptyReason)}
+    </p>
+  </div>
 {:else if tabs.length > 0}
   {#if Object.keys(categoryErrors).length > 0}
     <p class="text-sm text-amber-600 dark:text-amber-400 mb-3 text-center">
@@ -435,7 +459,9 @@ onMount(async () => {
     </p>
   {/if}
 
-  <TabNav {tabs} {activeTab} onTabChange={handleTabChange} />
+  {#if tabs.length > 1}
+    <TabNav {tabs} {activeTab} onTabChange={handleTabChange} />
+  {/if}
 
   {#each tabs as tab (tab.id)}
     <BangumiSection

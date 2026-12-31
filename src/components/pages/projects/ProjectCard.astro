@@ -53,7 +53,7 @@ const coverClass = gridCoverFullWidth
 
 <div
   class="project-card post-card-wrapper card-base flex flex-col w-full rounded-(--radius-large) overflow-hidden relative"
-  data-status={status || ""}
+  data-status={status?.trim().toLowerCase() || ""}
   data-tags={tags?.join(",") || ""}
 >
   <!-- 封面（在上） -->
@@ -85,7 +85,7 @@ const coverClass = gridCoverFullWidth
         class={`absolute top-3 right-3 z-30 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium backdrop-blur-md ${statusMeta.coverClassName}`}
       >
         {statusMeta.icon && <Icon name={statusMeta.icon} class="text-sm" />}
-        {statusMeta.label}
+        <span data-i18n-key={statusMeta.i18nKey}>{statusMeta.label}</span>
       </span>
     )}
   </a>

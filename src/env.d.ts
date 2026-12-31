@@ -116,6 +116,7 @@ declare global {
 		render: () => void;
 		attach: () => void;
 		cleanup: () => void;
+		hasItems: () => boolean;
 	}
 
 	interface Window {
@@ -147,6 +148,7 @@ declare global {
 		__ghcCardSwupInit?: boolean;
 		__ghcFileCardSwupInit?: boolean;
 		__categoryBarSwupHook?: boolean;
+		__updateNavbarLayout?: () => void;
 		// swup is defined in global.d.ts
 		semifullScrollHandler?: (() => void) | undefined;
 		initSemifullScrollDetection?: () => void;

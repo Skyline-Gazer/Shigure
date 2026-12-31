@@ -19,6 +19,10 @@ const { headings = [], class: className, style, widgetConfig } = Astro.props;
 const showTitle = widgetConfig?.showTitle !== false;
 
 const items = computeTocItems(headings, { maxLevel: 3 });
+const isEmpty = items.length === 0;
+const tocWidgetClass = isEmpty
+	? [className, "hidden"].filter(Boolean).join(" ")
+	: className;
 ---
 
 <WidgetLayout
@@ -26,13 +30,14 @@ const items = computeTocItems(headings, { maxLevel: 3 });
   nameI18nKey={I18nKey.tableOfContents}
   showTitle={showTitle}
   id="sidebar-toc"
-  class={className}
+  class={tocWidgetClass}
   style={style}
 >
   <div class="toc-scroll-container custom-scrollbar">
     <div
       class="toc-content"
       id="sidebar-toc-content"
+      data-toc-empty={isEmpty ? "true" : undefined}
     >
       {items.length > 0 && (
         <>
@@ -61,11 +66,6 @@ const items = computeTocItems(headings, { maxLevel: 3 });
           <div id="sidebar-active-indicator" class="toc-active-indicator" style="opacity: 0;"></div>
         </>
       )}
-      {items.length === 0 && (
-        <div class="text-center py-8 text-gray-500 dark:text-gray-400">
-          <p>{i18n(I18nKey.tocEmpty)}</p>
-        </div>
-      )}
     </div>
   </div>
 </WidgetLayout>
@@ -79,7 +79,11 @@ const items = computeTocItems(headings, { maxLevel: 3 });
 </style>
 
 <script>
-  import { TOCManager } from "@/utils/toc-utils";
+  import {
+    refreshSidebarStickyState,
+    updateMainGridCols,
+  } from "@/utils/grid-layout-utils";
+  import { isPostPage, TOCManager } from "@/utils/toc-utils";
 
   if (typeof window.SidebarTOC === "undefined") {
     window.SidebarTOC = {
@@ -92,6 +96,7 @@ const items = computeTocItems(headings, { maxLevel: 3 });
   // 过时或缺失（导航后）则自动回退 DOM 遍历重建，无需在此区分场景。
   function initSidebarTOC() {
     const tocContent = document.getElementById("sidebar-toc-content");
+    const tocCard = document.getElementById("sidebar-toc");
     if (!tocContent) return;
 
     try {
@@ -109,6 +114,21 @@ const items = computeTocItems(headings, { maxLevel: 3 });
       });
 
       window.SidebarTOC.manager.attach();
+
+      const hasItems = isPostPage() && window.SidebarTOC.manager.hasItems();
+      if (tocCard) {
+        tocCard.classList.toggle("hidden", !hasItems);
+        if (hasItems) {
+          tocCard.removeAttribute("data-toc-empty");
+          tocContent.removeAttribute("data-toc-empty");
+        } else {
+          tocCard.setAttribute("data-toc-empty", "true");
+          tocContent.setAttribute("data-toc-empty", "true");
+        }
+      }
+      updateMainGridCols();
+      refreshSidebarStickyState();
+      window.dispatchEvent(new CustomEvent("tocVisibilityChange"));
     } catch (error) {
       console.error("Failed to load TOCManager for SidebarTOC:", error);
     }
