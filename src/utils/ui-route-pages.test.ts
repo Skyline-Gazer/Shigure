@@ -39,7 +39,7 @@ describe("page toggles vs locale routes", () => {
 			false,
 		);
 		expect(
-			shouldIncludePageInSitemap("https://example.com/es/myanimelist/"),
+			shouldIncludePageInSitemap("https://example.com/ja/myanimelist/"),
 		).toBe(false);
 		expect(shouldIncludePageInSitemap("https://example.com/en/archive/")).toBe(
 			true,

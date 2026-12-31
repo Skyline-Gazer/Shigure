@@ -268,7 +268,7 @@ function taxonomySlugsForPost(post: (typeof posts)[number]): {
     localePrefixFromPathname() {
       const parts = window.location.pathname.split("/").filter(Boolean);
       const maybeLocale = parts[0];
-      const known = ["en", "ja", "ko", "es", "ru", "zh-cn", "zh-tw"];
+      const known = ["en", "ja", "zh-cn", "zh-tw"];
       if (maybeLocale && known.includes(maybeLocale.toLowerCase())) {
         return `/${maybeLocale}`;
       }

@@ -149,14 +149,8 @@ export const backgroundWallpaper: BackgroundWallpaperConfig = {
 			// 是否显示标题下方的链接图标
 			linksEnable: true,
 			// 首页横幅标题下方的链接图标（可选，支持 showName 显示文字）
-			// 图标支持 Iconify 格式：fa7-brands:github、fa7-solid:envelope、mdi:rss 等
-			links: [
-				{
-					name: "RSS",
-					icon: "fa7-solid:rss",
-					url: "/rss/",
-				},
-			],
+			// 图标支持 Iconify 格式：fa7-brands:github、fa7-solid:envelope 等
+			links: [],
 		},
 		// 壁纸轮播配置，横幅壁纸和全屏壁纸共享，仅在配置多张图片时生效
 		carousel: {

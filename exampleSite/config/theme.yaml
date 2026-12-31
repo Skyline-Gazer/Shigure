@@ -1,19 +1,15 @@
 site:
   themeColor: { hue: 200 }
   pagination: { postsPerPage: 10 }
-navigation:
-  links:
-    - { name: Home, url: / }
-    - { name: Archive, url: /archive/ }
 wallpaper:
   src:
     desktop: /banner.svg
     mobile: /banner.svg
   credit: { enable: false }
   common:
-    homeText: { title: My Garden }
+    homeText: { title: Shigure Demo }
 comments:
   type: none
-display: { enable: false }
+display: { enable: true }
 analytics:
   googleAnalyticsId: ""

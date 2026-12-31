@@ -11,7 +11,8 @@ describe("loadRootYaml", () => {
 	it("parses committed exampleSite/config/site.yaml", () => {
 		const data = loadRootYaml("config/site.yaml", siteYamlSchema);
 		expect(data?.title).toBe("Shigure Demo");
-		expect(data?.pages?.bangumi).toBe(false);
+		expect(data?.pages?.bangumi).toBe(true);
+		expect(data?.pages?.mal).toBe(false);
 	});
 
 	it("returns undefined for a missing file", () => {

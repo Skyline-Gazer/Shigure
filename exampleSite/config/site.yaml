@@ -14,8 +14,8 @@ navbar:
   title: Shigure Demo
 
 pages:
-  friends: false
+  friends: true
   projects: true
-  bangumi: false
+  bangumi: true
   mal: false
-  sponsor: false
+  sponsor: true

@@ -8,3 +8,10 @@ terms:
       ja: ネットワーク
     aliases:
       - 网路
+  - id: examples
+    slug: examples
+    names:
+      zh-cn: 文章示例
+      zh-tw: 文章範例
+      en: Examples
+      ja: 記事サンプル

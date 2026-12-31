@@ -3,15 +3,7 @@ import type { SiteConfig } from "@/types/siteConfig";
 import { removeFileExtension } from "@/utils/url-utils";
 
 /** Locale suffixes allowed in post filenames (e.g. `hello.en.md`). */
-const FILENAME_LOCALE_SUFFIXES = new Set([
-	"en",
-	"ja",
-	"ko",
-	"es",
-	"ru",
-	"zh-cn",
-	"zh-tw",
-]);
+const FILENAME_LOCALE_SUFFIXES = new Set(["en", "ja", "zh-cn", "zh-tw"]);
 
 export type PostIdentityFields = {
 	lang?: string;

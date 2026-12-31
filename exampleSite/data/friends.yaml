@@ -8,4 +8,28 @@ page:
   showComment: true
   randomizeSort: false
 
-links: []
+links:
+  - title: Astro
+    imgurl: https://astro.build/favicon.svg
+    desc: The web framework for content-driven websites.
+    siteurl: https://astro.build
+    tags:
+      - Framework
+    weight: 10
+    enabled: true
+  - title: Shigure
+    imgurl: /avatar.svg
+    desc: Modern multilingual Astro blog theme with Svelte islands.
+    siteurl: https://github.com/Skyline-Gazer/Shigure
+    tags:
+      - Theme
+    weight: 9
+    enabled: true
+  - title: Fuwari
+    imgurl: /avatar.svg
+    desc: A static blog template built with Astro.
+    siteurl: https://github.com/saicaca/fuwari
+    tags:
+      - Theme
+    weight: 8
+    enabled: true

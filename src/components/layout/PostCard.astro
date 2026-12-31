@@ -6,9 +6,9 @@ import CoverImage from "@/components/common/CoverImage.astro";
 import PostMetadata from "@/components/layout/PostMeta.astro";
 import PostStats from "@/components/layout/PostStats.astro";
 import { siteConfig } from "@/config";
-import { uiLanguage } from "@/i18n/ui";
+import I18nKey from "@/i18n/i18nKey";
+import { i18n } from "@/i18n/translation";
 import { getApiUrlList, processCoverImageSync } from "@/utils/image-utils";
-import { getPostCardLanguage } from "@/utils/post-card-language-data";
 import {
 	resolvePostCategoryForUi,
 	resolvePostTagsForUi,
@@ -93,12 +93,6 @@ const bottomTagsAsText =
 const descriptionClampLines = String(descriptionLines);
 const shouldClampDescription = descriptionLines > 0;
 
-const cardLanguage = await getPostCardLanguage(entry, {
-	uiLocale: uiLanguage(),
-	currentHref: url,
-	cacheKey: Astro.locals,
-});
-
 const { remarkPluginFrontmatter } = await render(entry);
 const descriptionText = description || remarkPluginFrontmatter.excerpt || "";
 const words = remarkPluginFrontmatter.words;
@@ -157,7 +151,6 @@ const hiddenTagCount = hiddenTagLinks.length;
     <PostMetadata
       published={published}
       tags={tags}
-      language={cardLanguage}
       showPublished={metaShowPublished}
       showCategory={showCategory}
       showTags={showTagsInMeta}
@@ -197,7 +190,7 @@ const hiddenTagCount = hiddenTagLinks.length;
         {bottomTagLinks.map((tag) => (
           <a
             href={tag.href}
-            aria-label={`View all posts with the ${tag.label.trim()} tag`}
+            aria-label={i18n(I18nKey.viewTagPosts).replace("{tag}", tag.label.trim())}
             class:list={[
               "transition text-xs font-medium",
               bottomTagsAsText
