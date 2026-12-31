@@ -72,7 +72,9 @@ const {
 } = Astro.props;
 
 const isHomePageCheck = isHomePage(Astro.url.pathname);
-const isPostPage = !!postSlug || isArticleDetailPage(Astro.url.pathname);
+const isPostPage = !!postSlug;
+const isSidebarPostLikePage =
+	isPostPage || isArticleDetailPage(Astro.url.pathname);
 const hasTocHeadings = computeTocItems(headings, { maxLevel: 3 }).length > 0;
 const shouldRenderCategoryBar = !!siteConfig.categoryBar;
 const navbarWidthFull = siteConfig.navbar.widthFull ?? false;
@@ -83,7 +85,10 @@ const banner = getBannerVisibilityState({
 	title,
 	bannerPostMeta,
 });
-const sidebar = getEffectiveSidebarState({ isPostPage, hasTocHeadings });
+const sidebar = getEffectiveSidebarState({
+	isPostPage: isSidebarPostLikePage,
+	hasTocHeadings,
+});
 
 const { hasWallpaper } = banner;
 const {
