@@ -1,6 +1,6 @@
+import { defineCollection } from "astro:content";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { defineCollection } from "astro:content";
 import type { CollectionConfig } from "astro/content/config";
 import { glob } from "astro/loaders";
 import type { ZodType } from "astro/zod";
@@ -19,6 +19,7 @@ function resolveContentGlobBase(...segments: string[]): string {
 	}
 	return atRoot;
 }
+
 import {
 	type PostFrontmatter,
 	type ProjectFrontmatter,
