@@ -221,9 +221,18 @@ importers:
       '@fancyapps/ui':
         specifier: ^6.1.15
         version: 6.1.15
+      '@fontsource-variable/noto-sans':
+        specifier: ^6.0.1
+        version: 6.0.1
+      '@fontsource-variable/noto-sans-jp':
+        specifier: ^6.0.1
+        version: 6.0.1
       '@fontsource-variable/noto-sans-sc':
-        specifier: ^5.3.1
-        version: 5.3.1
+        specifier: ^6.0.1
+        version: 6.0.1
+      '@fontsource-variable/noto-sans-tc':
+        specifier: ^6.0.1
+        version: 6.0.1
       '@iconify-json/fa7-brands':
         specifier: ^1.2.4
         version: 1.2.4
@@ -1922,8 +1931,17 @@ packages:
   '@fancyapps/ui@6.1.15':
     resolution: {integrity: sha512-J1w/ZLhkXzMSHZ7Bg1iX7GFA/YkH/Ka+r2HIX4pchwu6PNalfyzzgxghhP92CWlbH4ssV8qYPJ/KQcdRW5TVVw==}
 
-  '@fontsource-variable/noto-sans-sc@5.3.1':
-    resolution: {integrity: sha512-UB96JJ17HyD5ehEU7Em0hDdh7fvTMB4B4Hzmq5c4QaNwwSLqTrdM2S+coySeBqCkXwh0DxqXT0b0wMrmzorFpQ==}
+  '@fontsource-variable/noto-sans-jp@6.0.1':
+    resolution: {integrity: sha512-kb9740Yiw2GVmFrVT9wXOgDYWzOdd2MvpFECIf4QoY7e7SxZi0re1Txdz5ZESQ6+qw4O15auxJgV0V2tsddpUw==}
+
+  '@fontsource-variable/noto-sans-sc@6.0.1':
+    resolution: {integrity: sha512-r0MRzKz3oF4+Owc1/Pc5mI6H/gMBL/TW8qWmdqhiSPuXmS1F+t4lAz5VpuXD9y/F7BOvqAglnDIK8JY+KOrJlA==}
+
+  '@fontsource-variable/noto-sans-tc@6.0.1':
+    resolution: {integrity: sha512-pDNV7diO8PqXNRLb49rSJHUjh7AHoSGLdfp1oFWicUnNlnWDnPX1Ob9bpBkr3SFAcoR72igISm3LZMfwHDA5cQ==}
+
+  '@fontsource-variable/noto-sans@6.0.1':
+    resolution: {integrity: sha512-zl/s0uTGqGF5ghyVh0wxO8ERn2qj5i0DM8dJ4+G4ciSMFQm9V07HaqdXyvz3wsl+13D3yTeDycVtX1janVz2Ng==}
 
   '@iconify-json/fa7-brands@1.2.4':
     resolution: {integrity: sha512-60acXyxhQl1lddBH5YGzfQLkzlP9jqNcblFmgel7lJpgsVx/4QmrXAL90ARb8XhHX7dFMGRDmlqER9mq8aaz2g==}
@@ -9136,7 +9154,13 @@ snapshots:
 
   '@fancyapps/ui@6.1.15': {}
 
-  '@fontsource-variable/noto-sans-sc@5.3.1': {}
+  '@fontsource-variable/noto-sans-jp@6.0.1': {}
+
+  '@fontsource-variable/noto-sans-sc@6.0.1': {}
+
+  '@fontsource-variable/noto-sans-tc@6.0.1': {}
+
+  '@fontsource-variable/noto-sans@6.0.1': {}
 
   '@iconify-json/fa7-brands@1.2.4':
     dependencies:

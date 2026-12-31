@@ -196,6 +196,19 @@ const ogImageAlt = propsOgImageAlt ?? pageTitle;
 <html lang={siteLang} class="bg-(--page-bg) text-[14px] md:text-[16px]" data-wallpaper-mode={backgroundWallpaper.mode} data-fullscreen-layout={fullscreenLayout} data-has-wallpaper={hasWallpaper ? "" : undefined} data-tag-style={siteConfig.tagStyle ?? "pill"} data-category-style={siteConfig.categoryStyle ?? "rectangle"} data-site-timezone={siteConfig.timezone ?? "UTC"}>
   <head>
     <meta charset="UTF-8" />
+    <script is:inline>
+      (function () {
+        var path = location.pathname;
+        if (!/^\/(?:posts|projects)\//.test(path)) return;
+        var m = document.cookie.match(/(?:^|;\s*)shigure\.uiLanguage=([^;]+)/);
+        if (!m) return;
+        var map = { "zh-cn": "zh-CN", "zh-tw": "zh-TW", en: "en", ja: "ja" };
+        var bcp = map[decodeURIComponent(m[1]).trim().toLowerCase()];
+        if (bcp && document.documentElement.lang !== bcp) {
+          document.documentElement.lang = bcp;
+        }
+      })();
+    </script>
     <style is:inline>
 			@layer properties, theme, base, components, utilities;
 		</style>

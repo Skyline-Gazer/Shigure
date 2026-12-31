@@ -9,6 +9,7 @@ import { siteConfig } from "@/config";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import { getApiUrlList, processCoverImageSync } from "@/utils/image-utils";
+import { getPostContentLocale } from "@/utils/post-translation-identity";
 import {
 	resolvePostCategoryForUi,
 	resolvePostTagsForUi,
@@ -92,6 +93,12 @@ const bottomTagsAsText =
 	(siteConfig.postListLayout.tagsBottomStyle ?? "chip") === "text";
 const descriptionClampLines = String(descriptionLines);
 const shouldClampDescription = descriptionLines > 0;
+const postContentLang = new Intl.Locale(
+	getPostContentLocale(entry.id, entry.data.lang, siteConfig.lang).replaceAll(
+		"_",
+		"-",
+	),
+).baseName;
 
 const { remarkPluginFrontmatter } = await render(entry);
 const descriptionText = description || remarkPluginFrontmatter.excerpt || "";
@@ -137,6 +144,7 @@ const hiddenTagCount = hiddenTagLinks.length;
   >
     <a
       href={url}
+      lang={postContentLang}
       class="post-card-title transition group w-full block font-bold mb-3 text-3xl text-90
         hover:text-(--primary) dark:hover:text-(--primary)
         active:text-(--title-active) dark:active:text-(--title-active)
@@ -170,6 +178,7 @@ const hiddenTagCount = hiddenTagLinks.length;
 
     <!-- description -->
     <div
+      lang={postContentLang}
       class:list={[
         "transition text-75 md:pr-4 description grow",
         { "description-clamped": shouldClampDescription },

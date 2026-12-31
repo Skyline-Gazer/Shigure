@@ -80,11 +80,7 @@ const codeFontFamily = codeFontVar
   }
 
   ${
-		fontConfig.enable &&
-		(bannerTitleFontVar ||
-			bannerSubtitleFontVar ||
-			navbarTitleFontVar ||
-			selectedFontVars.length > 0)
+		fontConfig.enable && selectedFontVars.length > 0
 			? `body {
       font-family: ${bodyFontFamily};
     }`
