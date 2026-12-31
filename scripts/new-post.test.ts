@@ -6,6 +6,16 @@ import { afterEach, describe, expect, it } from "vitest";
 const REPO_ROOT = path.resolve(import.meta.dirname, "..");
 const FIXTURE_SITE = path.join(REPO_ROOT, "tests/fixtures/new-post-site");
 const POSTS = path.join(FIXTURE_SITE, "content/posts");
+const STABLE_IDS_PATH = path.join(
+	FIXTURE_SITE,
+	"data/article-stable-ids.yaml",
+);
+/** Committed fixture baseline — restored after each test. */
+const STABLE_IDS_BASELINE = `groups:
+  _samples/wp05-fixtures/exists: f34110f9-fb95-4f70-b262-85cdc031e2c6
+  _samples/wp05-fixtures/post-colon-title: 8e60a514-2c13-41e1-9006-3415ee847f92
+  "post: colon title": 545d772f-c6a7-4919-96c2-f1fa2f249ced
+`;
 
 function runNewPost(args: string[]) {
 	return spawnSync("node", ["scripts/new-post.js", ...args], {
@@ -34,6 +44,7 @@ describe("new-post.js", () => {
 			const abs = created.pop();
 			if (abs) await removeIfExists(abs);
 		}
+		await fs.writeFile(STABLE_IDS_PATH, STABLE_IDS_BASELINE, "utf8");
 	});
 
 	it("refuses path traversal", () => {
